@@ -20,8 +20,8 @@ template <std::size_t Dimension>
 
 /// Matches points or vectors of the same type, including their coordinate system.
 template <class Value>
-    requires requires(const Value& value) { value.to_vec(); }
-::testing::Matcher<const Value&> coordinates_near(const Value& expected, Scalar tolerance);
+    requires requires(const Value& value) { value.to_vec(); } ::testing::Matcher<const Value&>
+coordinates_near(const Value& expected, Scalar tolerance);
 
 // Implementation ======================================================================================================
 
@@ -47,10 +47,11 @@ template <std::size_t Dimension>
 }
 
 template <class Value>
-    requires requires(const Value& value) { value.to_vec(); }
-::testing::Matcher<const Value&> coordinates_near(const Value& expected, Scalar tolerance) {
-    return ::testing::ResultOf("coordinates", [](const Value& value) { return value.to_vec(); },
-                               coordinates_near(expected.to_vec(), tolerance));
+    requires requires(const Value& value) { value.to_vec(); } ::testing::Matcher<const Value&>
+coordinates_near(const Value& expected, Scalar tolerance) {
+    return ::testing::ResultOf(
+        "coordinates", [](const Value& value) { return value.to_vec(); },
+        coordinates_near(expected.to_vec(), tolerance));
 }
 
 }  // namespace spatia
