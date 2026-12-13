@@ -160,7 +160,7 @@ TEST(GenericTransformsTest, ComposesSingleConversionTransformsIntoOne) {
     const auto view_to_picture = [](const View::Point& p) { return Picture::Point{p.x() * 2.0, p.y() * 2.0}; };
     const auto picture_to_ray = [&](const Picture::Point& p) { return projection(p, Tag<Camera::Dir>{}); };
 
-    const auto view_to_ray = picture_to_ray * view_to_picture;
+    const auto view_to_ray = picture_to_ray * Transform{view_to_picture};
 
     // The view centre maps to picture (0, 0), which is up and to the left of
     // the principal point (320, 240), so the ray points that way in camera

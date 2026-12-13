@@ -8,6 +8,8 @@
 
 using namespace spatia;
 
+namespace {
+
 struct A {
     int x;
     bool operator==(const A& rhs) const = default;
@@ -280,7 +282,7 @@ TEST(ComposeTest, ComposesTwoArbitraryTransformsIntoOne) {
     const auto b_from_a = [](const A& p) { return B{p.x + 10}; };
     const auto c_from_b = [](const B& p) { return C{p.x + 100}; };
 
-    const auto c_from_a = c_from_b * b_from_a;
+    const auto c_from_a = c_from_b * spatia::Transform{b_from_a};
 
     EXPECT_EQ(c_from_a(A{1}), C{111});
     EXPECT_EQ(c_from_a(A{1}, Tag<C>{}), C{111});
@@ -291,3 +293,5 @@ TEST(ComposeTest, ComposesTwoArbitraryTransformsIntoOne) {
     EXPECT_EQ((d_from_c * c_from_a)(A{1}), D{1111});
     EXPECT_EQ(combine(c_from_a, d_from_c).to<D>(A{1}), D{1111});
 }
+
+}  // namespace

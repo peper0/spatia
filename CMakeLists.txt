@@ -201,6 +201,7 @@ if (BUILD_TESTS)
     add_executable(
             spatia_tests
             tests/transforms_tests.cpp
+            tests/pipe_tests.cpp
             tests/coordinate_systems/coordinate_systems_tests.cpp
             tests/coordinate_systems/rotation_algebra_tests.cpp
             tests/projective_tests.cpp
