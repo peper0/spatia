@@ -13,6 +13,7 @@ Include `<spatia/spatia.hpp>` to use the full library. Public types and function
 
 - <a href="api/classspatia_1_1Point.html"><code>Point</code></a>, <a href="api/classspatia_1_1Vector.html"><code>Vector</code></a>, <a href="api/classspatia_1_1Dir.html"><code>Dir</code></a>, and <a href="api/classspatia_1_1Line.html"><code>Line</code></a> carry a coordinate-system type.
 - <a href="api/classspatia_1_1Angle.html"><code>Angle</code></a> represents an angle. <a href="api/euler_8hpp.html">The Euler types</a> represent an orientation or direction.
+- <a href="api/classspatia_1_1Plane.html"><code>Plane</code></a> represents an oriented plane in a 3D frame. See [line–plane intersection](guide.md).
 
 ## Transforms
 

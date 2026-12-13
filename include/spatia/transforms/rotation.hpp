@@ -3,6 +3,7 @@
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/algebra/quaternion.hpp"
 #include "spatia/geometry/line.hpp"
+#include "spatia/geometry/plane.hpp"
 #include "spatia/transforms/detail/quaternion_matrix.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
@@ -24,7 +25,8 @@ class Rotation {
     using ToSystem = To;
     using Transformations =
         TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Vector<To>, Vector<From>>,
-                      TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>>;
+                      TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>,
+                      If<dimension == 3, TransformSpec<Plane<To>, Plane<From>>>>;
 
     constexpr Rotation() : matrix_(identity_matrix<dimension>()) {}
     constexpr explicit Rotation(Matrix<dimension, dimension> matrix) : matrix_(matrix) {}
@@ -46,6 +48,8 @@ class Rotation {
         return Dir<To>::from_vector((*this)(to_vector(direction)));
     }
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
+    Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
+        requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
     constexpr Rotation<To, From> inverse() const { return Rotation<To, From>{transposed(matrix_)}; }
 
@@ -62,10 +66,12 @@ class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
     static constexpr std::size_t dimension = dimension_v<A>;
     using FromSystem = A;
     using ToSystem = B;
-    using Transformations = TransformList<TransformSpec<Point<B>, Point<A>>, TransformSpec<Point<A>, Point<B>>,
-                                          TransformSpec<Vector<B>, Vector<A>>, TransformSpec<Vector<A>, Vector<B>>,
-                                          TransformSpec<Dir<B>, Dir<A>>, TransformSpec<Dir<A>, Dir<B>>,
-                                          TransformSpec<Line<B>, Line<A>>, TransformSpec<Line<A>, Line<B>>>;
+    using Transformations =
+        TransformList<TransformSpec<Point<B>, Point<A>>, TransformSpec<Point<A>, Point<B>>,
+                      TransformSpec<Vector<B>, Vector<A>>, TransformSpec<Vector<A>, Vector<B>>,
+                      TransformSpec<Dir<B>, Dir<A>>, TransformSpec<Dir<A>, Dir<B>>, TransformSpec<Line<B>, Line<A>>,
+                      TransformSpec<Line<A>, Line<B>>, If<dimension == 3, TransformSpec<Plane<B>, Plane<A>>>,
+                      If<dimension == 3, TransformSpec<Plane<A>, Plane<B>>>>;
 
     constexpr BiRotation() = default;
     constexpr explicit BiRotation(Matrix<dimension, dimension> matrix)
@@ -90,6 +96,13 @@ constexpr Point<To> Rotation<From, To>::operator()(const Point<From>& point, Tag
 template <class From, class To>
 Line<To> Rotation<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
     return line_through((*this)(closest_point_to_origin(line)), (*this)(dir_of(line)));
+}
+
+template <class From, class To>
+Plane<To> Rotation<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>>) const
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+{
+    return {(*this)(plane.normal()), plane.offset()};
 }
 
 }  // namespace spatia

@@ -141,4 +141,6 @@ Going the other way is a **narrowing conversion**, and it can fail: `as_rigid(af
 
 ### Projection direction
 
-`PerspectiveProjection<FromSpace, ToPlane>` projects points of a 3D system onto a 2D surface; `PerspectiveUnprojection<FromPlane, ToSpace>` goes back and yields a `Dir`, because the distance along the projection axis is not recoverable. `BiPerspectiveProjection<Space, Plane>` derives from both, following the same pattern as the other `Bi*` transforms.
+`PerspectiveProjection<Space, Image>` maps 3D points and directions to image points, and 3D lines to image lines.
+`PerspectiveUnprojection<Image, Space>` maps an image point to a direction and an image line to a plane through the projection centre.
+`BiPerspectiveProjection<Space, Image>` supports both directions.

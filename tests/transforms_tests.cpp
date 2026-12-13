@@ -43,6 +43,31 @@ class Transform {
 template <class Left, class Right>
 concept CanPipeGraph = requires(Left l, Right r) { l | r; };
 
+struct ConditionalAB {
+    using Transformations =
+        TransformList<If<false, TransformSpec<D, A>>, If<true, TransformSpec<B, A>>, If<false, TransformSpec<C, A>>>;
+    B operator()(A a) const { return B{a.x + 1}; }
+};
+
+struct NoConversions {
+    using Transformations = TransformList<If<false, TransformSpec<B, A>>>;
+};
+
+static_assert(SingleConversionTransform<ConditionalAB>);
+static_assert(std::is_same_v<detail::specs_of<ConditionalAB>, TransformList<TransformSpec<B, A>>>);
+static_assert(std::is_same_v<detail::specs_of<NoConversions>, TransformList<>>);
+static_assert(!detail::DeclaredTransform<NoConversions>);
+
+TEST(GraphPipeTest, IgnoresDisabledConversionsInCompositionAndGraphs) {
+    const auto ab = ConditionalAB{};
+    const auto bc = Transform<C, B>{2};
+    EXPECT_EQ((bc * ab)(A{3}).x, 6);
+    const auto graph = combine(ab, bc);
+    const auto pending = A{3} | graph;
+    static_assert(!CanPipeGraph<decltype(pending), Tag<D>>);
+    EXPECT_EQ((pending | to<C>).x, 6);
+}
+
 TEST(GraphPipeTest, SelectsReachableDestinationsAndOwnsTemporaries) {
     auto ab = Transform<B, A>{1};
     auto bc = Transform<C, B>{2};

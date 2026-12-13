@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="912" height="438" viewBox="0 0 912 438" role="img" aria-labelledby="ground-title ground-desc">
+<title id="ground-title">From a pixel to a point on the ground</title>
+<desc id="ground-desc">The camera at (3, 1, 2) looks 45 degrees below the horizon. The line of sight through pixel (140, 20) meets the world XY plane at approximately (3.707, 4, 0).</desc>
+<defs><clipPath id="bounds"><rect x="1" y="1" width="910" height="436" rx="12"/></clipPath></defs>
+<g clip-path="url(#bounds)">
+<rect width="912" height="438" fill="#fafcfe"/>
+<polygon points="-392.84,352.61 1392.28,166.66 5043.30,321.68 -794.54,929.78" fill="#eef4fc" stroke="none" stroke-width="1"/>
+<polyline points="-392.84,352.61 1392.28,166.66" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-409.66,376.77 1545.10,173.15" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-430.00,406.00 1730.00,181.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-455.12,442.09 1958.29,190.69" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-486.91,487.77 2247.27,202.96" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-528.45,547.46 2624.83,218.99" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-585.03,628.76 3139.10,240.83" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-666.63,746.00 3880.74,272.32" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-392.84,352.61 -794.54,929.78" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-333.34,346.41 -599.95,909.51" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-273.83,340.21 -405.35,889.24" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-214.33,334.02 -210.76,868.97" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-154.83,327.82 -16.16,848.70" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-95.32,321.62 178.43,828.43" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-35.82,315.42 373.03,808.16" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="23.69,309.22 567.62,787.89" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="83.19,303.02 762.22,767.62" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="142.69,296.83 956.81,747.35" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="202.20,290.63 1151.41,727.08" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="261.70,284.43 1346.00,706.81" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="321.21,278.23 1540.59,686.54" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="380.71,272.03 1735.19,666.27" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="440.21,265.83 1929.78,646.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="499.72,259.64 2124.38,625.73" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="559.22,253.44 2318.97,605.46" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="618.73,247.24 2513.57,585.19" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="678.23,241.04 2708.16,564.92" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="737.74,234.84 2902.76,544.65" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="797.24,228.64 3097.35,524.38" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="856.74,222.45 3291.95,504.11" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="916.25,216.25 3486.54,483.84" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="975.75,210.05 3681.14,463.57" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="1035.26,203.85 3875.73,443.30" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="1094.76,197.65 4070.32,423.03" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="1154.26,191.45 4264.92,402.76" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="1213.77,185.26 4459.51,382.49" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="1273.27,179.06 4654.11,362.22" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="1332.78,172.86 4848.70,341.95" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="146.00,74.00 146.00,346.00" stroke="#2056ac" stroke-width="1.6" fill="none" stroke-dasharray="5 5"/>
+<circle cx="146.00" cy="346.00" r="4" fill="#2056ac" stroke="white" stroke-width="2.5"/>
+<text x="130" y="231" text-anchor="end" font-size="17" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#2056ac" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">2</text>
+<polygon points="146.00,74.00 266.88,145.85 188.63,227.91" fill="#ebf1fa" stroke="#708bad" stroke-width="1.7"/>
+<polygon points="266.88,145.85 444.54,163.31 337.49,275.57 188.63,227.91" fill="#d9f3ed" stroke="#007568" stroke-width="2"/>
+<polyline points="280.23,147.16 199.81,231.49" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="294.33,148.54 211.63,235.27" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="309.26,150.01 224.14,239.28" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="325.09,151.57 237.40,243.52" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="341.91,153.22 251.49,248.04" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="359.80,154.98 266.48,252.84" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="378.88,156.86 282.47,257.96" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="399.27,158.86 299.55,263.42" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="421.10,161.01 317.84,269.28" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="253.84,159.52 426.70,182.02" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="240.80,173.20 408.86,200.73" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="227.75,186.88 391.01,219.44" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="214.71,200.55 373.17,238.15" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="201.67,214.23 355.33,256.86" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="146.00,74.00 444.54,163.31" stroke="#708bad" stroke-width="1.7" fill="none" stroke-dasharray="6 4"/>
+<polyline points="146.00,74.00 337.49,275.57" stroke="#708bad" stroke-width="1.7" fill="none" stroke-dasharray="6 4"/>
+<polyline points="146.00,74.00 434.00,316.00" stroke="#637994" stroke-width="1.8" fill="none" stroke-dasharray="7 5"/>
+<polyline points="288.85,199.06 304.79,202.24" stroke="#007568" stroke-width="2" fill="none"/>
+<polyline points="304.23,192.73 289.16,208.53" stroke="#007568" stroke-width="2" fill="none"/>
+<polyline points="146.00,74.00 716.45,336.33" stroke="white" stroke-width="6" fill="none"/>
+<polyline points="146.00,74.00 716.45,336.33" stroke="#203854" stroke-width="2.8" fill="none"/>
+<g transform="translate(146 74) rotate(40.040)" stroke="#2056ac" stroke-width="2" fill="#e6effc"><rect x="-71" y="-25" width="49" height="50" rx="7"/><path d="M-22 -10L0 -18V18L-22 10Z"/><path d="M-62 -25v-6h16v6"/></g>
+<circle cx="146.00" cy="74.00" r="6" fill="#2056ac" stroke="white" stroke-width="2.5"/>
+<circle cx="362.81" cy="173.71" r="8" fill="#b84806" stroke="white" stroke-width="2.5"/>
+<circle cx="716.45" cy="336.33" r="8" fill="#b84806" stroke="white" stroke-width="2.5"/>
+<text x="171" y="43" text-anchor="start" font-size="19" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#2056ac" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">Camera (3, 1, 2)</text>
+<polyline points="362.81,173.71 362.81,93.00 438.00,93.00" stroke="#b84806" stroke-width="1.6" fill="none"/>
+<text x="450" y="99" text-anchor="start" font-size="20" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#b84806" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">Pixel (140, 20)</text>
+<polyline points="217.79,237.25 232.00,298.00 181.00,298.00" stroke="#007568" stroke-width="1.4" fill="none"/>
+<text x="181" y="320" text-anchor="start" font-size="17" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#007568" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">Image plane</text>
+<text x="536" y="220" text-anchor="start" font-size="18" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#203854" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">Line of sight</text>
+<text x="245" y="395" text-anchor="start" font-size="19" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#2056ac" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">Ground · XY plane (z = 0)</text>
+<polyline points="716.45,336.33 738.45,369.33 758.45,369.33" stroke="#b84806" stroke-width="1.7" fill="none"/>
+<text x="769.4472033942646" y="375.3342640620559" text-anchor="start" font-size="19" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#b84806" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">(3.707, 4, 0)</text>
+</g><rect x="1" y="1" width="910" height="436" rx="12" fill="none" stroke="#d9e2ec" stroke-width="1.5"/></svg>

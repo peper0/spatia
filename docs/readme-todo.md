@@ -14,4 +14,4 @@ The basic callable adapter and typed pipes shipped in [#1](https://github.com/pe
 - [ ] Extend `to_bidirectional(t)` to custom invertible transforms while preserving the built-in overloads. Document the customization contract for user-defined types.
 - [ ] Review the existing `Dir` to `Line` conversion in `Rigid` and `BiRigid`. Prefer explicit line construction and check how removing the graph edge would affect existing users.
 - [ ] Benchmark point translations against direct component-wise addition for single and composed translations. Verify equivalent outputs and report compiler, flags and measurements before making performance claims in the README.
-- [ ] Explore a 3D plane type and line–plane intersection. Cover parallel and coincident cases and show how a known ground plane can resolve depth in the camera example.
+- [x] Add 3D planes and line–plane intersection, including parallel and coincident cases and a pixel-to-ground example.

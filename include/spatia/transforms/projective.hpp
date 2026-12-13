@@ -1,10 +1,12 @@
 #pragma once
 
 #include <cstddef>
+#include <stdexcept>
 
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/algebra/matrix_utils.hpp"
 #include "spatia/geometry/line.hpp"
+#include "spatia/geometry/plane.hpp"
 #include "spatia/geometry/point.hpp"
 #include "spatia/transforms/detail/homogeneous_coordinates.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
@@ -34,7 +36,9 @@ class Projective {
     using FromSystem = From;
     using ToSystem = To;
     using HomogeneousMatrix = Matrix<to_dimension + 1, from_dimension + 1>;
-    using Transformations = TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Line<To>, Line<From>>>;
+    using Transformations =
+        TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Line<To>, Line<From>>,
+                      If<from_dimension == 3 && to_dimension == 3, TransformSpec<Plane<To>, Plane<From>>>>;
 
     constexpr Projective() : matrix_(identity_homography()) {}
     constexpr explicit Projective(HomogeneousMatrix matrix) : matrix_(matrix) {}
@@ -47,6 +51,8 @@ class Projective {
     /// so lines map to lines. A line through the centre of projection has no
     /// image and is rejected.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
+    Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
+        requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
     /// Only available when the transform maps between systems of the same
     /// dimension, that is when the homography is square.
@@ -90,6 +96,21 @@ Projective<To, From> Projective<From, To>::inverse() const
     requires(from_dimension == to_dimension)
 {
     return Projective<To, From>{spatia::inverse(matrix_)};
+}
+
+template <class From, class To>
+Plane<To> Projective<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>>) const
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+{
+    // A plane is a homogeneous covector [n, -offset].
+    const auto n = to_vector(plane.normal());
+    const auto coefficients = transposed(spatia::inverse(matrix_)) * Vec<4>{n[0], n[1], n[2], -plane.offset()};
+    const Vec<3> normal{coefficients[0], coefficients[1], coefficients[2]};
+    const Scalar length = norm(normal);
+    if (!(length > 0)) {
+        throw std::domain_error("Projective transform maps this plane to infinity");
+    }
+    return {Dir<To>::from_vec(normal), -coefficients[3] / length};
 }
 
 }  // namespace spatia

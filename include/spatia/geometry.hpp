@@ -7,5 +7,6 @@
 #include "spatia/geometry/euler.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/line_utils.hpp"
+#include "spatia/geometry/plane.hpp"
 #include "spatia/geometry/point.hpp"
 #include "spatia/geometry/vector.hpp"
