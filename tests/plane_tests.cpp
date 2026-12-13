@@ -22,8 +22,11 @@ static_assert(!Intersects<World::Line, Camera::Plane>);
 static_assert(!std::invocable<Translation<Camera, World>, World::Plane>);
 static_assert(!std::invocable<Projective<Camera, Image>, Camera::Plane>);
 static_assert(!std::invocable<PerspectiveProjection<Camera, Image>, Camera::Plane>);
-static_assert(detail::SpecCount<Translation<Image, Screen>::Transformations>::value == 4);
-static_assert(detail::SpecCount<Projective<Camera, Image>::Transformations>::value == 2);
+static_assert(detail::SpecCount<detail::specs_of<Translation<Image, Screen>>>::value == 4);
+static_assert(detail::SpecCount<detail::specs_of<Projective<Camera, Image>>>::value == 2);
+
+static_assert(detail::SpecCount<detail::specs_of<BiAffine<Image, Screen>>>::value == 8);
+static_assert(detail::SpecCount<detail::specs_of<BiAffine<Camera, World>>>::value == 10);
 
 TEST(PlaneTest, IntersectsInEitherOrderAndAlongEitherDirection) {
     const auto plane = plane_through(World::Point{1, 2, 3}, dir_of(World::Vector{1, 1, 1}));

@@ -49,14 +49,29 @@ struct InferredSpecs<T*, std::void_t<typename FnTraits<T>::Spec>> {
     using Type = TransformList<typename FnTraits<T>::Spec>;
 };
 
+// Normalize declared lists once, before deduction, composition or graph construction.
+// Lists without conditional omissions take the non-recursive path.
+template <class List, class... Remaining>
+struct ActiveSpecs {
+    using Type = List;
+};
+
+template <class... Kept, class First, class... Rest>
+struct ActiveSpecs<TransformList<Kept...>, First, Rest...>
+    : ActiveSpecs<
+          std::conditional_t<std::is_same_v<First, Omitted>, TransformList<Kept...>, TransformList<Kept..., First>>,
+          Rest...> {};
+
+template <class... Specs>
+    requires(std::is_same_v<Specs, Omitted> || ...)
+struct ActiveSpecs<TransformList<Specs...>> : ActiveSpecs<TransformList<>, Specs...> {};
+
 // An explicit `Transformations` typedef takes precedence over inference.
 template <class T, class = void>
 struct SpecsOf : InferredSpecs<T> {};
 
 template <class T>
-struct SpecsOf<T, std::void_t<typename T::Transformations>> {
-    using Type = typename T::Transformations;
-};
+struct SpecsOf<T, std::void_t<typename T::Transformations>> : ActiveSpecs<typename T::Transformations> {};
 
 // The single spec of a transform with exactly one conversion edge.
 template <class T>

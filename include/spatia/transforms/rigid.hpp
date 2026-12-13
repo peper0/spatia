@@ -2,7 +2,8 @@
 
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/geometry/line.hpp"
-#include "spatia/transforms/detail/plane.hpp"
+#include "spatia/geometry/plane.hpp"
+#include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
 #include "spatia/transforms/rotation.hpp"
 #include "spatia/transforms/translation.hpp"
@@ -22,9 +23,9 @@ class Rigid {
     using FromSystem = From;
     using ToSystem = To;
     using Transformations =
-        detail::WithPlane<From, To, TransformSpec<Point<To>, Point<From>>, TransformSpec<Vector<To>, Vector<From>>,
-                          TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>,
-                          TransformSpec<Line<To>, Dir<From>>>;
+        TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Vector<To>, Vector<From>>,
+                      TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>,
+                      TransformSpec<Line<To>, Dir<From>>, If<dimension == 3, TransformSpec<Plane<To>, Plane<From>>>>;
 
     constexpr Rigid() : rotation_(identity_matrix<dimension>()) {}
     constexpr Rigid(Matrix<dimension, dimension> rotation, Point<To> from_origin_in_to)
@@ -72,11 +73,12 @@ class BiRigid : public Rigid<A, B>, public Rigid<B, A> {
     using FromSystem = A;
     using ToSystem = B;
     using Transformations =
-        detail::WithBidirectionalPlane<A, B, TransformSpec<Point<B>, Point<A>>, TransformSpec<Point<A>, Point<B>>,
-                                       TransformSpec<Vector<B>, Vector<A>>, TransformSpec<Vector<A>, Vector<B>>,
-                                       TransformSpec<Dir<B>, Dir<A>>, TransformSpec<Dir<A>, Dir<B>>,
-                                       TransformSpec<Line<B>, Line<A>>, TransformSpec<Line<A>, Line<B>>,
-                                       TransformSpec<Line<B>, Dir<A>>, TransformSpec<Line<A>, Dir<B>>>;
+        TransformList<TransformSpec<Point<B>, Point<A>>, TransformSpec<Point<A>, Point<B>>,
+                      TransformSpec<Vector<B>, Vector<A>>, TransformSpec<Vector<A>, Vector<B>>,
+                      TransformSpec<Dir<B>, Dir<A>>, TransformSpec<Dir<A>, Dir<B>>, TransformSpec<Line<B>, Line<A>>,
+                      TransformSpec<Line<A>, Line<B>>, TransformSpec<Line<B>, Dir<A>>, TransformSpec<Line<A>, Dir<B>>,
+                      If<dimension == 3, TransformSpec<Plane<B>, Plane<A>>>,
+                      If<dimension == 3, TransformSpec<Plane<A>, Plane<B>>>>;
 
     constexpr BiRigid() : BiRigid(Rigid<A, B>{}) {}
     constexpr BiRigid(Matrix<dimension, dimension> rotation, Point<B> a_origin_in_b)

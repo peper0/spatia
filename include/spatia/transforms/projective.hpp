@@ -6,9 +6,10 @@
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/algebra/matrix_utils.hpp"
 #include "spatia/geometry/line.hpp"
+#include "spatia/geometry/plane.hpp"
 #include "spatia/geometry/point.hpp"
 #include "spatia/transforms/detail/homogeneous_coordinates.hpp"
-#include "spatia/transforms/detail/plane.hpp"
+#include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
 
 namespace spatia {
@@ -36,7 +37,8 @@ class Projective {
     using ToSystem = To;
     using HomogeneousMatrix = Matrix<to_dimension + 1, from_dimension + 1>;
     using Transformations =
-        detail::WithPlane<From, To, TransformSpec<Point<To>, Point<From>>, TransformSpec<Line<To>, Line<From>>>;
+        TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Line<To>, Line<From>>,
+                      If<from_dimension == 3 && to_dimension == 3, TransformSpec<Plane<To>, Plane<From>>>>;
 
     constexpr Projective() : matrix_(identity_homography()) {}
     constexpr explicit Projective(HomogeneousMatrix matrix) : matrix_(matrix) {}

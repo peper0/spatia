@@ -3,8 +3,9 @@
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/algebra/quaternion.hpp"
 #include "spatia/geometry/line.hpp"
-#include "spatia/transforms/detail/plane.hpp"
+#include "spatia/geometry/plane.hpp"
 #include "spatia/transforms/detail/quaternion_matrix.hpp"
+#include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
 
 namespace spatia {
@@ -23,8 +24,9 @@ class Rotation {
     using FromSystem = From;
     using ToSystem = To;
     using Transformations =
-        detail::WithPlane<From, To, TransformSpec<Point<To>, Point<From>>, TransformSpec<Vector<To>, Vector<From>>,
-                          TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>>;
+        TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Vector<To>, Vector<From>>,
+                      TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>,
+                      If<dimension == 3, TransformSpec<Plane<To>, Plane<From>>>>;
 
     constexpr Rotation() : matrix_(identity_matrix<dimension>()) {}
     constexpr explicit Rotation(Matrix<dimension, dimension> matrix) : matrix_(matrix) {}
@@ -65,10 +67,11 @@ class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
     using FromSystem = A;
     using ToSystem = B;
     using Transformations =
-        detail::WithBidirectionalPlane<A, B, TransformSpec<Point<B>, Point<A>>, TransformSpec<Point<A>, Point<B>>,
-                                       TransformSpec<Vector<B>, Vector<A>>, TransformSpec<Vector<A>, Vector<B>>,
-                                       TransformSpec<Dir<B>, Dir<A>>, TransformSpec<Dir<A>, Dir<B>>,
-                                       TransformSpec<Line<B>, Line<A>>, TransformSpec<Line<A>, Line<B>>>;
+        TransformList<TransformSpec<Point<B>, Point<A>>, TransformSpec<Point<A>, Point<B>>,
+                      TransformSpec<Vector<B>, Vector<A>>, TransformSpec<Vector<A>, Vector<B>>,
+                      TransformSpec<Dir<B>, Dir<A>>, TransformSpec<Dir<A>, Dir<B>>, TransformSpec<Line<B>, Line<A>>,
+                      TransformSpec<Line<A>, Line<B>>, If<dimension == 3, TransformSpec<Plane<B>, Plane<A>>>,
+                      If<dimension == 3, TransformSpec<Plane<A>, Plane<B>>>>;
 
     constexpr BiRotation() = default;
     constexpr explicit BiRotation(Matrix<dimension, dimension> matrix)

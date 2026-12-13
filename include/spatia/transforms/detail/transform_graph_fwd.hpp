@@ -1,5 +1,7 @@
 #pragma once
 
+#include <type_traits>
+
 // Lightweight declarations of the transform-graph vocabulary. Canonical
 // transform headers only need these types; the full graph engine lives in
 // "spatia/transforms/compose.hpp".
@@ -16,6 +18,14 @@ struct TransformSpec {
     using Dst = Destination;
     using Src = Source;
 };
+
+namespace detail {
+struct Omitted {};
+}  // namespace detail
+
+/// Include Spec in a transform's conversion list only when Condition holds.
+template <bool Condition, class Spec>
+using If = std::conditional_t<Condition, Spec, detail::Omitted>;
 
 /// The set of edges a single callable exposes, declared as a member typedef
 /// `Transformations` on callables whose signature cannot be inferred.
