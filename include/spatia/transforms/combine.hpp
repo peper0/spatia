@@ -276,11 +276,11 @@ class Composed {
                                                                     detail::IndexOf<Destination, Nodes>::value)
                                           .found;
 
-    // Own both operands so that a saved conversion can outlive the expression.
-    template <class Source>
+    // Snapshot the input, borrow named graphs, and keep temporary graphs alive.
+    template <class Source, class GraphStorage>
     struct Pending {
         Source source;
-        Composed graph;
+        GraphStorage graph;
 
         template <class Destination>
             requires reachable<Source, Destination>
@@ -303,10 +303,14 @@ class Composed {
         return graph.template to<Destination>(source);
     }
 
-    template <class Source>
-        requires(has_destination<Source>() && unique_destination<Source>() == node_count)
-    friend auto operator|(Source source, Composed graph) {
-        return Pending<Source>{std::move(source), std::move(graph)};
+    template <class Source, class Graph>
+        requires(std::is_same_v<std::remove_cvref_t<Graph>, Composed> &&
+                 !std::is_volatile_v<std::remove_reference_t<Graph>> && has_destination<Source>() &&
+                 unique_destination<Source>() == node_count &&
+                 (std::is_lvalue_reference_v<Graph> || std::is_constructible_v<Composed, Graph&&>))
+    friend auto operator|(Source source, Graph&& graph) {
+        using Storage = std::conditional_t<std::is_lvalue_reference_v<Graph>, const Composed&, Composed>;
+        return Pending<Source, Storage>{std::move(source), std::forward<Graph>(graph)};
     }
 
     explicit Composed(Transforms... transforms) : transforms_(std::move(transforms)...) {}
