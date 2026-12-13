@@ -2,6 +2,8 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <memory>
+#include <utility>
 
 #include "spatia/transforms/combine.hpp"
 #include "spatia/transforms/compose.hpp"
@@ -37,6 +39,62 @@ class Transform {
 
     DST operator()(const SRC& p, Tag<DST> = {}) const { return DST{p.x + delta}; }
 };
+
+template <class Left, class Right>
+concept CanPipeGraph = requires(Left l, Right r) { l | r; };
+
+TEST(GraphPipeTest, SelectsReachableDestinationsAndOwnsTemporaries) {
+    auto ab = Transform<B, A>{1};
+    auto bc = Transform<C, B>{2};
+    auto pending = A{3} | combine(ab, bc);
+    static_assert(!std::is_convertible_v<decltype(pending), D>);
+    static_assert(!CanPipeGraph<decltype(pending), Tag<D>>);
+    static_assert(!CanPipeGraph<C, decltype(combine(ab, bc))>);
+    const B b = pending;
+    EXPECT_EQ(b.x, 4);
+    EXPECT_EQ((pending | to<C>).x, 6);
+    EXPECT_EQ([](C c) { return c.x; }(pending), 6);
+    const auto direct = B{4} | combine(ab, bc);
+    static_assert(std::is_same_v<decltype(direct), const C>);
+    EXPECT_EQ(direct.x, 6);
+}
+
+TEST(GraphPipeTest, SnapshotsSourceAndBorrowsNamedGraphs) {
+    auto graph = combine(Transform<B, A>{1}, Transform<C, B>{2});
+    A source{3};
+    auto pending = source | graph;
+    auto from_const = source | std::as_const(graph);
+    source.x = 100;
+    graph = combine(Transform<B, A>{10}, Transform<C, B>{20});
+    EXPECT_EQ((pending | to<C>).x, 33);
+    const B b = from_const;
+    EXPECT_EQ(b.x, 13);
+}
+
+TEST(GraphPipeTest, SupportsMoveOnlyGraphsByReferenceAndByValue) {
+    auto graph = combine([offset = std::make_unique<int>(1)](A a) { return B{a.x + *offset}; }, Transform<C, B>{2});
+    static_assert(!std::is_copy_constructible_v<decltype(graph)>);
+    EXPECT_EQ((A{3} | graph | to<C>).x, 6);
+    EXPECT_EQ((A{3} | std::as_const(graph) | to<B>).x, 4);
+    const auto saved = A{3} | std::move(graph);
+    EXPECT_EQ((saved | to<C>).x, 6);
+}
+
+TEST(GraphPipeTest, OwnsConstTemporaryGraphs) {
+    const auto graph = combine(Transform<B, A>{1}, Transform<C, B>{2});
+    const auto pending = A{3} | std::move(graph);
+    static_assert(!std::is_reference_v<decltype(pending.graph)>);
+    EXPECT_EQ((pending | to<C>).x, 6);
+}
+
+TEST(GraphPipeTest, HandlesCyclesAndMultipleDirectDestinations) {
+    const auto graph = combine(Transform<B, A>{1}, Transform<A, B>{-1}, Transform<C, B>{2});
+    const auto pending = B{4} | graph;
+    EXPECT_EQ((pending | to<A>).x, 3);
+    EXPECT_EQ((pending | to<C>).x, 6);
+    const auto cycle = combine(Transform<B, A>{1}, Transform<A, B>{-1});
+    EXPECT_EQ((A{3} | cycle).x, 4);
+}
 
 TEST(ComposeTest, SingleTransform) {
     Transform<B, A> t_b_from_a{10};
@@ -187,7 +245,7 @@ class BiTransform {
     DST operator()(const SRC& p, Tag<DST> = {}) const { return DST{p.x + delta}; }
     SRC operator()(const DST& p, Tag<SRC> = {}) const { return SRC{p.x - delta}; }
 
-    using Transformations = TransformList<TransformSpec<SRC, DST>, TransformSpec<DST, SRC> >;
+    using Transformations = TransformList<TransformSpec<SRC, DST>, TransformSpec<DST, SRC>>;
 };
 
 TEST(ComposeTest, HandlesBidirectionalTransforms) {

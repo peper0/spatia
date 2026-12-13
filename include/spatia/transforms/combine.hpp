@@ -65,7 +65,10 @@ struct EdgesOfAll<std::index_sequence<Is...>, Ts...> {
 // The list of distinct types appearing in the edges; a type's position in it
 // is its node id in the value-level graph below.
 template <class... Ts>
-struct TypeList {};
+struct TypeList {
+    template <std::size_t Index>
+    using At = std::tuple_element_t<Index, std::tuple<Ts...>>;
+};
 
 template <class List>
 struct ListSize;
@@ -226,6 +229,10 @@ struct PathRunner<EdgeList<Es...>> {
 
 }  // namespace detail
 
+/// Select the destination of a graph conversion in a pipeline.
+template <class Destination>
+inline constexpr Tag<Destination> to{};
+
 /// The transform returned by `combine`: it provides every conversion of its
 /// operands plus every conversion reachable by chaining them.
 /// `to<Destination>()` finds a shortest path of declared edges from the
@@ -233,7 +240,79 @@ struct PathRunner<EdgeList<Es...>> {
 /// along it.
 template <class... Transforms>
 class Composed {
+    using Edges = typename detail::EdgesOfAll<std::index_sequence_for<Transforms...>, Transforms...>::Type;
+    using Nodes = typename detail::NodesOf<Edges>::Type;
+    static constexpr std::size_t node_count = detail::ListSize<Nodes>::value;
+    using Table = detail::EdgeTable<Nodes, Edges>;
+
+    // Ignore identity paths. If there is only one direct destination,
+    // every path to a different destination must leave that neighbour.
+    template <class Source>
+    static consteval std::size_t unique_destination() {
+        constexpr auto src = detail::IndexOf<Source, Nodes>::value;
+        std::size_t dst = node_count;
+        for (auto edge : Table::edges) {
+            if (edge.src != src || edge.dst == src) continue;
+            if (dst != node_count && dst != edge.dst) return node_count;
+            dst = edge.dst;
+        }
+        for (auto edge : Table::edges) {
+            if (edge.src == dst && edge.dst != src && edge.dst != dst) return node_count;
+        }
+        return dst;
+    }
+
+    template <class Source>
+    static consteval bool has_destination() {
+        constexpr auto src = detail::IndexOf<Source, Nodes>::value;
+        for (auto edge : Table::edges)
+            if (edge.src == src && edge.dst != src) return true;
+        return false;
+    }
+
+    template <class Source, class Destination>
+    static constexpr bool reachable = !std::is_same_v<Source, Destination> &&
+                                      detail::find_path<node_count>(Table::edges, detail::IndexOf<Source, Nodes>::value,
+                                                                    detail::IndexOf<Destination, Nodes>::value)
+                                          .found;
+
+    // Snapshot the input, borrow named graphs, and keep temporary graphs alive.
+    template <class Source, class GraphStorage>
+    struct Pending {
+        Source source;
+        GraphStorage graph;
+
+        template <class Destination>
+            requires reachable<Source, Destination>
+        operator Destination() const {
+            return graph.template to<Destination>(source);
+        }
+
+        template <class Destination>
+            requires reachable<Source, Destination>
+        friend Destination operator|(const Pending& pending, Tag<Destination>) {
+            return pending.graph.template to<Destination>(pending.source);
+        }
+    };
+
    public:
+    template <class Source>
+        requires(unique_destination<Source>() != node_count)
+    friend auto operator|(const Source& source, const Composed& graph) {
+        using Destination = typename Nodes::template At<unique_destination<Source>()>;
+        return graph.template to<Destination>(source);
+    }
+
+    template <class Source, class Graph>
+        requires(std::is_same_v<std::remove_cvref_t<Graph>, Composed> &&
+                 !std::is_volatile_v<std::remove_reference_t<Graph>> && has_destination<Source>() &&
+                 unique_destination<Source>() == node_count &&
+                 (std::is_lvalue_reference_v<Graph> || std::is_constructible_v<Composed, Graph&&>))
+    friend auto operator|(Source source, Graph&& graph) {
+        using Storage = std::conditional_t<std::is_lvalue_reference_v<Graph>, const Composed&, Composed>;
+        return Pending<Source, Storage>{std::move(source), std::forward<Graph>(graph)};
+    }
+
     explicit Composed(Transforms... transforms) : transforms_(std::move(transforms)...) {}
 
     template <class Destination, class Source>
@@ -257,11 +336,6 @@ class Composed {
     }
 
    private:
-    using Edges = typename detail::EdgesOfAll<std::index_sequence_for<Transforms...>, Transforms...>::Type;
-    using Nodes = typename detail::NodesOf<Edges>::Type;
-    static constexpr std::size_t node_count = detail::ListSize<Nodes>::value;
-    using Table = detail::EdgeTable<Nodes, Edges>;
-
     std::tuple<Transforms...> transforms_;
 };
 

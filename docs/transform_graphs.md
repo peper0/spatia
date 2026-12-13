@@ -36,6 +36,31 @@ Line<World> ray = transforms.to<Line<World>>(Point<View>{0.0, 0.0});
 Point<View> back = transforms.to<Point<View>>(Point<World>{10.0, 20.0, 35.0});
 ```
 
+## Select the destination in a pipeline
+
+When several destinations are reachable, use a tag or supply the destination
+through a variable declaration or function parameter.
+
+```cpp
+auto pending = Point<View>{0.0, 0.0} | transforms;
+auto picture = pending | to<Point<Picture>>;
+Line<World> world_line = pending;
+```
+
+A pending conversion stores a snapshot of the input. It borrows a named graph
+by const reference, so the graph must outlive the conversion. Changes to the
+graph before evaluation affect the result. A temporary graph is owned by the
+conversion. To transfer ownership of a local graph, use `std::move(graph)`.
+
+```cpp
+auto saved = Point<View>{0.0, 0.0} | std::move(transforms);  // Owns the graph.
+```
+
+With only one reachable destination other than the source, the pipe returns
+the converted value immediately. An explicit `value | graph | to<T>` or
+`graph.to<T>(value)` also gives you a value you can safely return from a
+function that builds a local graph.
+
 ## Choose which edges the graph can traverse
 
 - One-directional transforms contribute only their `From -> To` edges. Use the
