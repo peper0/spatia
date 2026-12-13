@@ -317,7 +317,7 @@ Open [the local preview](http://localhost:8000).
 ## Further reading
 
 - [Installation](docs/installation.md)
-- [Coordinate systems and geometry](docs/guide.md)
+- [Geometry](docs/guide.md)
 - [Rotations, rigid transforms and affine maps](docs/transformations.md)
 - [Euler angles and quaternions](docs/representations.md)
 - [Transform graphs](docs/transform_graphs.md)

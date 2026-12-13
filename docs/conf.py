@@ -5,7 +5,7 @@ release = "0.1"
 
 extensions = ["myst_parser"]
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
-myst_enable_extensions = ["colon_fence", "deflist"]
+myst_enable_extensions = ["colon_fence", "deflist", "dollarmath"]
 
 primary_domain = "cpp"
 highlight_language = "cpp"

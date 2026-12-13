@@ -1,15 +1,169 @@
 # Transformations
 
-These examples use the `Body` and `World` types from [Coordinate systems and geometry](guide.md). A transform is parameterized by its source and destination systems, in that order.
+A transformation expresses geometry in a different coordinate system. The template arguments `<From, To>` give the input and output frames in that order. As in [Geometry](guide.md), the examples use `<spatia/spatia.hpp>` and the `spatia` namespace.
+
+## Rotations in 2D
+
+Start with two frames in the plane.
+
+```cpp
+struct Body : CoordinateSystem<Body, 2> {};
+struct World : CoordinateSystem<World, 2> {};
+```
+
+`Body` and `World` share an origin. Measure α from the positive X axis of `World` to the positive X axis of `Body`.
+
+![Body rotated 30 degrees counterclockwise relative to World.](images/rotation-2d.svg)
+
+`to_rotation<From, To>` takes the orientation of `From` expressed in `To`.
+
+```cpp
+auto body_to_world = to_rotation<Body, World>(degrees(30));
+```
+
+Express the unit vector along the X axis of `Body` in world coordinates.
+
+```cpp
+Vector<Body> forward{1, 0};
+auto v = body_to_world(forward); // Vector<World> ≈ (0.866, 0.5)
+```
+
+## Rotations in 3D
+
+For the remaining examples, start with fresh 3D frames. Include `<numbers>` for the quaternion example.
+
+```cpp
+struct Body : CoordinateSystem<Body, 3> {};
+struct World : CoordinateSystem<World, 3> {};
+```
+
+A 3D orientation has three degrees of freedom. Two common ways to describe it are three successive rotations and a unit quaternion.
+
+### Rotations about the coordinate axes
+
+Positive rotations follow the right-hand rule. Point your right thumb along the positive axis. Your fingers curl in the direction of rotation.
+
+![Positive rotations about X, Y and Z.](images/rotation-axes.svg)
+
+Each rotation uses an axis shared by `Body` and `World`. The axis functions return matrices. Wrap each one in `Rotation` to specify the frames.
+
+```cpp
+auto rx = Rotation<Body, World>{rotation_x(degrees(40))}; // About the X axis, from Y toward Z
+auto ry = Rotation<Body, World>{rotation_y(degrees(30))}; // About the Y axis, from Z toward X
+auto rz = Rotation<Body, World>{rotation_z(degrees(35))}; // About the Z axis, from X toward Y
+```
+
+### Composing rotations
+
+The pipe applies rotations from left to right. In each example, `Intermediate` names the frame between the two steps.
+
+```cpp
+struct Intermediate : CoordinateSystem<Intermediate, 3> {};
+```
+
+First rotate about X, then about Z.
+
+```cpp
+auto x_then_z =
+    Rotation<Body, Intermediate>{rotation_x(degrees(90))} |
+    Rotation<Intermediate, World>{rotation_z(degrees(90))};
+```
+
+Now reverse the order.
+
+```cpp
+auto z_then_x =
+    Rotation<Body, Intermediate>{rotation_z(degrees(90))} |
+    Rotation<Intermediate, World>{rotation_x(degrees(90))};
+```
+
+The two rotations send the positive Y axis of `Body` to different axes of `World`.
+
+```cpp
+Vector<Body> body_y{0, 1, 0};
+
+auto after_xz = body_y | x_then_z; // +Z in World ≈ ( 0, 0, 1)
+auto after_zx = body_y | z_then_x; // −X in World ≈ (-1, 0, 0)
+```
+
+### Euler angles
+
+`EulerZYX` uses the [intrinsic Z–Y′–X″ convention for Tait–Bryan angles](https://en.wikipedia.org/wiki/Euler_angles#Tait%E2%80%93Bryan_angles). Pass yaw, pitch and roll in that order.
+
+```cpp
+Angle yaw   = degrees(35);
+Angle pitch = degrees(30);
+Angle roll  = degrees(40);
+
+auto body_to_world = to_rotation(EulerZYX<Body, World>{yaw, pitch, roll});
+```
+
+Applying roll, pitch and yaw in that order gives `body_to_world_2`, the same transformation as `body_to_world`.
+
+```cpp
+struct AfterZ  : CoordinateSystem<AfterZ, 3> {};
+struct AfterZY : CoordinateSystem<AfterZY, 3> {};
+
+auto body_to_world_2 =
+    Rotation<Body, AfterZY>{rotation_x(roll)} |
+    Rotation<AfterZY, AfterZ>{rotation_y(pitch)} |
+    Rotation<AfterZ, World>{rotation_z(yaw)};
+```
+
+### Quaternions
+
+spatia uses scalar-first quaternions `(w, x, y, z)` and the Hamilton product. A positive angle θ about a unit axis **u** follows the right-hand rule.
+
+$$q = (\cos(\theta/2),\; \mathbf{u}\sin(\theta/2))$$
+
+For a +90° rotation about Z, the half-angle is 45°. Both the scalar and Z components equal √2/2.
+
+```cpp
+constexpr double s = std::numbers::sqrt2 / 2;
+Quaternion q{s, 0, 0, s}; // w, x, y, z
+```
+
+A quaternion carries no frame information. Here, `q` describes the orientation of `Body` in `World`.
+
+```cpp
+auto turn = to_rotation<Body, World>(q);
+
+Point<Body> p_body{1, 0, 0};
+auto p_world = p_body | turn; // Point<World> ≈ (0, 1, 0)
+```
+
+The frames share an origin. Write the coordinates of the same point in each frame as a pure quaternion with zero scalar part. For a unit quaternion q, spatia uses
+
+$$(0, \mathbf{p}_{\mathrm{World}}) = q (0, \mathbf{p}_{\mathrm{Body}}) q^{*}$$
+
+Here $q^{*} = (w, -x, -y, -z)$ is the conjugate of $q$. Swapping $q$ and $q^{*}$ gives the inverse transformation.
+
+$$(0, \mathbf{p}_{\mathrm{Body}}) = q^{*} (0, \mathbf{p}_{\mathrm{World}}) q$$
+
+The equivalent calculation using the Hamilton product is
+
+```cpp
+Quaternion p{0, p_body.x(), p_body.y(), p_body.z()};
+auto result = q * p * conjugated(q); // ≈ (0, 0, 1, 0)
+```
+
+`to_rotation` normalizes its input and rejects a zero or near-zero quaternion. When using the product directly, normalize the quaternion first.
+
+Both `q` and `-q` represent the same rotation. To obtain a unit quaternion from the Euler example above, use `to_quaternion`.
+
+```cpp
+auto attitude = to_quaternion(body_to_world);
+auto restored = to_rotation<Body, World>(attitude);
+```
 
 ## Translate between aligned systems
 
-A translation changes the origin. Use it when both systems have aligned axes.
+In a separate example, let the axes of `Body` and `World` be aligned. Place the origin of `Body` at (10, 20, 30) in `World`.
 
 ```cpp
 Translation<Body, World> shift{Point<World>{10, 20, 30}};
 Point<World> sensor_in_world = shift(Point<Body>{1, 2, 3});
-Vector<World> forward = shift(body_forward);
+Vector<World> forward = shift(Vector<Body>{1, 0, 0});
 ```
 
 The sensor is at `(11, 22, 33)` in `World`. The forward vector keeps its components.
@@ -34,48 +188,38 @@ auto world = frames(Point<Body>{1, 2, 3});  // Point<World>{11, 22, 33}
 auto body = frames(Point<World>{11, 22, 33});  // Point<Body>{1, 2, 3}
 ```
 
-## Rotate between systems with a shared origin
-
-Angles never accept an unlabelled scalar. Use `degrees(value)` or `Angle::from_radians(value)` to specify the input unit explicitly. `EulerZYX<From, To>` also carries the direction of the transformation.
-
-```cpp
-EulerZYX<Body, World> attitude{
-    degrees(30.0),  // Z: yaw
-    degrees(5.0),   // Y: pitch
-    degrees(1.0)    // X: roll
-};
-
-Rotation<Body, World> body_to_world = to_rotation(attitude);
-Vector<World> world_forward = body_to_world(body_forward);
-```
-
 ## Invert and compose transformations
 
-`inverse(body_to_world)` swaps the system order. Compose transforms with `*`. The right operand is applied first.
+`inverse(body_to_world)` swaps the system order. Use the rotation from the Euler example to convert a vector and then recover its original coordinates.
 
 ```cpp
 Rotation<World, Body> world_to_body = inverse(body_to_world);
-Vector<Body> restored = world_to_body(world_forward);
+auto world_forward = Vector<Body>{1, 0, 0} | body_to_world;
+auto original = world_to_body(world_forward);
+```
 
-struct Camera { static constexpr std::size_t dimension = 3; };
+Compose transformations with `|` in the order you apply them.
+
+```cpp
+struct Camera : CoordinateSystem<Camera, 3> {};
 Rotation<Camera, Body> camera_to_body = to_rotation(
     EulerZYX<Camera, Body>{degrees(2), Angle{}, Angle{}});
 
-Rotation<Camera, World> camera_to_world = body_to_world * camera_to_body;
+auto camera_to_world = camera_to_body | body_to_world;
 ```
 
-The camera-to-body rotation runs first. The result is a single `Rotation<Camera, World>`.
+The result is a single `Rotation<Camera, World>`. The equivalent product is `body_to_world * camera_to_body`, with the right operand applied first.
 
 ## Move points with a rigid transform
 
 A rotation transforms points, vectors, directions, and lines between systems with a shared origin. A rigid transform also supplies an offset between origins.
 
 ```cpp
-struct WorldAtBodyOrigin { static constexpr std::size_t dimension = 3; };
+struct WorldAtBodyOrigin : CoordinateSystem<WorldAtBodyOrigin, 3> {};
 
-Rotation<Body, WorldAtBodyOrigin> align_body{to_matrix(attitude)};
+Rotation<Body, WorldAtBodyOrigin> align_body{body_to_world.to_matrix()};
 Translation<WorldAtBodyOrigin, World> place_body{Point<World>{100.0, 50.0, -10.0}};
-Rigid<Body, World> pose = place_body * align_body;
+Rigid<Body, World> pose = align_body | place_body;
 
 Point<World> sensor = pose(Point<Body>{1.0, 0.0, 0.0});
 Vector<World> velocity = pose(Vector<Body>{5.0, 0.0, 0.0});
@@ -86,13 +230,13 @@ transform satisfies its contract. Translation changes the point coordinates and 
 vector components. Constructing `Rigid` directly takes a rotation `Matrix` and a
 `Point<To>` giving the origin of `From` expressed in `To`.
 
-## Scale and rotate in 2D
+## Scale and translate in 2D
 
 An `Affine` can combine a scale and a translation.
 
 ```cpp
-struct Image  { static constexpr std::size_t dimension = 2; };
-struct Screen { static constexpr std::size_t dimension = 2; };
+struct Image : CoordinateSystem<Image, 2> {};
+struct Screen : CoordinateSystem<Screen, 2> {};
 
 Affine<Image, Screen> image_to_screen{
     Matrix<2, 2>{2.0, 0.0, 0.0, 2.0},
@@ -101,11 +245,28 @@ Affine<Image, Screen> image_to_screen{
 Point<Screen> pixel = image_to_screen(Point<Image>{10.0, 20.0});
 ```
 
-A rotation in the plane is a two-dimensional `Rotation` parameterized by a
-single angle:
+## Reading a calibration
+
+A calibration file might supply a rotation matrix. The matrix alone cannot tell you whether it maps camera coordinates to room coordinates or the other way around.
 
 ```cpp
-Rotation<Image, Screen> upright = to_rotation<Image, Screen>(
-    degrees(90.0));
-Angle recovered = to_angle(upright);
+struct Room : CoordinateSystem<Room, 3> {};
+
+Matrix<3, 3> calibration{0, -1, 0,
+                         1,  0, 0,
+                         0,  0, 1};
 ```
+
+If the file specifies a valid rotation from `Camera` to `Room`, give it those frames. The compiler can now check which vectors you pass in.
+
+```cpp
+Rotation<Camera, Room> camera_to_room{calibration};
+
+Vector<Camera> right{1, 0, 0};
+auto in_room = camera_to_room(right); // Vector<Room>{0, 1, 0}
+// camera_to_room(in_room);           // Compile-time error
+```
+
+An orientation sensor might report a `Quaternion` instead. Once you know its convention and the two frames, you can use the same `Rotation<Camera, Room>` type. The same frame checks apply.
+
+Continue with [Transform graphs](transform_graphs.md) to work with multiple connected frames.

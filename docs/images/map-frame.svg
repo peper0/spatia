@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 370" role="img" aria-label="In the Map frame, vector v goes from A (1, 1) to B (7, 9), with dx = 6 and dy = 8." font-family="DejaVu Sans, sans-serif" font-size="16" fill="#21364c">
+<rect width="100%" height="100%" fill="white"/>
+<path d="M130 30V330 M160 30V330 M190 30V330 M220 30V330 M250 30V330 M280 30V330 M310 30V330 M340 30V330 M370 30V330 M400 30V330 M100 30H400 M100 60H400 M100 90H400 M100 120H400 M100 150H400 M100 180H400 M100 210H400 M100 240H400 M100 270H400 M100 300H400" stroke="#dee6ef" fill="none"/>
+<g fill="#175bbc" font-weight="bold">
+<path d="M100 18V330H414" stroke="#175bbc" stroke-width="2" fill="none"/>
+<path d="M100 10l-5 13h10Z M422 330l-13 -5v10Z"/>
+<text x="84" y="46" text-anchor="end" font-size="19">Map</text>
+<text x="112" y="21">y</text><text x="429" y="335">x</text>
+<circle cx="100" cy="330" r="4"/><text x="88" y="349" text-anchor="end" font-weight="normal">(0, 0)</text>
+</g>
+<path d="M130 300H310V60" stroke="#516983" stroke-dasharray="6 4" stroke-width="2" fill="none"/>
+<g fill="#354f6a"><text x="220" y="321" text-anchor="middle">dx = 6</text><text x="323" y="185">dy = 8</text></g>
+<path d="M130 300L303 69.333" stroke="#00805f" stroke-width="3.5"/>
+<path d="M307 64l-16 10 11 8Z" fill="#00805f"/>
+<text x="201" y="174" text-anchor="end" fill="#007556" font-weight="bold">v = B − A</text>
+<circle cx="130" cy="300" r="5"/><circle cx="310" cy="60" r="5"/>
+<text x="88" y="297" text-anchor="end" font-weight="bold">A (1, 1)</text><text x="321" y="53" font-weight="bold">B (7, 9)</text>
+</svg>
