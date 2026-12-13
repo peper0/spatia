@@ -161,20 +161,28 @@ Prefer geometric types in your calculations. Use algebraic types when exchanging
 
 #### Reading and writing coordinates
 
-A file contains three numbers. The file format tells you whether they describe a position or a displacement. Choose the corresponding type when you read them.
+Use `to_vec()` to extract the three coordinates of a point. The resulting
+`Vec<3>` carries no record of the frame or even that the numbers came from a point.
 
 ```cpp
-Vec<3> raw{2, 1, 3};
-
-Point<World> position{raw};      // A position in World
-Vector<World> displacement{raw}; // A change in position
+Point<World> position{2, 1, 3};
+auto raw = position.to_vec(); // Vec<3>{2, 1, 3}
 ```
 
-To pass the result to a numerical routine, extract its coordinates with `to_vec()`. The resulting `Vec<3>` no longer identifies the frame.
+You can use those same numbers to construct a vector.
 
 ```cpp
-auto destination = position + displacement; // Point<World>{4, 2, 6}
-auto coordinates = destination.to_vec();    // Vec<3>{4, 2, 6}
+Vector<World> displacement{raw}; // Legal, but did you mean to start at the origin?
+```
+
+This gives you the displacement from the origin of `World` to `position`.
+To make the starting point explicit, subtract it directly.
+
+```cpp
+Point<World> base{2, 1, 0};
+
+auto from_origin = position - Point<World>{}; // Vector<World>{2, 1, 3}
+auto from_base = position - base;             // Vector<World>{0, 0, 3}
 ```
 
 ## Basic operations
