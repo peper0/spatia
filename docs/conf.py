@@ -35,5 +35,4 @@ html_theme_options = {
     "source_directory": "docs/",
 }
 
-# index.rst includes the Markdown landing page and adds Sphinx navigation.
-exclude_patterns = ["index.md", "_build", "doxygen", "Thumbs.db", ".DS_Store"]
+exclude_patterns = ["_build", "doxygen", "Thumbs.db", ".DS_Store"]

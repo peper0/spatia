@@ -1,21 +1,40 @@
 :hide-toc:
 
-.. include:: index.md
-   :parser: myst_parser.sphinx_
+spatia documentation
+====================
+
+spatia is a header-only C++23 library for 2D and 3D geometry with typed
+coordinate systems.
+
+Table of contents
+-----------------
 
 .. toctree::
-   :hidden:
-   :maxdepth: 2
-   :caption: User guide
+   :caption: Getting Started
+   :maxdepth: 1
 
    getting_started
+   installation
+
+.. toctree::
+   :caption: User Guide
+   :maxdepth: 2
+
    guide
+   transformations
+   transform_graphs
+   representations
+
+.. toctree::
+   :caption: Reference
+   :maxdepth: 1
+
    conventions
    reference
 
 .. toctree::
-   :hidden:
    :caption: Development
+   :maxdepth: 1
 
    coding_style
    GitHub <https://github.com/peper0/spatia>
