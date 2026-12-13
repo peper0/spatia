@@ -148,4 +148,17 @@ TEST(NarrowingConversionTest, RejectsTransformsThatViolateTheNarrowerInvariant) 
     EXPECT_NO_THROW(static_cast<void>(as_rigid(almost_rigid, 1e-5)));
 }
 
+TEST(PerspectiveProjectionTest, TransformsTheViewingLineToWorldCoordinates) {
+    const PerspectiveProjection<Space, Plane> project{200, 200, 100, 60};
+    const Point<Space> a{2, -2, 10};
+    const Point<Space> b{4, -4, 20};
+    const auto sightline = line_through_origin(a | project | inverse(project));
+    EXPECT_EQ(sightline, line_through(Point<Space>{}, b));
+
+    const Rigid<Space, OtherSpace> pose{rotation_y(degrees(30)), Point<OtherSpace>{3, 1, 2}};
+    const auto world_line = sightline | pose;
+    EXPECT_EQ(world_line, line_through(pose(Point<Space>{}), pose(a)));
+    EXPECT_EQ(world_line, line_through(pose(a), pose(b)));
+}
+
 }  // namespace

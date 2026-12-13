@@ -42,6 +42,7 @@ A `Dir<Body>` stores a unit direction. Use `Dir::from_vector` with a nonzero vec
 ```cpp
 Dir<Body> aim = Dir<Body>::from_vector(delta);
 Line<Body> sightline = line_through(sensor, aim);
+Line<Body> through_origin = line_through_origin(aim);
 ```
 
 ## Convert to and from algebra types
