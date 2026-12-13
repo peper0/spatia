@@ -58,15 +58,23 @@ auto dx = v.dx();  // 6
 auto dy = v.dy();  // 8
 ```
 
-Even though `Map` and `Image` are both 2D, you can only subtract points in the
-same frame. The compiler checks this even when the coordinates match.
+Subtract two points to get a vector. Add that vector to the starting point
+to recover the destination.
 
 ```cpp
+Point<Image> corner{1, 1};
 Point<Image> pixel{7, 9};
-Point<Image> corner{0, 0};
-Point<Map>   landmark{7, 9};
 
-auto offset = pixel - corner;    // Vector<Image>{7, 9}
+auto offset = pixel - corner;   // Vector<Image>{6, 8}
+auto target = corner + offset;  // Point<Image>{7, 9}
+```
+
+You can only subtract points in the same frame. Even though `landmark` and
+`pixel` have identical coordinates, they belong to different frames.
+
+```cpp
+Point<Map> landmark{7, 9};
+
 // auto delta = pixel - landmark; // Compile-time error
 ```
 
