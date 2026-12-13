@@ -36,6 +36,10 @@ Line<System> line_through(const Point<System>& point, const Dir<System>& directi
 template <class System>
 Line<System> line_through(const Point<System>& first, const Point<System>& second);
 
+/// Construct the directed line through the origin of the direction's frame.
+template <class System>
+Line<System> line_through_origin(const Dir<System>& direction);
+
 template <class System>
 Point<System> closest_point_to_origin(const Line<System>& line);
 
@@ -74,6 +78,11 @@ Line<System> line_through(const Point<System>& point, const Dir<System>& directi
 template <class System>
 Line<System> line_through(const Point<System>& first, const Point<System>& second) {
     return line_through(first, dir_of(second - first));
+}
+
+template <class System>
+Line<System> line_through_origin(const Dir<System>& direction) {
+    return line_through(Point<System>{}, direction);
 }
 
 template <class System>
