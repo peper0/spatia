@@ -10,15 +10,26 @@ using namespace spatia;
 
 ## Geometric types
 
-Every point and vector belongs to a coordinate system, or *frame*. Its origin
-and axes give meaning to the coordinates.
+### Coordinate systems
 
-Let’s define a 2D frame for a map. The type names the frame, and `dimension`
-specifies how many coordinates each point needs.
+A coordinate system, or *frame*, gives you an origin and axes for measuring
+coordinates. In spatia, the frame is part of the type of every point and vector.
+
+To define a frame for a 2D map, give it a name and a dimension.
 
 ```cpp
 struct Map { static constexpr std::size_t dimension = 2; };
 ```
+
+Alternatively, derive from `CoordinateSystem`. It supplies the dimension and
+gives you shorthand names for the geometric types in the frame.
+
+```cpp
+struct Image : CoordinateSystem<Image, 2> {};
+```
+
+For example, `Image::Point` and `Image::Vector` are aliases for `Point<Image>`
+and `Vector<Image>`. Both ways of defining a frame give you the same compile-time checks.
 
 ### Points and vectors
 
@@ -44,38 +55,17 @@ auto dx = v.dx();  // 6
 auto dy = v.dy();  // 8
 ```
 
-### Coordinate systems
-
-A map and an image can both be two-dimensional. Give the image its own frame so the compiler can distinguish image coordinates from map coordinates.
-
-```cpp
-struct Image { static constexpr std::size_t dimension = 2; };
-```
-
-You can subtract two image points. Mixing frames is a compile-time error even when the coordinates match.
+Even though `Map` and `Image` are both 2D, you can only subtract points in the
+same frame. The compiler checks this even when the coordinates match.
 
 ```cpp
-Point<Image> pixel{7, 9};
-Point<Image> corner{0, 0};
-Point<Map>   landmark{7, 9};
+Image::Point pixel{7, 9};
+Image::Point corner{0, 0};
+Point<Map> landmark{7, 9};
 
-auto offset = pixel - corner;    // Vector<Image>{7, 9}
-// auto delta = pixel - landmark; // Compile-time error
+Image::Vector offset = pixel - corner; // Vector<Image>{7, 9}
+// auto delta = pixel - landmark;      // Compile-time error
 ```
-
-### Shorthand names
-
-In place of the previous definition, declare `Image` by deriving from `CoordinateSystem`. It supplies `dimension` and aliases for the geometric types in that frame.
-
-```cpp
-struct Image : CoordinateSystem<Image, 2> {};
-
-Image::Point pixel{7, 9};    // Point<Image>
-Image::Point corner{0, 0};   // Point<Image>
-Image::Vector offset = pixel - corner; // Vector<Image>
-```
-
-Both forms give you the same frame checks. The aliases also include `Dir` and `Line`, plus `Plane` in 3D.
 
 ### Directions, lines and planes
 
