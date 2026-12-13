@@ -1,9 +1,20 @@
 # Geometry
 
+All examples on this page assume the following setup.
+
+```cpp
+#include <spatia/spatia.hpp>
+
+using namespace spatia;
+```
+
 ## Geometric types
 
-The examples use `<spatia/spatia.hpp>` and `using namespace spatia;`.
-A frame needs only a name and a dimension.
+Every point and vector belongs to a coordinate system, or *frame*. Its origin
+and axes give meaning to the coordinates.
+
+Let’s define a 2D frame for a map. The type names the frame, and `dimension`
+specifies how many coordinates each point needs.
 
 ```cpp
 struct Map { static constexpr std::size_t dimension = 2; };
@@ -35,9 +46,7 @@ auto dy = v.dy();  // 8
 
 ### Coordinate systems
 
-A coordinate system, or frame, gives you an origin and axes to measure coordinates along.
-
-Declare `Image` just like `Map`. Both frames have two dimensions.
+A map and an image can both be two-dimensional. Give the image its own frame so the compiler can distinguish image coordinates from map coordinates.
 
 ```cpp
 struct Image { static constexpr std::size_t dimension = 2; };
