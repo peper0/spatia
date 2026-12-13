@@ -301,7 +301,7 @@ auto path = line_through(Room::Point{0, 0, 3}, Room::Point{1, 0, 2});
 auto ground = xy_plane<Room>(); // z = 0
 ```
 
-The result is a `std::optional<Point<Room>>`. Check for a unique intersection before using the point.
+The result is an `std::optional<Point<Room>>`. Check for a unique intersection before using the point.
 
 ```cpp
 if (auto hit = intersection(path, ground)) {
@@ -328,110 +328,96 @@ A line extends both ways, so the intersection can lie behind the first point. Fo
 
 ## Operations by result type
 
-Choose the result you need. This index uses a fresh set of values in the same `Room` frame.
+Start with the object you want to obtain. `S` stands for any coordinate system
+and `N` for its dimension. Planes and `EulerZY` require a 3D frame.
 
-```cpp
-Point<Room> a{2, 1, 1};
-Point<Room> b{2, 1, 4};
-Vec<3> raw{0, 0, 3};
+The expressions use points `a` and `b`, a vector `v`, a direction `dir`, and
+raw coordinates `raw` of type `Vec<N>`. All geometric inputs share the same frame.
 
-auto v = b - a;
-auto up = dir_of(v);
-auto line = line_through(a, b);
-auto plane = xy_plane<Room>(1);
-```
-
-### `Vector<Room>`
+### `Vector<S>`
 
 | Expression | Result |
 | --- | --- |
-| `b - a` | Displacement from A to B, (0, 0, 3). |
-| `to_vector(up)` | Unit vector pointing up, (0, 0, 1). |
-| `up * 3` | Three units upwards. |
-| `3 * up` | Three units upwards. |
-| `Vector<Room>{raw}` | From raw components or individual coordinates. |
-| `Vector<Room>{0, 0, 3}` | From raw components or individual coordinates. |
+| `b - a` | Displacement from A to B. |
+| `to_vector(dir)` | Unit vector along the direction. |
+| `dir * length`, `length * dir` | Displacement of the given length along the direction. |
+| `Vector<S>{raw}` | Vector from raw components. |
+| `Vector<S>{x, y, z}` | Vector from individual components in 3D. |
 
-### `Point<Room>`
-
-| Expression | Result |
-| --- | --- |
-| `Point<Room>{}` | The origin. |
-| `Point<Room>{raw}` | Position with the given coordinates. |
-| `Point<Room>{0, 0, 3}` | Position with the given coordinates. |
-| `a + v` | Move A by v to reach B. |
-| `v + a` | Move A by v to reach B. |
-| `b - v` | Undo the displacement to return to A. |
-| `closest_point_to_origin(line)` | Nearest point on the line, (2, 1, 0). |
-| `closest_point_to_origin(plane)` | Nearest point on the plane, (0, 0, 1). |
-
-### `Dir<Room>`
+### `Point<S>`
 
 | Expression | Result |
 | --- | --- |
-| `dir_of(v)` | Direction of a nonzero vector. |
-| `Dir<Room>::from_vector(v)` | Direction of a nonzero vector. |
-| `Dir<Room>::from_vec(raw)` | Direction from nonzero raw components. |
+| `Point<S>{}` | Origin of the frame. |
+| `Point<S>{raw}` | Position from raw coordinates. |
+| `Point<S>{x, y, z}` | Position from individual coordinates in 3D. |
+| `a + v`, `v + a` | A displaced by the vector. |
+| `a - v` | A displaced by the opposite vector. |
+| `closest_point_to_origin(line)` | Point on the line nearest the origin. |
+| `closest_point_to_origin(plane)` | Point on the plane nearest the origin. |
+| `intersection(line, plane)`, `intersection(plane, line)` | Point where the line meets the plane, if unique. |
+
+`intersection` returns an `std::optional<Point<S>>`. If the line misses the plane
+or lies in it, the result is `std::nullopt`.
+
+### `Dir<S>`
+
+| Expression | Result |
+| --- | --- |
+| `dir_of(v)`, `Dir<S>::from_vector(v)` | Direction of a nonzero vector. |
+| `Dir<S>::from_vec(raw)` | Direction from nonzero raw components. |
 | `dir_to(b)` | Direction from the origin to B. |
-| `dir_of(line)` | Direction along the line, from A towards B. |
+| `dir_of(line)` | Direction along the line. |
 | `plane.normal()` | Direction perpendicular to the plane. |
-| `reversed(up)` | The opposite direction. |
-| `to_dir(EulerZY<Room>{degrees(0), degrees(-90)})` | Direction from two angles, here along +Z. |
+| `reversed(dir)` | Opposite direction. |
+| `to_dir(angles)` | Direction described by a pair of `EulerZY<S>` angles. |
 
-### `Line<Room>`
-
-| Expression | Result |
-| --- | --- |
-| `line_through(a, b)` | Directed line through two distinct points, from A towards B. |
-| `line_through(a, up)` | Vertical line through A. |
-| `Line<Room>::through(a, up)` | Vertical line through A. |
-| `line_through_origin(up)` | Vertical line through the origin, the Z axis. |
-
-### `Plane<Room>`
+### `Line<S>`
 
 | Expression | Result |
 | --- | --- |
-| `plane_through(a, up)` | Plane through A with upward normal. |
-| `Plane<Room>{up, 1}` | Plane with upward normal and signed offset 1. |
-| `xy_plane<Room>(1)` | Plane at z = 1. |
-| `xz_plane<Room>(2)` | Plane at y = 2. |
-| `yz_plane<Room>(3)` | Plane at x = 3. |
+| `line_through(a, b)` | Line through distinct points A and B, directed towards B from A. |
+| `line_through(a, dir)`, `Line<S>::through(a, dir)` | Line through A with the given direction. |
+| `line_through_origin(dir)` | Line through the origin with the given direction. |
 
-### `std::optional<Point<Room>>`
+### `Plane<S>`
 
 | Expression | Result |
 | --- | --- |
-| `intersection(line, plane)` | The unique intersection, here A. If the line misses the plane or lies in it, the result is std::nullopt. |
-| `intersection(plane, line)` | The unique intersection, here A. If the line misses the plane or lies in it, the result is std::nullopt. |
+| `plane_through(a, normal)` | Plane through A perpendicular to the given direction. |
+| `Plane<S>{normal, offset}` | Plane with the given unit normal and signed offset. |
+| `xy_plane<S>(z)` | Plane parallel to XY at the given Z coordinate. |
+| `xz_plane<S>(y)` | Plane parallel to XZ at the given Y coordinate. |
+| `yz_plane<S>(x)` | Plane parallel to YZ at the given X coordinate. |
 
 ### `Angle`
 
 | Expression | Result |
 | --- | --- |
-| `degrees(90)` | A quarter turn. |
-| `angle_between(up, reversed(up))` | Angle between opposite directions, 180°. |
+| `degrees(90)` | A right angle. |
+| `angle_between(dir1, dir2)` | Unsigned angle between two directions. |
 
-### `EulerZY<Room>`
-
-| Expression | Result |
-| --- | --- |
-| `to_euler_zy(up)` | A pair of angles describing the direction. |
-
-### `Vec<3>`
+### `EulerZY<S>`
 
 | Expression | Result |
 | --- | --- |
-| `a.to_vec()` | Raw coordinates of a point or components of a vector. |
-| `v.to_vec()` | Raw coordinates of a point or components of a vector. |
+| `to_euler_zy(dir)` | Pair of angles describing a 3D direction. |
+
+### `Vec<N>`
+
+| Expression | Result |
+| --- | --- |
+| `a.to_vec()` | Coordinates of the point. |
+| `v.to_vec()` | Components of the vector. |
 
 ### `Scalar`
 
 | Expression | Result |
 | --- | --- |
-| `norm(v)` | Length of the displacement, 3. |
-| `dot(v, to_vector(up))` | Signed component along the upward axis, 3. |
-| `dot(up, reversed(up))` | Cosine of the angle between opposite directions, −1. |
-| `plane.offset()` | Signed plane offset, 1. |
-| `distance(line, line_through_origin(up))` | Distance between the two vertical lines, √5. |
+| `norm(v)` | Length of the vector. |
+| `dot(v, to_vector(dir))` | Signed component of the vector along the direction. |
+| `dot(dir1, dir2)` | Cosine of the angle between two directions. |
+| `plane.offset()` | Signed offset of the plane. |
+| `distance(line1, line2)` | Shortest distance between two lines. |
 
 Next, [Transformations](transformations.md) shows how to express the same geometry in another frame.
