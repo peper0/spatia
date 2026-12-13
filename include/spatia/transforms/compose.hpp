@@ -10,19 +10,61 @@
 #include "spatia/transforms/rigid.hpp"
 #include "spatia/transforms/rotation.hpp"
 #include "spatia/transforms/translation.hpp"
+#include "spatia/transforms/transform.hpp"
 
 namespace spatia {
 
-/// Composition of two transforms with one conversion each: it converts the
-/// source of `first` into the destination of `second`. Transform kinds that
-/// can be composed into a single object of the same kind have their own
-/// `operator*` overloads below, which are more specialized and therefore win.
+namespace detail {
+
+// Select a unique conversion by one endpoint. Multiple matches are ambiguous
+// and fail the requires-expression instead of instantiating ComposedPair.
+template <class Spec>
+struct Endpoints {
+    static Spec from(std::type_identity<typename Spec::Src>);
+    static Spec to(std::type_identity<typename Spec::Dst>);
+};
+
+template <class List>
+struct Lookup;
+
+template <class... Specs>
+struct Lookup<TransformList<Specs...>> : Endpoints<Specs>... {
+    using Endpoints<Specs>::from...;
+    using Endpoints<Specs>::to...;
+};
+
+template <class First, class Second>
+    requires SingleConversionTransform<First>
+auto intermediate() -> typename sole_spec_of<First>::Dst;
+
+template <class First, class Second>
+    requires (!SingleConversionTransform<First> && SingleConversionTransform<Second>)
+auto intermediate() -> typename sole_spec_of<Second>::Src;
+
+template <class First, class Second>
+using Middle = std::type_identity<decltype(intermediate<First, Second>())>;
+
+template <class First, class Second>
+using FirstEdge = decltype(Lookup<specs_of<First>>::to(Middle<First, Second>{}));
+
+template <class First, class Second>
+using SecondEdge = decltype(Lookup<specs_of<Second>>::from(Middle<First, Second>{}));
+
+template <class F, class Spec>
+concept CallableEdge = std::is_invocable_r_v<typename Spec::Dst, const F&, const typename Spec::Src&>;
+
+template <class A, class B>
+concept Chainable = (DeclaredTransform<A> || DeclaredTransform<B>) &&
+                    (SingleConversionTransform<A> || SingleConversionTransform<B>) &&
+                    CallableEdge<A, FirstEdge<A, B>> && CallableEdge<B, SecondEdge<A, B>>;
+
+}  // namespace detail
+
+/// A pair with a unique intermediate conversion.
 template <class First, class Second>
 class ComposedPair {
-    using FirstSpec = detail::sole_spec_of<First>;
-    using SecondSpec = detail::sole_spec_of<Second>;
-    static_assert(std::is_same_v<typename FirstSpec::Dst, typename SecondSpec::Src>,
-                  "the destination of the first transform must be the source of the second one");
+    using FirstSpec = detail::FirstEdge<First, Second>;
+    using SecondSpec = detail::SecondEdge<First, Second>;
 
    public:
     using Source = typename FirstSpec::Src;
@@ -31,18 +73,18 @@ class ComposedPair {
 
     constexpr ComposedPair(First first, Second second) : first_(std::move(first)), second_(std::move(second)) {}
 
-    Destination operator()(const Source& source, Tag<Destination> = {}) const { return second_(first_(source)); }
+    constexpr Destination operator()(const Source& source, Tag<Destination> = {}) const { return second_(first_(source)); }
 
    private:
     First first_;
     Second second_;
 };
 
-/// Composes two arbitrary single-conversion transforms, following the matrix
+/// Composes compatible conversions, following the matrix
 /// convention: `bc * ab` applies `ab` first.
 template <class Second, class First>
-    requires SingleConversionTransform<std::decay_t<Second>> && SingleConversionTransform<std::decay_t<First>>
-ComposedPair<std::decay_t<First>, std::decay_t<Second>> operator*(Second&& bc, First&& ab) {
+    requires detail::Chainable<std::decay_t<First>, std::decay_t<Second>>
+constexpr ComposedPair<std::decay_t<First>, std::decay_t<Second>> operator*(Second&& bc, First&& ab) {
     return ComposedPair<std::decay_t<First>, std::decay_t<Second>>(std::forward<First>(ab), std::forward<Second>(bc));
 }
 

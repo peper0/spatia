@@ -10,7 +10,7 @@ namespace spatia::detail {
 // destination, the first parameter is the source. Extra parameters (Tag) are
 // ignored.
 template <class F>
-struct FnTraits;
+struct FnTraits {};
 
 template <class R, class Arg, class... Rest>
 struct FnTraits<R(Arg, Rest...)> {
@@ -36,11 +36,16 @@ struct FnTraits<F C::*> : FnTraits<F> {};
 // non-template operator().
 template <class T, class = void>
 struct InferredSpecs {
+    using Type = TransformList<>;
+};
+
+template <class T>
+struct InferredSpecs<T, std::void_t<typename FnTraits<decltype(&T::operator())>::Spec>> {
     using Type = TransformList<typename FnTraits<decltype(&T::operator())>::Spec>;
 };
 
 template <class T>
-struct InferredSpecs<T, std::enable_if_t<std::is_pointer_v<T>>> {
+struct InferredSpecs<T*, std::void_t<typename FnTraits<T>::Spec>> {
     using Type = TransformList<typename FnTraits<T>::Spec>;
 };
 
@@ -76,24 +81,12 @@ struct SpecCount : std::integral_constant<std::size_t, 0> {};
 template <class... Specs>
 struct SpecCount<TransformList<Specs...>> : std::integral_constant<std::size_t, sizeof...(Specs)> {};
 
-// How many conversions T declares, without ever hard-erroring: types that are
-// not transforms at all simply report zero. Written with `if constexpr` rather
-// than partial specializations because a `Transformations` typedef and a sole
-// `operator()` can both be present, which would make the specializations
-// ambiguous.
 template <class T>
-consteval std::size_t conversion_count() {
-    if constexpr (requires { typename T::Transformations; }) {
-        return SpecCount<typename T::Transformations>::value;
-    } else if constexpr (std::is_pointer_v<T> && std::is_function_v<std::remove_pointer_t<T>>) {
-        return 1;
-    } else if constexpr (requires { &T::operator(); }) {
-        // Taking the address succeeds only for a single non-template overload.
-        return 1;
-    } else {
-        return 0;
-    }
-}
+using specs_of = typename SpecsOf<std::decay_t<T>>::Type;
+
+template <class T>
+concept DeclaredTransform = requires { typename std::decay_t<T>::Transformations; } &&
+                            (SpecCount<specs_of<T>>::value > 0);
 
 }  // namespace spatia::detail
 
@@ -103,8 +96,6 @@ namespace spatia {
 /// another one is unambiguous. Plain functions and non-generic lambdas
 /// qualify; `Rotation` and the other multi-conversion transforms do not.
 template <class T>
-concept SingleConversionTransform = detail::conversion_count<T>() == 1;
+concept SingleConversionTransform = detail::SpecCount<detail::specs_of<T>>::value == 1;
 
 }  // namespace spatia
-
-namespace spatia::detail {}  // namespace spatia::detail

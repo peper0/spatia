@@ -6,7 +6,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "spatia/transforms/detail/transform_graph_fwd.hpp"
+#include "spatia/transforms/transform.hpp"
 #include "spatia/transforms/detail/transform_traits.hpp"
 
 namespace spatia {
@@ -272,26 +272,6 @@ class Composed {
 template <class... Transforms>
 Composed<std::decay_t<Transforms>...> combine(Transforms&&... transforms) {
     return Composed<std::decay_t<Transforms>...>(std::forward<Transforms>(transforms)...);
-}
-
-/// Attaches explicit metadata to a callable whose signature cannot be
-/// inferred, e.g. a generic lambda.
-template <class Destination, class Source, class F>
-class TransformAdapter {
-   public:
-    using Transformations = TransformList<TransformSpec<Destination, Source>>;
-
-    explicit TransformAdapter(F f) : f_(std::move(f)) {}
-
-    Destination operator()(const Source& p, Tag<Destination> = {}) const { return f_(p); }
-
-   private:
-    F f_;
-};
-
-template <class Destination, class Source, class F>
-TransformAdapter<Destination, Source, std::decay_t<F>> make_transform(F&& f) {
-    return TransformAdapter<Destination, Source, std::decay_t<F>>(std::forward<F>(f));
 }
 
 }  // namespace spatia

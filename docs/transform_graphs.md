@@ -47,31 +47,47 @@ Point<View> back = transforms.to<Point<View>>(Point<World>{10.0, 20.0, 35.0});
 - The search minimizes the number of edges. A path through a lossy operation
   such as a projection can be selected if it uses fewer edges.
 
-## Compose individual conversions
+## Compose and apply transforms left to right
 
-`bc * ab` is the two-operand counterpart: it returns the single composed
-`A -> C` transform. For two transforms of the same geometric kind that is one
-object of that kind (two `Rotation`s give a `Rotation<A, C>`); for transforms
-that provide exactly one conversion each, it chains the two calls:
+Use `ab | bc` to build a transform from A to C. It has the same meaning as
+`bc * ab`. Use `value | ab` to apply a transform to a value.
+
+```cpp
+const Translation<View, Picture> crop{Point<Picture>{100, 50}};
+const Point<View> click{20, 10};
+auto pixel = click | crop;  // Point<Picture>{120, 60}
+```
+
+Wrap a free function or a non-generic lambda in `Transform{f}` to opt it into
+composition. The adapter stores the callable by value and infers the source
+and destination from its signature.
 
 ```cpp
 const PerspectiveUnprojection<Picture, Camera> projection{100.0, 100.0, 320.0, 240.0};
-
 const auto view_to_picture = [](const Point<View>& p) {
     return Point<Picture>{p.x() * 2.0, p.y() * 2.0};
 };
-const auto picture_to_ray = [&](const Point<Picture>& p) {
+const auto picture_to_ray = Transform{[projection](const Point<Picture>& p) {
     return projection(p, Tag<Dir<Camera>>{});
-};
+}};
 
-auto view_to_ray = picture_to_ray * view_to_picture;
-Dir<Camera> ray = view_to_ray(Point<View>{0.0, 0.0});
+auto view_to_ray = view_to_picture | picture_to_ray;
+Dir<Camera> ray = click | view_to_ray;
+Dir<Camera> same_ray = click | view_to_picture | picture_to_ray;
 ```
 
-A transform that provides several conversions (like `PerspectiveProjection` or any
-`Bi*` type) cannot be composed this way, because the intermediate conversion
-would be ambiguous. Either pick one conversion with a `Tag`, as the lambda
-above does, or use `combine`.
+- **Application** requires a spatia value on the left or a declared transform
+  on the right. The callable must accept the value.
+- **Composition** with `|` or `*` requires at least one declared transform.
+  Built-in transforms, adapters and types with a `Transformations` list qualify.
+  When migrating `g * f` with two plain lambdas, write `Transform{g} * f`.
+  The free function `combine(f, g)` still accepts both directly.
+- **Matching** uses the intermediate type. Built-in products keep their
+  specialized result types. For a custom chain, one side must expose a single
+  conversion and the other must have a unique matching edge. If the choice is
+  ambiguous, select a conversion in a lambda as above or use `combine`.
+- For a generic lambda, supply the signature explicitly with
+  `make_transform<Destination, Source>(f)`.
 
 ## Complete project
 
