@@ -2,7 +2,7 @@
 
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/geometry/line.hpp"
-#include "spatia/transforms/detail/transform_graph_fwd.hpp"
+#include "spatia/transforms/detail/plane.hpp"
 #include "spatia/transforms/inverse.hpp"
 
 namespace spatia {
@@ -20,8 +20,8 @@ class Affine {
     using FromSystem = From;
     using ToSystem = To;
     using Transformations =
-        TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Vector<To>, Vector<From>>,
-                      TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>>;
+        detail::WithPlane<From, To, TransformSpec<Point<To>, Point<From>>, TransformSpec<Vector<To>, Vector<From>>,
+                          TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>>;
 
     constexpr Affine() : linear_(identity_matrix<dimension>()) {}
     constexpr Affine(Matrix<dimension, dimension> linear, Vector<To> translation)
@@ -40,6 +40,8 @@ class Affine {
         return Dir<To>::from_vector((*this)(to_vector(direction)));
     }
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
+    Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
+        requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
     Affine<To, From> inverse() const;
 
@@ -58,10 +60,11 @@ class BiAffine : public Affine<A, B>, public Affine<B, A> {
     static constexpr std::size_t dimension = dimension_v<A>;
     using FromSystem = A;
     using ToSystem = B;
-    using Transformations = TransformList<TransformSpec<Point<B>, Point<A>>, TransformSpec<Point<A>, Point<B>>,
-                                          TransformSpec<Vector<B>, Vector<A>>, TransformSpec<Vector<A>, Vector<B>>,
-                                          TransformSpec<Dir<B>, Dir<A>>, TransformSpec<Dir<A>, Dir<B>>,
-                                          TransformSpec<Line<B>, Line<A>>, TransformSpec<Line<A>, Line<B>>>;
+    using Transformations =
+        detail::WithBidirectionalPlane<A, B, TransformSpec<Point<B>, Point<A>>, TransformSpec<Point<A>, Point<B>>,
+                                       TransformSpec<Vector<B>, Vector<A>>, TransformSpec<Vector<A>, Vector<B>>,
+                                       TransformSpec<Dir<B>, Dir<A>>, TransformSpec<Dir<A>, Dir<B>>,
+                                       TransformSpec<Line<B>, Line<A>>, TransformSpec<Line<A>, Line<B>>>;
 
     BiAffine() : BiAffine(Affine<A, B>{}) {}
     BiAffine(Matrix<dimension, dimension> linear, Vector<B> translation)
@@ -87,6 +90,15 @@ template <class From, class To>
 Affine<To, From> Affine<From, To>::inverse() const {
     const auto inverse_linear = spatia::inverse(linear_);
     return {inverse_linear, Vector<From>{inverse_linear * (-translation_).to_vec()}};
+}
+
+template <class From, class To>
+Plane<To> Affine<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>>) const
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+{
+    // Normals transform by the inverse transpose, including under shear.
+    const auto normal = transposed(spatia::inverse(linear_)) * to_vector(plane.normal()).to_vec();
+    return plane_through((*this)(closest_point_to_origin(plane)), Dir<To>::from_vec(normal));
 }
 
 }  // namespace spatia

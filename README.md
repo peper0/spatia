@@ -177,7 +177,7 @@ Point<Camera> b{4, -4, 20};
 auto pixel_a = a | project;  // Point<Image>{140, 20}
 auto pixel_b = b | project;  // Point<Image>{140, 20}
 
-auto direction = a | project | inverse(project);  // Dir<Camera>
+auto direction = pixel_a | inverse(project);  // Dir<Camera>
 ```
 
 `line_through_origin` constructs the line through the camera centre. All points on its forward ray project to the same pixel.
@@ -186,13 +186,13 @@ auto direction = a | project | inverse(project);  // Dir<Camera>
 auto sightline = line_through_origin(direction);  // Line<Camera> through A and B
 ```
 
-Suppose we know the camera’s position and orientation in a 3D world frame.
+The camera sits two units above the ground and looks 45° below the horizon. Its y-axis points down in the image, while the world z-axis points up.
 
 ```cpp
 struct World3D { static constexpr std::size_t dimension = 3; };
 
 Rigid<Camera, World3D> camera_to_world{
-    rotation_y(degrees(30)),
+    rotation_x(degrees(-135)),
     Point<World3D>{3, 1, 2}
 };
 ```
@@ -202,6 +202,15 @@ In world coordinates, the transformed line still contains every possible 3D posi
 ```cpp
 auto world_line = sightline | camera_to_world;  // Line<World3D>
 ```
+
+If the observed point lies on the ground, intersect the line of sight with the plane at `z = 0` to recover its 3D position.
+
+```cpp
+auto ground = Plane<World3D>::xy();
+auto hit = intersection(world_line, ground);  // ≈ (3.707, 4, 0)
+```
+
+`intersection` returns an empty `std::optional` when there is no unique intersection.
 
 ## Custom transformations
 

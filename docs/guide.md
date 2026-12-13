@@ -45,6 +45,28 @@ Line<Body> sightline = line_through(sensor, aim);
 Line<Body> through_origin = line_through_origin(aim);
 ```
 
+## Intersect a line with a plane
+
+In 3D, define a plane by a point and a unit normal. For a horizontal plane,
+`Plane<World>::xy(height)` sets the world z coordinate and defaults to zero.
+
+```cpp
+auto ground = Plane<World>::xy();
+auto wall = plane_through(Point<World>{3, 0, 0}, dir_of(Vector<World>{1, 0, 0}));
+auto line = line_through(Point<World>{0, 0, 3}, Point<World>{1, 0, 2});
+
+auto hit = intersection(line, ground);  // std::optional<Point<World>>
+auto same_hit = intersection(wall, line);
+```
+
+Both intersections give `(3, 0, 0)`. The operands must share a frame.
+A parallel line or a line contained in the plane gives `std::nullopt`.
+The optional third argument sets the tolerance on the absolute dot product
+of the unit normal and line direction. The default is eight times machine epsilon.
+
+A line extends in both directions. For a camera, also check that the hit
+has positive depth in the camera frame before treating it as visible.
+
 ## Convert to and from algebra types
 
 The algebra layer supplies types like `Vec<2>` and `Matrix<2, 2>`. Use the explicit constructors and `to_vec()` to attach or drop the frame.

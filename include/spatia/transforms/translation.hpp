@@ -1,7 +1,7 @@
 #pragma once
 
 #include "spatia/geometry/line.hpp"
-#include "spatia/transforms/detail/transform_graph_fwd.hpp"
+#include "spatia/transforms/detail/plane.hpp"
 #include "spatia/transforms/inverse.hpp"
 
 namespace spatia {
@@ -17,8 +17,8 @@ class Translation {
     using FromSystem = From;
     using ToSystem = To;
     using Transformations =
-        TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Vector<To>, Vector<From>>,
-                      TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>>;
+        detail::WithPlane<From, To, TransformSpec<Point<To>, Point<From>>, TransformSpec<Vector<To>, Vector<From>>,
+                          TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>>;
 
     constexpr Translation() = default;
     constexpr explicit Translation(Vector<To> translation) : translation_(translation) {}
@@ -37,6 +37,8 @@ class Translation {
         return Dir<To>::from_vec(to_vector(direction).to_vec());
     }
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
+    Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
+        requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
     constexpr Translation<To, From> inverse() const {
         return Translation<To, From>{Vector<From>{-translation_.to_vec()}};
@@ -54,10 +56,11 @@ class BiTranslation : public Translation<A, B>, public Translation<B, A> {
    public:
     using FromSystem = A;
     using ToSystem = B;
-    using Transformations = TransformList<TransformSpec<Point<B>, Point<A>>, TransformSpec<Point<A>, Point<B>>,
-                                          TransformSpec<Vector<B>, Vector<A>>, TransformSpec<Vector<A>, Vector<B>>,
-                                          TransformSpec<Dir<B>, Dir<A>>, TransformSpec<Dir<A>, Dir<B>>,
-                                          TransformSpec<Line<B>, Line<A>>, TransformSpec<Line<A>, Line<B>>>;
+    using Transformations =
+        detail::WithBidirectionalPlane<A, B, TransformSpec<Point<B>, Point<A>>, TransformSpec<Point<A>, Point<B>>,
+                                       TransformSpec<Vector<B>, Vector<A>>, TransformSpec<Vector<A>, Vector<B>>,
+                                       TransformSpec<Dir<B>, Dir<A>>, TransformSpec<Dir<A>, Dir<B>>,
+                                       TransformSpec<Line<B>, Line<A>>, TransformSpec<Line<A>, Line<B>>>;
 
     constexpr BiTranslation() : BiTranslation(Translation<A, B>{}) {}
     constexpr explicit BiTranslation(Vector<B> translation) : BiTranslation(Translation<A, B>{translation}) {}
@@ -80,6 +83,13 @@ class BiTranslation : public Translation<A, B>, public Translation<B, A> {
 template <class From, class To>
 Line<To> Translation<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
     return line_through((*this)(closest_point_to_origin(line)), (*this)(dir_of(line)));
+}
+
+template <class From, class To>
+Plane<To> Translation<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>>) const
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+{
+    return plane_through((*this)(closest_point_to_origin(plane)), (*this)(plane.normal()));
 }
 
 }  // namespace spatia
