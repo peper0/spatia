@@ -1,8 +1,9 @@
 # Getting started
 
-spatia is a header-only C++20 library for geometry and coordinate transformations. The compiler can tell points from vectors and check that their coordinate systems match.
+spatia is a header-only library. You only need a C++20 compiler and the spatia headers.
 
-Let’s start with two points on a map. Subtracting the starting point from the destination gives us the displacement from A to B.
+To check your setup, save this program as `main.cpp` in the root of the
+[spatia repository](https://github.com/peper0/spatia).
 
 ```cpp
 #include <spatia/spatia.hpp>
@@ -21,14 +22,17 @@ int main() {
 }
 ```
 
-Save this as `displacement.cpp`. From the root of the spatia repository, compile and run it with C++20.
+Compile and run the program from the same directory. The `-Iinclude` option tells the compiler where to find the headers.
 
 ```sh
-c++ -std=c++20 -Iinclude displacement.cpp -o displacement
-./displacement
-# 6, 8
+c++ -std=c++20 -Iinclude main.cpp -o main
+./main
 ```
 
-The result means six units along X and eight along Y. Continue with
-[Geometry](geometry.md) to see how points and vectors work together, or see
-[Installation](../installation.md) to use spatia in a CMake project.
+If your setup works, you should see the following output.
+
+```text
+6, 8
+```
+
+Continue with [Geometry](geometry.md) or see [Installation](../installation.md) for CMake integration.
