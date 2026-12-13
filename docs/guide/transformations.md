@@ -1,6 +1,6 @@
 # Transformations
 
-A transformation expresses geometry in a different coordinate system. The template arguments `<From, To>` give the input and output frames in that order. As in [Geometry](guide.md), the examples use `<spatia/spatia.hpp>` and the `spatia` namespace.
+A transformation expresses geometry in a different coordinate system. The template arguments `<From, To>` give the input and output frames in that order. As in [Geometry](geometry.md), the examples use `<spatia/spatia.hpp>` and the `spatia` namespace.
 
 ## Rotations in 2D
 

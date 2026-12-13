@@ -30,5 +30,5 @@ c++ -std=c++20 -Iinclude displacement.cpp -o displacement
 ```
 
 The result means six units along X and eight along Y. Continue with
-[Geometry](guide.md) to see how points and vectors work together, or see
-[Installation](installation.md) to use spatia in a CMake project.
+[Geometry](geometry.md) to see how points and vectors work together, or see
+[Installation](../installation.md) to use spatia in a CMake project.

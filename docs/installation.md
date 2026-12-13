@@ -14,4 +14,4 @@ find_package(spatia CONFIG REQUIRED)
 target_link_libraries(my_target PRIVATE spatia::spatia)
 ```
 
-Set `CMAKE_PREFIX_PATH` to the installation prefix when configuring your project. Continue with [Geometry](guide.md) to learn how points and vectors carry their frame.
+Set `CMAKE_PREFIX_PATH` to the installation prefix when configuring your project. Continue with [Geometry](guide/geometry.md) to learn how points and vectors carry their frame.
