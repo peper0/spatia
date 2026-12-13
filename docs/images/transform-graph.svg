@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="912" height="132" viewBox="0 0 912 132" role="img" aria-labelledby="graph-title">
+  <title id="graph-title">Gripper ↔ Robot ↔ World</title>
+  <rect x="1" y="1" width="910" height="130" rx="12" fill="#fafcfe" stroke="#d9e2ec"/>
+  <g stroke-width="2">
+    <rect x="28" y="44" width="168" height="62" rx="10" fill="#ffefda" stroke="#a8400b"/>
+    <rect x="372" y="44" width="168" height="62" rx="10" fill="#dff4eb" stroke="#006e5b"/>
+    <rect x="716" y="44" width="168" height="62" rx="10" fill="#eaf1ff" stroke="#2056ac"/>
+  </g>
+  <g text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="22">
+    <text x="112" y="83" fill="#a8400b">Gripper</text>
+    <text x="456" y="83" fill="#006e5b">Robot</text>
+    <text x="800" y="83" fill="#2056ac">World</text>
+  </g>
+  <g fill="#40566c">
+    <path d="M206 75l12 -6v12z M362 75l-12 -6v12z M550 75l12 -6v12z M706 75l-12 -6v12z"/>
+    <path d="M216 75H352 M560 75H696" stroke="#40566c" stroke-width="2.5"/>
+    <g font-family="DejaVu Sans Mono, monospace" text-anchor="middle" font-size="17">
+      <text x="284" y="54">gripper_robot</text>
+      <text x="628" y="54">robot_world</text>
+    </g>
+  </g>
+</svg>

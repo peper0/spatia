@@ -1,80 +1,284 @@
 # spatia
 
-spatia is a header-only C++23 geometry library that keeps coordinate systems in the type system.
+**Type-safe 2D and 3D geometry and coordinate transformations for C++23.**
 
-**Coordinate systems and primitive types**
+spatia encodes both the geometric object and its coordinate system in the type. The compiler catches errors such as adding two points, mixing coordinate systems or composing incompatible transformations.
+
+Header-only · [Getting started](docs/getting_started.md) · [3D example](#transformations-between-2d-and-3d) · [Guide](docs/guide.md) · [Reference](docs/reference.md)
+
+## Points and vectors
+
+Points and vectors are distinct types. Subtracting two points yields a vector. Adding a vector to a point yields a point.
+
 ```cpp
 #include <spatia/spatia.hpp>
 using namespace spatia;
 
-struct Body  { static constexpr std::size_t dimension = 3; };
-struct World { static constexpr std::size_t dimension = 3; };
+struct World { static constexpr std::size_t dimension = 2; };
 
-Point<Body> p_in_body{1.5, 2.5, 3}; // Each primitive type is attached to a coordinate system
-Vector<Body> v_in_body = p_in_body - Point<Body>{1, 2, 3}; // Subtracting points in the same system yields a vector in that system
-// p_in_body - Point<World>{10, 20, 30};  // Subtracting points in different systems is a compile-time error
+Point<World> q{15, 12};
+Point<World> p{18, 9};
+
+auto v = p - q;  // Vector<World>{3, -3}
+auto r = q + v;  // Point<World>{18, 9}
+
+// p + q;        // Compile-time error
 ```
 
-**Transformation and inverse**
-```cpp
-// Body and World have aligned axes, but different origins.
-Point<World> body_origin_in_world{10.0, 20.0, 30.0};
-Translation<Body, World> body_to_world = Translation<Body, World>{body_origin_in_world};
+## Coordinate systems
 
-Point<World> p_in_world = body_to_world(Point<Body> {1.5, 2.5, 3});
-// Translation leaves vector components unchanged.
-Vector<World> v_in_world = body_to_world(Vector<Body> {0.5, 0.5, 0});
-
-Point<Body> p_back_in_body = body_to_world.inverse()(p_in_world);
-```
-
-**Composing transformations**
-```cpp
-// Introduce "Camera" which is rotated relative to Body, but shares the same origin
-struct Camera  { static constexpr std::size_t dimension = 3; };
-EulerZYX<Camera, Body> camera_in_body{/*yaw*/degrees(30), /*pitch*/degrees(5), /*roll*/degrees(0)};
-Rotation<Camera, Body> camera_to_body = to_rotation(camera_in_body);
-
-// The right operand runs first; intermediate coordinate systems must match (camera->body->world).
-// The product type is deduced as Rigid<Camera, World> (rotation + translation).
-Rigid<Camera, World> camera_to_world = body_to_world * camera_to_body;
-
-Point<World> p_in_world2 = camera_to_world(Point<Camera>{0, 0, 5});
-```
-
-**Transform graph**
-Use `combine(...)` to build a transform graph and convert between connected coordinate systems without composing each path
-manually.
-
-```mermaid
-flowchart LR
-    Camera -->|rotation| Body
-    Body -->|translation| World
-    Camera2 -->|translation| Body
-```
+The compiler rejects subtraction of points in different coordinate systems.
 
 ```cpp
-struct Camera2  { static constexpr std::size_t dimension = 3; };
-auto body_to_camera2 = Translation<Body, Camera2>{Point<Camera2>{1.0, 2.0, 1.5}};
+struct Robot { static constexpr std::size_t dimension = 2; };
 
+Point<World> p_world{18, 9};
+Point<Robot> p_robot{10, 3};
 
-auto transforms =  combine(
-    to_bidirectional(body_to_world), // to_bidirectional adds world->body
-    to_bidirectional(camera_to_body),
-    to_bidirectional(body_to_camera2));
-
-Point<Camera2> p_in_camera2{1.0, 2.0, 3.0};
-// A shortest path is chosen at compile time; a missing path is a compile-time error.
-Point<Camera> p_in_camera = transforms.to<Point<Camera>>(p_in_camera2);
-Point<World> p_in_world3 = transforms.to<Point<World>>(p_in_camera2);
-Point<Body> p_in_body3 = transforms.to<Point<Body>>(p_in_camera2);
+// p_world - p_robot;  // Compile-time error
 ```
 
-## Start here
+## Transformations
 
-[Documentation](https://peper0.github.io/spatia/) · [Step-by-step guide](docs/guide.md) · [Complete example](examples/guide)
+Consider two coordinate frames, `World` and `Robot`.
 
-## Build and test
+![P is (18, 9) in World and (10, 3) in Robot. The displacement from Q to P is (3, −3).](docs/images/robot.svg)
+
+For frames with aligned axes, construct `Translation<From, To>` with the origin of `From` expressed in `To`.
+
+```cpp
+Point<World> robot_origin_in_world{8, 6};
+Translation<Robot, World> robot_to_world{robot_origin_in_world};
+```
+
+Call a transform like a function. A translation shifts point coordinates and leaves vector components unchanged.
+
+```cpp
+auto point  = robot_to_world(p_robot);               // Point<World>{18, 9}
+auto vector = robot_to_world(Vector<Robot>{3, -3});  // Vector<World>{3, -3}
+
+auto difference = p_world - point;                   // Vector<World>{0, 0}
+```
+
+You can also apply a transform with the pipe operator `|`.
+
+```cpp
+auto position = p_robot | robot_to_world;  // Point<World>{18, 9}
+```
+
+## Inverse transformations
+
+`inverse` swaps the source and destination frames.
+
+```cpp
+auto world_to_robot = inverse(robot_to_world);  // Translation<World, Robot>
+
+auto local1 = world_to_robot(p_world);   // Point<Robot>{10, 3}
+auto local2 = p_world | world_to_robot;  // Point<Robot>{10, 3}
+```
+
+## Composition
+
+Now add a third frame, `Gripper`.
+
+![The Gripper origin is (6, 2) in Robot. P is (4, 1) in Gripper, (10, 3) in Robot and (18, 9) in World.](docs/images/gripper.svg)
+
+Use `|` to compose transforms from left to right. The compiler checks that intermediate frames match.
+
+```cpp
+struct Gripper { static constexpr std::size_t dimension = 2; };
+
+Point<Robot> gripper_origin_in_robot{6, 2};
+Translation<Gripper, Robot> gripper_to_robot{gripper_origin_in_robot};
+
+auto gripper_to_world = gripper_to_robot | robot_to_world;
+
+// robot_to_world | gripper_to_robot;  // Compile-time error
+```
+
+Apply the composed transform to a point.
+
+```cpp
+Point<Gripper> p_gripper{4, 1};
+
+auto direct = p_gripper | gripper_to_world;  // Point<World>{18, 9}
+```
+
+Applying the two translations in sequence gives the same result.
+
+```cpp
+auto stepwise = p_gripper | gripper_to_robot | robot_to_world;  // Point<World>{18, 9}
+```
+
+## Bidirectional transformations
+
+A single transform can provide multiple conversions. For example, a bidirectional transform uses the input type to select the direction.
+
+```cpp
+BiTranslation<Robot, World> robot_world{robot_origin_in_world};
+
+auto forward = p_robot | robot_world;  // Point<World>{18, 9}
+auto reverse = p_world | robot_world;  // Point<Robot>{10, 3}
+```
+
+## Transform graphs
+
+The same three frames form a transform graph.
+
+![Gripper ↔ Robot ↔ World](docs/images/transform-graph.svg)
+
+Use `combine` to build the graph from individual transforms.
+
+```cpp
+BiTranslation<Gripper, Robot> gripper_robot{gripper_origin_in_robot};
+
+auto frames = combine(gripper_robot, robot_world);
+```
+
+Use `to<T>` to select the destination type. With `auto`, omitting `to<T>` leaves the conversion pending.
+
+```cpp
+auto in_robot   = p_world | frames | to<Point<Robot>>;    // Point<Robot>{10, 3}
+auto in_gripper = p_world | frames | to<Point<Gripper>>;  // Point<Gripper>{4, 1}
+```
+
+spatia finds a shortest path at compile time. An unreachable destination is a compile-time error.
+
+A variable declaration or function parameter can also specify the destination.
+
+```cpp
+Point<Gripper> target = p_world | frames;
+
+void plot(Point<World>);
+plot(p_gripper | frames);
+```
+
+## Transformations between 2D and 3D
+
+Consider two 3D points viewed by a camera.
+
+![Points A and B lie on the same ray from the camera centre and project to pixel (140, 20).](docs/images/projection.svg)
+
+A transform can connect coordinate systems of different dimensions.
+
+```cpp
+struct Camera { static constexpr std::size_t dimension = 3; };
+struct Image  { static constexpr std::size_t dimension = 2; };
+
+PerspectiveProjection<Camera, Image> project{200, 200, 100, 60};  // fx, fy, cx, cy
+```
+
+Perspective projection discards depth. Projecting a 3D point and then unprojecting the pixel recovers only the viewing direction.
+
+```cpp
+Point<Camera> a{2, -2, 10};
+Point<Camera> b{4, -4, 20};
+
+auto pixel_a = a | project;  // Point<Image>{140, 20}
+auto pixel_b = b | project;  // Point<Image>{140, 20}
+
+auto direction = a | project | inverse(project);  // Dir<Camera>
+```
+
+`line_through_origin` constructs the line through the camera centre. All points on its forward ray project to the same pixel.
+
+```cpp
+auto sightline = line_through_origin(direction);  // Line<Camera> through A and B
+```
+
+Suppose we know the camera’s position and orientation in a 3D world frame.
+
+```cpp
+struct World3D { static constexpr std::size_t dimension = 3; };
+
+Rigid<Camera, World3D> camera_to_world{
+    rotation_y(degrees(30)),
+    Point<World3D>{3, 1, 2}
+};
+```
+
+In world coordinates, the transformed line still contains every possible 3D position of the point observed at this pixel.
+
+```cpp
+auto world_line = sightline | camera_to_world;  // Line<World3D>
+```
+
+## Custom transformations
+
+Wrap a function or lambda in `Transform` to use it alongside built-in transformations. This one maps a pixel to the 16 × 16 tile that contains it.
+
+```cpp
+#include <cmath>
+
+struct TileGrid { static constexpr std::size_t dimension = 2; };
+
+auto tile_of = Transform{[](Point<Image> pixel) {
+    return Point<TileGrid>{
+        std::floor(pixel.x() / 16),
+        std::floor(pixel.y() / 16)
+    };
+}};
+
+auto tile = Point<Camera>{2, -2, 10} | project | tile_of;  // Point<TileGrid>{8, 1}
+```
+
+The same transform works in a graph. Only the conversions you provide are available.
+
+```cpp
+auto mapping = combine(project, tile_of);
+
+Point<TileGrid> cell = a | mapping;  // {8, 1}
+
+// cell | mapping | to<Point<Image>>;  // Compile-time error
+```
+
+### Invertible custom transformations
+
+When a conversion is reversible, pass both functions to `Transform`. Here we normalize image coordinates to the unit square.
+
+```cpp
+struct UV { static constexpr std::size_t dimension = 2; };
+
+auto to_uv = [](Point<Image> p) {
+    return Point<UV>{p.x() / 640, p.y() / 480};
+};
+
+auto from_uv = [](Point<UV> p) {
+    return Point<Image>{p.x() * 640, p.y() * 480};
+};
+
+auto normalize = Transform{to_uv, from_uv};
+```
+
+Use `inverse` to go back to pixel coordinates.
+
+```cpp
+auto uv = Point<Image>{320, 240} | normalize;  // Point<UV>{0.5, 0.5}
+auto pixel = uv | inverse(normalize);          // Point<Image>{320, 240}
+```
+
+Use `BiTransform` to make both directions available in a graph.
+
+```cpp
+auto image_uv = BiTransform{to_uv, from_uv};
+auto conversions = combine(image_uv, tile_of);
+
+auto centre_tile = uv | conversions | to<Point<TileGrid>>;  // Point<TileGrid>{20, 15}
+```
+
+## Getting started
+
+Add the `include/` directory to your include path and enable C++23. For an installed copy, link the CMake target.
+
+```cmake
+find_package(spatia CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE spatia::spatia)
+```
+
+<details>
+<summary>Build the tests and documentation</summary>
+
+### Build and test
 
 ```sh
 # CMake target: spatia::spatia. Tests default to ON; documentation defaults to OFF.
@@ -84,7 +288,7 @@ cmake --build build
 ctest --test-dir build
 ```
 
-## Build the documentation
+### Build the documentation
 
 Install Doxygen and the Python dependencies, then build the site.
 
@@ -96,3 +300,18 @@ python -m http.server --directory build/docs-preview/docs/html
 ```
 
 Open [the local preview](http://localhost:8000).
+
+</details>
+
+## Further reading
+
+- [Installation](docs/installation.md)
+- [Coordinate systems and geometry](docs/guide.md)
+- [Rotations, rigid transforms and affine maps](docs/transformations.md)
+- [Euler angles and quaternions](docs/representations.md)
+- [Transform graphs](docs/transform_graphs.md)
+- [API reference](docs/reference.md)
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="912" height="520" viewBox="0 0 912 520" role="img" aria-labelledby="robot-title robot-desc">
+<title id="robot-title">Point P in two coordinate systems</title><desc id="robot-desc">P is (18, 9) in World and (10, 3) in Robot. The vector from Q to P is (3, -3).</desc>
+<rect x="0" y="0" width="912" height="520" rx="0" fill="#fafcfe" stroke="none" stroke-width="1.5"/>
+<path d="M21 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M56 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M91 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M126 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M161 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M196 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M231 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M266 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M301 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M336 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M371 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M406 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M441 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M476 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M511 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M546 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M581 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M616 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M651 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M686 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M721 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M756 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M791 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M826 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M861 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M896 0V520" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 11H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 46H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 81H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 116H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 151H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 186H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 221H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 256H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 291H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 326H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 361H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 396H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 431H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 466H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<path d="M0 501H912" stroke="#d9e3ed" stroke-width="1" fill="none"/>
+<g opacity="0.16" transform="translate(-14 -52) scale(1.4)">
+<rect x="173" y="122" width="62" height="26" rx="6" fill="#63798a" stroke="#152940" stroke-width="1.5"/>
+<path d="M179 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M187 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M195 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M203 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M211 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M219 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M227 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<rect x="265" y="122" width="62" height="26" rx="6" fill="#63798a" stroke="#152940" stroke-width="1.5"/>
+<path d="M271 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M279 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M287 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M295 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M303 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M311 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M319 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<rect x="173" y="292" width="62" height="26" rx="6" fill="#63798a" stroke="#152940" stroke-width="1.5"/>
+<path d="M179 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M187 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M195 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M203 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M211 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M219 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M227 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<rect x="265" y="292" width="62" height="26" rx="6" fill="#63798a" stroke="#152940" stroke-width="1.5"/>
+<path d="M271 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M279 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M287 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M295 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M303 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M311 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M319 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<rect x="151" y="144" width="198" height="152" rx="26" fill="#dbf2ed" stroke="#5d988e" stroke-width="1.5"/>
+<rect x="159" y="152" width="182" height="136" rx="20" fill="#eaf7f3" stroke="#a0c9bd" stroke-width="1.5"/>
+<rect x="167" y="189" width="12" height="62" rx="5" fill="#b1d6cb" stroke="none" stroke-width="1.5"/>
+<circle cx="180" cy="169" r="4" fill="#86b4a9"/>
+<circle cx="180" cy="271" r="4" fill="#86b4a9"/>
+<circle cx="320" cy="169" r="4" fill="#86b4a9"/>
+<circle cx="320" cy="271" r="4" fill="#86b4a9"/>
+</g>
+<path d="M336 151H686V256" stroke="#006e5b" stroke-width="1.8" fill="none" stroke-dasharray="5 5"/>
+<circle cx="581" cy="46" r="7" fill="#152940"/>
+<text x="564" y="53" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="22" text-anchor="end" fill="#152940">Q</text>
+<text x="534" y="53" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="20" text-anchor="end" fill="#2056ac">(15, 12)</text>
+<path d="M581 46L671.64 136.64" stroke="#152940" stroke-width="2.7" fill="none"/>
+<path d="M678 143l-4.24 -11.31l-7.07 7.07Z" fill="#152940"/>
+<text x="649" y="82" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="21" text-anchor="start" fill="#152940">v = P − Q = (3, −3)</text>
+<path d="M56 466L161.00 466.00" stroke="#2056ac" stroke-width="2.7" fill="none"/>
+<path d="M170 466l-11.00 -5.00l-0.00 10.00Z" fill="#2056ac"/>
+<path d="M56 466L56.00 361.00" stroke="#2056ac" stroke-width="2.7" fill="none"/>
+<path d="M56 352l-5.00 11.00l10.00 0.00Z" fill="#2056ac"/>
+<circle cx="56" cy="466" r="6" fill="#2056ac"/>
+<text x="46" y="356" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="15" text-anchor="end" fill="#2056ac">y</text>
+<text x="176" y="471" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="15" text-anchor="start" fill="#2056ac">x</text>
+<text x="49" y="496" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="21" text-anchor="start" fill="#2056ac">World</text>
+<text x="122" y="496" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="19" text-anchor="start" fill="#2056ac">(0, 0)</text>
+<path d="M336 256L410.00 256.00" stroke="#006e5b" stroke-width="2.7" fill="none"/>
+<path d="M419 256l-11.00 -5.00l-0.00 10.00Z" fill="#006e5b"/>
+<path d="M336 256L336.00 182.00" stroke="#006e5b" stroke-width="2.7" fill="none"/>
+<path d="M336 173l-5.00 11.00l10.00 0.00Z" fill="#006e5b"/>
+<circle cx="336" cy="256" r="6" fill="#006e5b"/>
+<text x="326" y="177" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="15" text-anchor="end" fill="#006e5b">y</text>
+<text x="425" y="261" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="15" text-anchor="start" fill="#006e5b">x</text>
+<text x="329" y="286" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="21" text-anchor="start" fill="#006e5b">Robot</text>
+<text x="403" y="286" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="19" text-anchor="start" fill="#2056ac">(8, 6)</text>
+<circle cx="686" cy="151" r="10" fill="white"/>
+<circle cx="686" cy="151" r="7" fill="#152940"/>
+<text x="703" y="158" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="22" text-anchor="start" fill="#152940">P</text>
+<text x="735" y="158" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="21" text-anchor="start" fill="#2056ac">(18, 9)</text>
+<text x="735" y="187" font-family="Arial, sans-serif" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill" font-weight="600" font-size="21" text-anchor="start" fill="#006e5b">(10, 3)</text>
+</svg>
