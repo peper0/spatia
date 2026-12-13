@@ -337,8 +337,8 @@ All geometric inputs in an expression share the same frame.
 
 | Expression | Result |
 | --- | --- |
-| `point2 - point1` | Displacement from *point1* to *point2*. |
-| `to_vector(dir)` | Unit vector pointing in direction *dir*. |
+| `b - a` | Displacement from point *a* to point *b*. |
+| `to_vector(dir)` | Unit vector pointing in the direction *dir*. |
 | `dir * scalar`, `scalar * dir` | Vector of length abs(*scalar*). A positive *scalar* preserves *dir*, a negative one reverses it, and zero gives the zero vector. |
 | `Vector<S>{components}` | Vector with components taken from the `Vec<N>` *components*. |
 | `Vector<S>{dx, dy, dz}` | 3D vector with components *dx*, *dy* and *dz*. |
@@ -347,14 +347,14 @@ All geometric inputs in an expression share the same frame.
 
 | Expression | Result |
 | --- | --- |
-| `Point<S>{}` | Origin of frame *S*. |
+| `Point<S>{}` | Origin of the frame *S*. |
 | `Point<S>{coordinates}` | Point with coordinates taken from the `Vec<N>` *coordinates*. |
 | `Point<S>{x, y, z}` | 3D point with coordinates *x*, *y* and *z*. |
-| `point + vector`, `vector + point` | Point obtained by shifting *point* by *vector*. |
-| `point - vector` | Point obtained by shifting *point* by the negative of *vector*. |
-| `closest_point_to_origin(line)` | Point on *line* nearest the origin. |
-| `closest_point_to_origin(plane)` | Point on *plane* nearest the origin. |
-| `intersection(line, plane)`, `intersection(plane, line)` | Point where *line* meets *plane*, if unique. |
+| `a + vector`, `vector + a` | Point obtained by shifting point *a* by the *vector*. |
+| `a - vector` | Point obtained by shifting point *a* by the negative of the *vector*. |
+| `closest_point_to_origin(line)` | Point on the *line* nearest the origin. |
+| `closest_point_to_origin(plane)` | Point on the *plane* nearest the origin. |
+| `intersection(line, plane)`, `intersection(plane, line)` | Point where the *line* meets the *plane*, if unique. |
 
 `intersection` returns `std::optional<Point<S>>`. If the line misses the plane
 or lies in it, the result is `std::nullopt`.
@@ -363,27 +363,27 @@ or lies in it, the result is `std::nullopt`.
 
 | Expression | Result |
 | --- | --- |
-| `dir_of(vector)`, `Dir<S>::from_vector(vector)` | Direction of *vector*, which must be nonzero. |
+| `dir_of(vector)`, `Dir<S>::from_vector(vector)` | Direction of the *vector*, which must be nonzero. |
 | `Dir<S>::from_vec(components)` | Direction obtained by normalizing the nonzero `Vec<N>` *components*. |
-| `dir_to(point)` | Direction from the origin to *point*. Throws `std::invalid_argument` at the origin. |
-| `dir_of(line)` | Direction along *line*. |
-| `plane.normal()` | Unit normal to *plane*. |
-| `reversed(dir)` | Direction opposite to *dir*. |
+| `dir_to(a)` | Direction from the origin to point *a*. Throws `std::invalid_argument` at the origin. |
+| `dir_of(line)` | Direction along the *line*. |
+| `plane.normal()` | Unit normal to the *plane*. |
+| `reversed(dir)` | Direction opposite to direction *dir*. |
 | `to_dir(angles)` | Direction specified by *angles* of type `EulerZY<S>`. |
 
 ### `Line<S>`
 
 | Expression | Result |
 | --- | --- |
-| `line_through(point1, point2)` | Line through distinct points *point1* and *point2*, directed from *point1* to *point2*. |
-| `line_through(point, dir)`, `Line<S>::through(point, dir)` | Line through *point* in direction *dir*. |
-| `line_through_origin(dir)` | Line through the origin in direction *dir*. |
+| `line_through(a, b)` | Line through distinct points *a* and *b*, directed from *a* to *b*. |
+| `line_through(a, dir)`, `Line<S>::through(a, dir)` | Line through point *a* in the direction *dir*. |
+| `line_through_origin(dir)` | Line through the origin in the direction *dir*. |
 
 ### `Plane<S>`
 
 | Expression | Result |
 | --- | --- |
-| `plane_through(point, normal)` | Plane through *point* perpendicular to direction *normal*. |
+| `plane_through(a, normal)` | Plane through point *a* perpendicular to the direction *normal*. |
 | `Plane<S>{normal, offset}` | Plane perpendicular to *normal* at signed distance *offset* from the origin. |
 | `xy_plane<S>(z)` | Plane parallel to XY at Z coordinate *z*. |
 | `xz_plane<S>(y)` | Plane parallel to XZ at Y coordinate *y*. |
@@ -394,7 +394,7 @@ or lies in it, the result is `std::nullopt`.
 | Expression | Result |
 | --- | --- |
 | `degrees(degree_count)` | Angle of *degree_count* degrees. |
-| `angle_between(dir1, dir2)` | Unsigned angle between *dir1* and *dir2*. |
+| `angle_between(dir1, dir2)` | Unsigned angle between directions *dir1* and *dir2*. |
 
 ### `EulerZY<S>`
 
@@ -406,17 +406,17 @@ or lies in it, the result is `std::nullopt`.
 
 | Expression | Result |
 | --- | --- |
-| `point.to_vec()` | Coordinates of *point*. |
-| `vector.to_vec()` | Components of *vector*. |
+| `a.to_vec()` | Coordinates of point *a*. |
+| `vector.to_vec()` | Components of the *vector*. |
 
 ### `Scalar`
 
 | Expression | Result |
 | --- | --- |
-| `norm(vector)` | Length of *vector*. |
-| `dot(vector, to_vector(dir))` | Signed component of *vector* along *dir*. |
-| `dot(dir1, dir2)` | Cosine of the angle between *dir1* and *dir2*. |
-| `plane.offset()` | Signed offset of *plane* from the origin. |
-| `distance(line1, line2)` | Shortest distance between *line1* and *line2*. |
+| `norm(vector)` | Length of the *vector*. |
+| `dot(vector, to_vector(dir))` | Signed component of the *vector* along direction *dir*. |
+| `dot(dir1, dir2)` | Cosine of the angle between directions *dir1* and *dir2*. |
+| `plane.offset()` | Signed offset of the *plane* from the origin. |
+| `distance(line1, line2)` | Shortest distance between lines *line1* and *line2*. |
 
 Next, [Transformations](transformations.md) shows how to express the same geometry in another frame.
