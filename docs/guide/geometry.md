@@ -161,29 +161,23 @@ Prefer geometric types in your calculations. Use algebraic types when exchanging
 
 #### Reading and writing coordinates
 
-Use `to_vec()` to extract the three coordinates of a point. The resulting
-`Vec<3>` carries no record of the frame or even that the numbers came from a point.
+Use `to_vec()` to extract a point’s coordinates. The resulting `Vec<2>`
+contains just the numbers, with no record of the frame.
 
 ```cpp
-Point<World> position{2, 1, 3};
-auto raw = position.to_vec(); // Vec<3>{2, 1, 3}
+Point<Image> image_pixel{7, 9};
+auto raw = image_pixel.to_vec(); // Vec<2>{7, 9}
 ```
 
-You can use those same numbers to construct a vector.
+You can now use those numbers to construct a point in a different frame.
 
 ```cpp
-Vector<World> displacement{raw}; // Legal, but did you mean to start at the origin?
+Point<Crop> copy{raw}; // Legal, but is this the same pixel?
 ```
 
-This gives you the displacement from the origin of `World` to `position`.
-To make the starting point explicit, subtract it directly.
-
-```cpp
-Point<World> base{2, 1, 0};
-
-auto from_origin = position - Point<World>{}; // Vector<World>{2, 1, 3}
-auto from_base = position - base;             // Vector<World>{0, 0, 3}
-```
+If the crop starts at (2, 3) in the image, the original pixel is at (5, 6)
+in `Crop`. The copy is at (7, 9) in `Crop`, a different pixel.
+To express the same point in another frame, use a [transformation](transformations.md).
 
 ## Basic operations
 
