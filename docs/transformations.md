@@ -14,6 +14,26 @@ Vector<World> forward = shift(body_forward);
 
 The sensor is at `(11, 22, 33)` in `World`. The forward vector keeps its components.
 
+## Reverse a translation or use both directions
+
+Use `inverse(shift)` to obtain the reverse translation. The member function
+`shift.inverse()` remains available.
+
+```cpp
+auto world_to_local = inverse(shift);  // Translation<World, Body>
+auto local = world_to_local(sensor_in_world);  // Point<Body>{1, 2, 3}
+```
+
+A one-directional translation converts both points and vectors from the
+source frame to the destination frame. To handle both directions with one
+object, use `to_bidirectional`. The input type selects the direction.
+
+```cpp
+auto frames = to_bidirectional(shift);  // BiTranslation<Body, World>
+auto world = frames(Point<Body>{1, 2, 3});  // Point<World>{11, 22, 33}
+auto body = frames(Point<World>{11, 22, 33});  // Point<Body>{1, 2, 3}
+```
+
 ## Rotate between systems with a shared origin
 
 Angles never accept an unlabelled scalar. Use `degrees(value)` or `Angle::from_radians(value)` to specify the input unit explicitly. `EulerZYX<From, To>` also carries the direction of the transformation.
@@ -31,10 +51,10 @@ Vector<World> world_forward = body_to_world(body_forward);
 
 ## Invert and compose transformations
 
-`inverse()` swaps the system order. Compose transforms with `*`. The right operand is applied first.
+`inverse(body_to_world)` swaps the system order. Compose transforms with `*`. The right operand is applied first.
 
 ```cpp
-Rotation<World, Body> world_to_body = body_to_world.inverse();
+Rotation<World, Body> world_to_body = inverse(body_to_world);
 Vector<Body> restored = world_to_body(world_forward);
 
 struct Camera { static constexpr std::size_t dimension = 3; };
