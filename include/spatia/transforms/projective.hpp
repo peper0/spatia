@@ -8,6 +8,7 @@
 #include "spatia/geometry/point.hpp"
 #include "spatia/transforms/detail/homogeneous_coordinates.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
+#include "spatia/transforms/inverse.hpp"
 
 namespace spatia {
 

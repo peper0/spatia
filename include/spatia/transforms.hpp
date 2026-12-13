@@ -4,6 +4,7 @@
 #include "spatia/transforms/combine.hpp"
 #include "spatia/transforms/compose.hpp"
 #include "spatia/transforms/conversions.hpp"
+#include "spatia/transforms/inverse.hpp"
 #include "spatia/transforms/perspective_projection.hpp"
 #include "spatia/transforms/pipe.hpp"
 #include "spatia/transforms/projective.hpp"
