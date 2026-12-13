@@ -47,12 +47,14 @@ Line<Body> through_origin = line_through_origin(aim);
 
 ## Intersect a line with a plane
 
-In 3D, define a plane by a point and a unit normal. For a horizontal plane,
-`Plane<World>::xy(height)` sets the world z coordinate and defaults to zero.
+In 3D, use `plane_through(point, normal)` to define a plane by a point and a unit normal. For a plane
+parallel to a coordinate plane, specify the missing coordinate with
+`xy_plane<World>(z)`, `xz_plane<World>(y)` or `yz_plane<World>(x)`. Each
+coordinate defaults to zero. The normal points along the positive missing axis.
 
 ```cpp
-auto ground = Plane<World>::xy();
-auto wall = plane_through(Point<World>{3, 0, 0}, dir_of(Vector<World>{1, 0, 0}));
+auto ground = xy_plane<World>();
+auto wall = yz_plane<World>(3);
 auto line = line_through(Point<World>{0, 0, 3}, Point<World>{1, 0, 2});
 
 auto hit = intersection(line, ground);  // std::optional<Point<World>>

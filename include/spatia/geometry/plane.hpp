@@ -16,9 +16,6 @@ class Plane {
    public:
     constexpr Plane(Dir<System> normal, Scalar offset) : normal_(normal), offset_(offset) {}
 
-    /// The plane z = height with its normal pointing along positive z.
-    static Plane xy(Scalar height = 0);
-
     constexpr Dir<System> normal() const { return normal_; }
     constexpr Scalar offset() const { return offset_; }
 
@@ -26,6 +23,18 @@ class Plane {
     Dir<System> normal_;
     Scalar offset_;
 };
+
+/// Plane parallel to XY at the given z coordinate, with normal +Z.
+template <class S>
+Plane<S> xy_plane(Scalar z = 0);
+
+/// Plane parallel to XZ at the given y coordinate, with normal +Y.
+template <class S>
+Plane<S> xz_plane(Scalar y = 0);
+
+/// Plane parallel to YZ at the given x coordinate, with normal +X.
+template <class S>
+Plane<S> yz_plane(Scalar x = 0);
 
 /// Construct a plane from any point on it and a unit normal.
 template <class S>
@@ -48,8 +57,18 @@ template <class S>
 // Implementation ======================================================================================================
 
 template <class S>
-Plane<S> Plane<S>::xy(Scalar height) {
-    return {dir_of(Vector<S>{0, 0, 1}), height};
+Plane<S> xy_plane(Scalar z) {
+    return {dir_of(Vector<S>{0, 0, 1}), z};
+}
+
+template <class S>
+Plane<S> xz_plane(Scalar y) {
+    return {dir_of(Vector<S>{0, 1, 0}), y};
+}
+
+template <class S>
+Plane<S> yz_plane(Scalar x) {
+    return {dir_of(Vector<S>{1, 0, 0}), x};
 }
 
 template <class S>

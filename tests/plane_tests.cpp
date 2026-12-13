@@ -28,6 +28,24 @@ static_assert(detail::SpecCount<detail::specs_of<Projective<Camera, Image>>>::va
 static_assert(detail::SpecCount<detail::specs_of<BiAffine<Image, Screen>>>::value == 8);
 static_assert(detail::SpecCount<detail::specs_of<BiAffine<Camera, World>>>::value == 10);
 
+TEST(PlaneTest, CoordinatePlanesDefaultToTheOriginAndUsePositiveNormals) {
+    const auto xy = xy_plane<World>();
+    const auto xz = xz_plane<World>();
+    const auto yz = yz_plane<World>();
+    EXPECT_EQ(xy.offset(), 0);
+    EXPECT_EQ(xz.offset(), 0);
+    EXPECT_EQ(yz.offset(), 0);
+    EXPECT_EQ(to_vector(xy.normal()), (World::Vector{0, 0, 1}));
+    EXPECT_EQ(to_vector(xz.normal()), (World::Vector{0, 1, 0}));
+    EXPECT_EQ(to_vector(yz.normal()), (World::Vector{1, 0, 0}));
+}
+
+TEST(PlaneTest, CoordinatePlanesFixTheMissingCoordinate) {
+    EXPECT_EQ(closest_point_to_origin(xy_plane<World>(-3)), (World::Point{0, 0, -3}));
+    EXPECT_EQ(closest_point_to_origin(xz_plane<World>(2)), (World::Point{0, 2, 0}));
+    EXPECT_EQ(closest_point_to_origin(yz_plane<World>(-1)), (World::Point{-1, 0, 0}));
+}
+
 TEST(PlaneTest, IntersectsInEitherOrderAndAlongEitherDirection) {
     const auto plane = plane_through(World::Point{1, 2, 3}, dir_of(World::Vector{1, 1, 1}));
     const World::Point a{0, 0, 9}, b{0, 0, 10};
@@ -38,10 +56,10 @@ TEST(PlaneTest, IntersectsInEitherOrderAndAlongEitherDirection) {
 }
 
 TEST(PlaneTest, RejectsParallelAndContainedLines) {
-    const auto plane = World::Plane::xy(5);
+    const auto plane = xy_plane<World>(5);
     const auto line = line_through(World::Point{0, 0, 5}, World::Point{1, 0, 5});
     EXPECT_FALSE(intersection(line, plane));
-    EXPECT_FALSE(intersection(World::Plane::xy(), line));
+    EXPECT_FALSE(intersection(xy_plane<World>(), line));
     const auto shallow = line_through(World::Point{}, World::Point{1, 0, 1e-7});
     EXPECT_TRUE(intersection(plane, shallow));
     EXPECT_FALSE(intersection(plane, shallow, 1e-6));
@@ -52,7 +70,7 @@ TEST(PlaneTest, MapsAPixelToTheGroundInFrontOfTheCamera) {
     const Rigid<Camera, World> pose{rotation_x(degrees(-135)), World::Point{3, 1, 2}};
     const auto direction = Image::Point{140, 20} | inverse(project);
     const auto world_line = line_through_origin(direction) | pose;
-    const auto ground = World::Plane::xy();
+    const auto ground = xy_plane<World>();
     const auto hit = intersection(world_line, ground);
     ASSERT_TRUE(hit);
     EXPECT_NEAR(hit->x(), 3.7071067811865475, 1e-12);
@@ -68,7 +86,7 @@ TEST(PlaneTest, TransformsPlanesThroughBidirectionalGraphs) {
     const BiTranslation<Camera, Robot> lift{Robot::Point{0, 0, 2}};
     const BiRotation<Robot, World> rotate{rotation_x(degrees(90))};
     const auto graph = combine(lift, rotate);
-    const auto source = Camera::Plane::xy(1);
+    const auto source = xy_plane<Camera>(1);
     const auto world = source | graph | to<World::Plane>;
     EXPECT_NEAR(closest_point_to_origin(world).y(), -3, 1e-12);
     EXPECT_NEAR(graph.to<Camera::Plane>(world).offset(), 1, 1e-12);
@@ -80,22 +98,22 @@ TEST(PlaneTest, TransformsPlanesThroughBidirectionalGraphs) {
 
 TEST(PlaneTest, UsesInverseTransposeForShear) {
     const BiAffine<Camera, World> shear{Matrix<3, 3>{1, 0, 0, 0, 1, 0, 2, 0, 1}, World::Vector{0, 0, 3}};
-    const auto plane = Camera::Plane::xy(1) | shear;
+    const auto plane = xy_plane<Camera>(1) | shear;
     const auto vertical = line_through(World::Point{2, 0, 0}, World::Point{2, 0, 1});
     const auto hit = intersection(plane, vertical);
     ASSERT_TRUE(hit);
     EXPECT_NEAR(hit->z(), 8, 1e-12);
     EXPECT_NEAR((plane | shear).offset(), 1, 1e-12);
     const Affine<Camera, World> singular{Matrix<3, 3>{}, World::Vector{}};
-    EXPECT_THROW(singular(Camera::Plane::xy()), std::invalid_argument);
+    EXPECT_THROW(singular(xy_plane<Camera>()), std::invalid_argument);
 }
 
 TEST(PlaneTest, MapsProjectivePlanesAndRejectsInfinity) {
     const Projective<Camera, World> transform{Matrix<4, 4>{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1}};
-    const auto plane = Camera::Plane::xy(3) | transform;
+    const auto plane = xy_plane<Camera>(3) | transform;
     EXPECT_NEAR(closest_point_to_origin(plane).z(), 0.75, 1e-12);
     EXPECT_NEAR((plane | inverse(transform)).offset(), 3, 1e-12);
-    EXPECT_THROW(transform(Camera::Plane::xy(-1)), std::domain_error);
+    EXPECT_THROW(transform(xy_plane<Camera>(-1)), std::domain_error);
 }
 
 }  // namespace
