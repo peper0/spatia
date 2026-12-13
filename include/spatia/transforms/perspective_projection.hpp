@@ -5,6 +5,8 @@
 #include <stdexcept>
 
 #include "spatia/geometry/dir.hpp"
+#include "spatia/geometry/line.hpp"
+#include "spatia/geometry/plane.hpp"
 #include "spatia/geometry/point.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
@@ -30,7 +32,8 @@ class PerspectiveProjection {
    public:
     using FromSystem = From;
     using ToSystem = To;
-    using Transformations = TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Point<To>, Dir<From>>>;
+    using Transformations = TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Point<To>, Dir<From>>,
+                                          TransformSpec<Line<To>, Line<From>>>;
 
     /// `scale_x` and `scale_y` are the projection distances measured in the
     /// units of `To`; `center_x` and `center_y` locate the projection
@@ -46,7 +49,10 @@ class PerspectiveProjection {
         const Vector<From>& unit = to_vector(direction);
         return project(unit.dx(), unit.dy(), unit.dz());
     }
-    // TODO: Line->Line
+
+    /// Project a directed line. Lines through the centre or contained in z = 0
+    /// have no unique finite image line and raise std::domain_error.
+    Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
 
     constexpr Scalar scale_x() const noexcept { return scale_x_; }
     constexpr Scalar scale_y() const noexcept { return scale_y_; }
@@ -76,11 +82,16 @@ class PerspectiveUnprojection {
    public:
     using FromSystem = FromPlane;
     using ToSystem = ToSpace;
-    using Transformations = TransformList<TransformSpec<Dir<ToSpace>, Point<FromPlane>>>;
+    using Transformations =
+        TransformList<TransformSpec<Dir<ToSpace>, Point<FromPlane>>, TransformSpec<Plane<ToSpace>, Line<FromPlane>>>;
 
     PerspectiveUnprojection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y);
 
     Dir<ToSpace> operator()(const Point<FromPlane>& point, Tag<Dir<ToSpace>> = {}) const;
+
+    /// The plane through the projection centre swept out by the viewing
+    /// directions along the image line.
+    Plane<ToSpace> operator()(const Line<FromPlane>& line, Tag<Plane<ToSpace>> = {}) const;
 
     constexpr Scalar scale_x() const noexcept { return scale_x_; }
     constexpr Scalar scale_y() const noexcept { return scale_y_; }
@@ -100,31 +111,32 @@ class PerspectiveUnprojection {
 };
 
 /// A perspective projection usable in both directions: it is a
-/// `PerspectiveProjection<Space, Plane>` and a
-/// `PerspectiveUnprojection<Plane, Space>` at the same time, so the transform
+/// `PerspectiveProjection<Space, Image>` and a
+/// `PerspectiveUnprojection<Image, Space>` at the same time, so the transform
 /// graph can traverse it either way.
-template <class Space, class Plane>
-class BiPerspectiveProjection : public PerspectiveProjection<Space, Plane>,
-                                public PerspectiveUnprojection<Plane, Space> {
+template <class Space, class Image>
+class BiPerspectiveProjection : public PerspectiveProjection<Space, Image>,
+                                public PerspectiveUnprojection<Image, Space> {
    public:
     using FromSystem = Space;
-    using ToSystem = Plane;
+    using ToSystem = Image;
     using Transformations =
-        TransformList<TransformSpec<Point<Plane>, Point<Space>>, TransformSpec<Point<Plane>, Dir<Space>>,
-                      TransformSpec<Dir<Space>, Point<Plane>>>;
+        TransformList<TransformSpec<Point<Image>, Point<Space>>, TransformSpec<Point<Image>, Dir<Space>>,
+                      TransformSpec<Dir<Space>, Point<Image>>, TransformSpec<Line<Image>, Line<Space>>,
+                      TransformSpec<Plane<Space>, Line<Image>>>;
 
     BiPerspectiveProjection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y)
-        : PerspectiveProjection<Space, Plane>(scale_x, scale_y, center_x, center_y),
-          PerspectiveUnprojection<Plane, Space>(scale_x, scale_y, center_x, center_y) {}
+        : PerspectiveProjection<Space, Image>(scale_x, scale_y, center_x, center_y),
+          PerspectiveUnprojection<Image, Space>(scale_x, scale_y, center_x, center_y) {}
 
-    using PerspectiveProjection<Space, Plane>::operator();
-    using PerspectiveUnprojection<Plane, Space>::operator();
-    using PerspectiveProjection<Space, Plane>::scale_x;
-    using PerspectiveProjection<Space, Plane>::scale_y;
-    using PerspectiveProjection<Space, Plane>::center_x;
-    using PerspectiveProjection<Space, Plane>::center_y;
+    using PerspectiveProjection<Space, Image>::operator();
+    using PerspectiveUnprojection<Image, Space>::operator();
+    using PerspectiveProjection<Space, Image>::scale_x;
+    using PerspectiveProjection<Space, Image>::scale_y;
+    using PerspectiveProjection<Space, Image>::center_x;
+    using PerspectiveProjection<Space, Image>::center_y;
 
-    BiPerspectiveProjection<Plane, Space> inverse() const = delete;
+    BiPerspectiveProjection<Image, Space> inverse() const = delete;
 };
 
 // Implementation ======================================================================================================
@@ -148,6 +160,24 @@ Point<ToPlane> PerspectiveProjection<FromSpace, ToPlane>::project(Scalar x, Scal
     // is not possible.
     const Scalar inverse_z = Scalar{1} / z;
     return Point<ToPlane>{scale_x_ * x * inverse_z + center_x_, scale_y_ * y * inverse_z + center_y_};
+}
+
+template <class From, class To>
+Line<To> PerspectiveProjection<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
+    const auto p = closest_point_to_origin(line);
+    const auto d = to_vector(dir_of(line));
+    // Differentiate the projection of p + t*d and drop the positive depth
+    // squared denominator. This also works when p itself has zero depth.
+    const Scalar u = scale_x_ * (p.z() * d.dx() - p.x() * d.dz());
+    const Scalar v = scale_y_ * (p.z() * d.dy() - p.y() * d.dz());
+    const Scalar length = std::hypot(u, v);
+    if (length == 0 || norm(p - Point<From>{}) <= std::numeric_limits<Scalar>::epsilon()) {
+        throw std::domain_error("The line does not project to a finite line");
+    }
+    const auto direction = dir_of(Vector<To>{u / length, v / length});
+    // Signed perpendicular distance from the principal point to the line.
+    const Scalar distance = scale_x_ * scale_y_ * (d.dx() * p.y() - d.dy() * p.x()) / length;
+    return line_through(Point<To>{center_x_ - v / length * distance, center_y_ + u / length * distance}, direction);
 }
 
 template <class FromSpace, class ToPlane>
@@ -177,6 +207,18 @@ Dir<ToSpace> PerspectiveUnprojection<FromPlane, ToSpace>::operator()(const Point
     // the caller passed in, without a lossy round trip through 1/x.
     return dir_of(Vector<ToSpace>{(point[0] - center_x_) * inverse_scale_x_, (point[1] - center_y_) * inverse_scale_y_,
                                   Scalar{1}});
+}
+
+template <class FromPlane, class ToSpace>
+Plane<ToSpace> PerspectiveUnprojection<FromPlane, ToSpace>::operator()(const Line<FromPlane>& line,
+                                                                       Tag<Plane<ToSpace>>) const {
+    const auto p = closest_point_to_origin(line);
+    const auto d = to_vector(dir_of(line));
+    // Substitute the projection equations into the image line equation
+    // a*(u - p.x) + b*(v - p.y) = 0 and multiply through by depth.
+    const Scalar a = -d.dy();
+    const Scalar b = d.dx();
+    return {dir_of(Vector<ToSpace>{a * scale_x_, b * scale_y_, a * (center_x_ - p.x()) + b * (center_y_ - p.y())}), 0};
 }
 
 template <class FromPlane, class ToSpace>

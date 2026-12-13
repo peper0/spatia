@@ -28,6 +28,40 @@ static_assert(detail::SpecCount<detail::specs_of<Projective<Camera, Image>>>::va
 static_assert(detail::SpecCount<detail::specs_of<BiAffine<Image, Screen>>>::value == 8);
 static_assert(detail::SpecCount<detail::specs_of<BiAffine<Camera, World>>>::value == 10);
 
+TEST(PlaneTest, ProjectsDirectedLinesAndRecoversTheirViewingPlane) {
+    const PerspectiveProjection<Camera, Image> project{200, 150, 100, 60};
+    const Camera::Point a{1, 2, 4}, b{3, -1, 6};
+    const auto image = line_through(a, b) | project;
+    EXPECT_EQ(image, line_through(project(a), project(b)));
+    EXPECT_EQ(project(line_through(b, a)), line_through(project(b), project(a)));
+    const auto plane = image | inverse(project);
+    EXPECT_EQ(plane.offset(), 0);
+    for (const auto& point : {a, b}) {
+        EXPECT_NEAR(dot(point - Camera::Point{}, to_vector(plane.normal())), 0, 1e-12);
+    }
+}
+
+TEST(PlaneTest, HandlesZeroDepthAnchorsAndRejectsDegenerateProjections) {
+    const PerspectiveProjection<Camera, Image> project{200, 150, 100, 60};
+    const Camera::Point p{1, 0, 0};
+    EXPECT_EQ(project(line_through(p, Camera::Point{1, 0, 1})),
+              line_through(Image::Point{300, 60}, Image::Point{100, 60}));
+    EXPECT_THROW(project(line_through_origin(dir_of(Camera::Vector{1, 2, 3}))), std::domain_error);
+    EXPECT_THROW(project(line_through(p, Camera::Point{1, 1, 0})), std::domain_error);
+}
+
+TEST(PlaneTest, ConnectsImageLinesToWorldPlanesThroughTheGraph) {
+    const BiPerspectiveProjection<Camera, Image> projection{200, 150, 100, 60};
+    const BiTranslation<Camera, World> pose{World::Point{0, 3, 0}};
+    const auto graph = combine(projection, pose);
+    const auto line = line_through(World::Point{0, 3, 2}, World::Point{1, 3, 2});
+    const auto image = line | graph | to<Image::Line>;
+    EXPECT_EQ(image, line_through(Image::Point{100, 60}, Image::Point{200, 60}));
+    const auto plane = image | graph | to<World::Plane>;
+    EXPECT_EQ(to_vector(plane.normal()), (World::Vector{0, 1, 0}));
+    EXPECT_EQ(plane.offset(), 3);
+}
+
 TEST(PlaneTest, CoordinatePlanesDefaultToTheOriginAndUsePositiveNormals) {
     const auto xy = xy_plane<World>();
     const auto xz = xz_plane<World>();

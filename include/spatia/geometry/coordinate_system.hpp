@@ -27,7 +27,6 @@ struct CoordinateSystemBase {
 template <class Derived, std::size_t Dimension>
 struct CoordinateSystem : detail::CoordinateSystemBase<Derived, Dimension> {};
 
-/// Three-dimensional frames also expose the plane type.
 template <class Derived>
 struct CoordinateSystem<Derived, 3> : detail::CoordinateSystemBase<Derived, 3> {
     using Plane = spatia::Plane<Derived>;
