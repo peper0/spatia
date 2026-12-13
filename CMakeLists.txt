@@ -8,7 +8,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # The library is header-only.
 add_library(spatia INTERFACE)
 add_library(spatia::spatia ALIAS spatia)
-target_compile_features(spatia INTERFACE cxx_std_23)
+target_compile_features(spatia INTERFACE cxx_std_20)
 target_include_directories(
         spatia
         INTERFACE
@@ -132,7 +132,7 @@ foreach (VARIANT_HEADER IN LISTS SPATIA_COMPOSE_VARIANT_HEADERS)
         )
         # These targets do not link the library, so they need the standard
         # spelled out on their own.
-        target_compile_features("${VARIANT_TARGET}" PRIVATE cxx_std_23)
+        target_compile_features("${VARIANT_TARGET}" PRIVATE cxx_std_20)
         if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             target_compile_options("${VARIANT_TARGET}" PRIVATE -ftemplate-depth=8192)
         endif ()

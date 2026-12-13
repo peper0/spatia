@@ -8,4 +8,3 @@ endif ()
 
 add_executable(spatia_guide main.cpp)
 target_link_libraries(spatia_guide PRIVATE spatia::spatia)
-target_compile_features(spatia_guide PRIVATE cxx_std_23)

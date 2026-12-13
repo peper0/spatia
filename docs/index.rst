@@ -3,7 +3,7 @@
 spatia documentation
 ====================
 
-spatia is a header-only C++23 library for 2D and 3D geometry with typed
+spatia is a header-only C++20 library for 2D and 3D geometry with typed
 coordinate systems.
 
 Table of contents

@@ -33,10 +33,10 @@ int main() {
 }
 ```
 
-Save the program as `main.cpp` in a checkout of [spatia](https://github.com/peper0/spatia). Build and run it with a C++23 compiler.
+Save the program as `main.cpp` in a checkout of [spatia](https://github.com/peper0/spatia). Build and run it with a C++20 compiler.
 
 ```sh
-c++ -std=c++23 -I include main.cpp -o spatia-example
+c++ -std=c++20 -I include main.cpp -o spatia-example
 ./spatia-example
 ```
 
