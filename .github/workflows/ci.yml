@@ -76,9 +76,7 @@ jobs:
 
       - name: Check clang-format
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang-format
           find include tests examples benchmarks/transforms_inline_benchmark.cpp \
-            \( -name '*.hpp' -o -name '*.cpp' \) \
-            -not -path '*/compose_variants/*' -not -path '*/compile_time/*' \
-            | xargs clang-format --dry-run --Werror
+            -type f \( -name '*.hpp' -o -name '*.cpp' \) \
+            -not -path '*/compose_variants/*' -not -path '*/compile_time/*' -print0 \
+            | xargs -0 -r pipx run --spec clang-format==23.1.5 clang-format --dry-run --Werror
