@@ -13,7 +13,8 @@ using namespace spatia;
 ### Coordinate systems
 
 A coordinate system, or *frame*, gives you an origin and axes for measuring
-coordinates. In spatia, the frame is part of the type of every point and vector.
+coordinates. In spatia, most geometric types include the frame as a template
+argument.
 
 To define a frame for a 2D map, give it a name and a dimension.
 
@@ -26,10 +27,12 @@ gives you shorthand names for the geometric types in the frame.
 
 ```cpp
 struct Image : CoordinateSystem<Image, 2> {};
+
+Image::Point center{320, 240}; // Point<Image>
+Image::Vector right{1, 0};     // Vector<Image>
 ```
 
-For example, `Image::Point` and `Image::Vector` are aliases for `Point<Image>`
-and `Vector<Image>`. Both ways of defining a frame give you the same compile-time checks.
+Both ways of defining a frame give you the same compile-time checks.
 
 ### Points and vectors
 
@@ -59,12 +62,12 @@ Even though `Map` and `Image` are both 2D, you can only subtract points in the
 same frame. The compiler checks this even when the coordinates match.
 
 ```cpp
-Image::Point pixel{7, 9};
-Image::Point corner{0, 0};
-Point<Map> landmark{7, 9};
+Point<Image> pixel{7, 9};
+Point<Image> corner{0, 0};
+Point<Map>   landmark{7, 9};
 
-Image::Vector offset = pixel - corner; // Vector<Image>{7, 9}
-// auto delta = pixel - landmark;      // Compile-time error
+auto offset = pixel - corner;    // Vector<Image>{7, 9}
+// auto delta = pixel - landmark; // Compile-time error
 ```
 
 ### Directions, lines and planes
