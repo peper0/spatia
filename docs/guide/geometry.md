@@ -98,6 +98,8 @@ auto rise = end - start; // Vector<Room>{0, 0, 3}
 auto up = dir_of(rise);  // Dir<Room>{0, 0, 1}
 ```
 
+A `Dir` looks like a unit `Vector`, but it represents only a direction, a distinction that matters when a transformation [scales distances](transformations.md#scale-and-translate-in-2d).
+
 A `Line` has a direction and a position in space. Imagine a straight line through a chosen point, extending forever in both directions.
 
 These two vertical lines share the direction `up`. One passes through `start`, the other through the origin.

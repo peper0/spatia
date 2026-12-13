@@ -245,6 +245,14 @@ Affine<Image, Screen> image_to_screen{
 Point<Screen> pixel = image_to_screen(Point<Image>{10.0, 20.0});
 ```
 
+The same transformation doubles the length of a unit vector and leaves its direction unchanged.
+
+```cpp
+Vector<Image> step{1, 0};
+auto scaled = image_to_screen(step);          // Vector<Screen>{2, 0}
+auto heading = image_to_screen(dir_of(step));  // Dir<Screen>{1, 0}
+```
+
 ## Reading a calibration
 
 A calibration file might supply a rotation matrix. The matrix alone cannot tell you whether it maps camera coordinates to room coordinates or the other way around.
