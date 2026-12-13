@@ -6,8 +6,8 @@
 #include <type_traits>
 #include <utility>
 
-#include "spatia/transforms/transform.hpp"
 #include "spatia/transforms/detail/transform_traits.hpp"
+#include "spatia/transforms/transform.hpp"
 
 namespace spatia {
 

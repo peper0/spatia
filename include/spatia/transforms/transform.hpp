@@ -29,11 +29,10 @@ TransformAdapter<Destination, Source, std::decay_t<F>> make_transform(F&& f) {
 /// Opt a unary function or non-generic lambda into transform composition.
 /// For an overloaded or generic callable use make_transform<Destination, Source>.
 template <class F>
-    requires SingleConversionTransform<F> &&
-             std::is_invocable_r_v<typename detail::sole_spec_of<F>::Dst, const F&,
-                                   const typename detail::sole_spec_of<F>::Src&>
-class Transform : public TransformAdapter<typename detail::sole_spec_of<F>::Dst,
-                                          typename detail::sole_spec_of<F>::Src, F> {
+    requires SingleConversionTransform<F> && std::is_invocable_r_v<typename detail::sole_spec_of<F>::Dst, const F&,
+                                                                   const typename detail::sole_spec_of<F>::Src&>
+class Transform
+    : public TransformAdapter<typename detail::sole_spec_of<F>::Dst, typename detail::sole_spec_of<F>::Src, F> {
     using Spec = detail::sole_spec_of<F>;
     using Base = TransformAdapter<typename Spec::Dst, typename Spec::Src, F>;
 

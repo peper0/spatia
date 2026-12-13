@@ -60,12 +60,7 @@ struct SpecsOf<T, std::void_t<typename T::Transformations>> {
 
 // The single spec of a transform with exactly one conversion edge.
 template <class T>
-struct SoleSpec {
-    static_assert(sizeof(T) == 0,
-                  "this transform provides more than one conversion, so the "
-                  "composition is ambiguous: use combine() instead, or one of "
-                  "the operator* overloads for a specific transform kind");
-};
+struct SoleSpec {};  // No Type for empty or ambiguous lists during overload resolution.
 
 template <class Spec>
 struct SoleSpec<TransformList<Spec>> {
@@ -85,8 +80,8 @@ template <class T>
 using specs_of = typename SpecsOf<std::decay_t<T>>::Type;
 
 template <class T>
-concept DeclaredTransform = requires { typename std::decay_t<T>::Transformations; } &&
-                            (SpecCount<specs_of<T>>::value > 0);
+concept DeclaredTransform =
+    requires { typename std::decay_t<T>::Transformations; } && (SpecCount<specs_of<T>>::value > 0);
 
 }  // namespace spatia::detail
 

@@ -40,19 +40,17 @@ namespace spatia {
 
 /// Apply a transform, or pass a spatia value to an ordinary callable.
 template <class T, class F>
-    requires (!detail::DeclaredTransform<T>) &&
-             (detail::is_value<std::remove_cvref_t<T>> || detail::DeclaredTransform<F>) &&
-             requires(T&& value, F&& f) { std::forward<F>(f)(std::forward<T>(value)); }
+    requires(!detail::DeclaredTransform<T>) &&
+            (detail::is_value<std::remove_cvref_t<T>> || detail::DeclaredTransform<F>) &&
+            requires(T&& value, F&& f) { std::forward<F>(f)(std::forward<T>(value)); }
 constexpr decltype(auto) operator|(T&& value, F&& f) {
     return std::forward<F>(f)(std::forward<T>(value));
 }
 
 /// Compose left to right. Only consider spatia's transform products.
 template <class First, class Second>
-    requires (detail::DeclaredTransform<First> || detail::DeclaredTransform<Second>) &&
-             requires(First&& a, Second&& b) {
-                 spatia::operator*(std::forward<Second>(b), std::forward<First>(a));
-             }
+    requires(detail::DeclaredTransform<First> || detail::DeclaredTransform<Second>) &&
+            requires(First&& a, Second&& b) { spatia::operator*(std::forward<Second>(b), std::forward<First>(a)); }
 constexpr auto operator|(First&& a, Second&& b) {
     return spatia::operator*(std::forward<Second>(b), std::forward<First>(a));
 }

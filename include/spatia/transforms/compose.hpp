@@ -9,8 +9,8 @@
 #include "spatia/transforms/projective.hpp"
 #include "spatia/transforms/rigid.hpp"
 #include "spatia/transforms/rotation.hpp"
-#include "spatia/transforms/translation.hpp"
 #include "spatia/transforms/transform.hpp"
+#include "spatia/transforms/translation.hpp"
 
 namespace spatia {
 
@@ -38,7 +38,7 @@ template <class First, class Second>
 auto intermediate() -> typename sole_spec_of<First>::Dst;
 
 template <class First, class Second>
-    requires (!SingleConversionTransform<First> && SingleConversionTransform<Second>)
+    requires(!SingleConversionTransform<First> && SingleConversionTransform<Second>)
 auto intermediate() -> typename sole_spec_of<Second>::Src;
 
 template <class First, class Second>
@@ -54,9 +54,9 @@ template <class F, class Spec>
 concept CallableEdge = std::is_invocable_r_v<typename Spec::Dst, const F&, const typename Spec::Src&>;
 
 template <class A, class B>
-concept Chainable = (DeclaredTransform<A> || DeclaredTransform<B>) &&
-                    (SingleConversionTransform<A> || SingleConversionTransform<B>) &&
-                    CallableEdge<A, FirstEdge<A, B>> && CallableEdge<B, SecondEdge<A, B>>;
+concept Chainable =
+    (DeclaredTransform<A> || DeclaredTransform<B>) && (SingleConversionTransform<A> || SingleConversionTransform<B>) &&
+    CallableEdge<A, FirstEdge<A, B>> && CallableEdge<B, SecondEdge<A, B>>;
 
 }  // namespace detail
 
@@ -73,7 +73,9 @@ class ComposedPair {
 
     constexpr ComposedPair(First first, Second second) : first_(std::move(first)), second_(std::move(second)) {}
 
-    constexpr Destination operator()(const Source& source, Tag<Destination> = {}) const { return second_(first_(source)); }
+    constexpr Destination operator()(const Source& source, Tag<Destination> = {}) const {
+        return second_(first_(source));
+    }
 
    private:
     First first_;
