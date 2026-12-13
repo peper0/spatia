@@ -38,6 +38,34 @@ class Transform {
     DST operator()(const SRC& p, Tag<DST> = {}) const { return DST{p.x + delta}; }
 };
 
+template <class Left, class Right>
+concept CanPipeGraph = requires(Left l, Right r) { l | r; };
+
+TEST(GraphPipeTest, SelectsReachableDestinationsAndOwnsTemporaries) {
+    auto ab = Transform<B, A>{1};
+    auto bc = Transform<C, B>{2};
+    auto pending = A{3} | combine(ab, bc);
+    static_assert(!std::is_convertible_v<decltype(pending), D>);
+    static_assert(!CanPipeGraph<decltype(pending), Tag<D>>);
+    static_assert(!CanPipeGraph<C, decltype(combine(ab, bc))>);
+    const B b = pending;
+    EXPECT_EQ(b.x, 4);
+    EXPECT_EQ((pending | to<C>).x, 6);
+    EXPECT_EQ([](C c) { return c.x; }(pending), 6);
+    const auto direct = B{4} | combine(ab, bc);
+    static_assert(std::is_same_v<decltype(direct), const C>);
+    EXPECT_EQ(direct.x, 6);
+}
+
+TEST(GraphPipeTest, HandlesCyclesAndMultipleDirectDestinations) {
+    const auto graph = combine(Transform<B, A>{1}, Transform<A, B>{-1}, Transform<C, B>{2});
+    const auto pending = B{4} | graph;
+    EXPECT_EQ((pending | to<A>).x, 3);
+    EXPECT_EQ((pending | to<C>).x, 6);
+    const auto cycle = combine(Transform<B, A>{1}, Transform<A, B>{-1});
+    EXPECT_EQ((A{3} | cycle).x, 4);
+}
+
 TEST(ComposeTest, SingleTransform) {
     Transform<B, A> t_b_from_a{10};
     // static_assert(TransformDst<B, Transform<B, A>, A>);
@@ -187,7 +215,7 @@ class BiTransform {
     DST operator()(const SRC& p, Tag<DST> = {}) const { return DST{p.x + delta}; }
     SRC operator()(const DST& p, Tag<SRC> = {}) const { return SRC{p.x - delta}; }
 
-    using Transformations = TransformList<TransformSpec<SRC, DST>, TransformSpec<DST, SRC> >;
+    using Transformations = TransformList<TransformSpec<SRC, DST>, TransformSpec<DST, SRC>>;
 };
 
 TEST(ComposeTest, HandlesBidirectionalTransforms) {

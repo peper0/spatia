@@ -36,6 +36,22 @@ Line<World> ray = transforms.to<Line<World>>(Point<View>{0.0, 0.0});
 Point<View> back = transforms.to<Point<View>>(Point<World>{10.0, 20.0, 35.0});
 ```
 
+## Select the destination in a pipeline
+
+When several destinations are reachable, use a tag or supply the destination
+through a variable declaration or function parameter.
+
+```cpp
+auto pending = Point<View>{0.0, 0.0} | transforms;
+auto picture = pending | to<Point<Picture>>;
+Line<World> world_line = pending;
+```
+
+A pending conversion stores the input and graph by value. Creating a pending conversion
+copies an lvalue graph or moves a temporary. With exactly one reachable
+destination other than the source, the pipe returns that value directly.
+Use `transforms.to<T>(value)` to avoid copying a graph.
+
 ## Choose which edges the graph can traverse
 
 - One-directional transforms contribute only their `From -> To` edges. Use the
