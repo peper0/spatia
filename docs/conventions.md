@@ -59,7 +59,8 @@ through the transformed origin instead needs `Tag<Line<To>>`.
 
 This page is the precise contract for representation conversions.
 
-`CoordinateSystem<Derived, Dimension>` is an optional facade that additionally provides `Derived::Point`, `Derived::Vector`, `Derived::Dir`, and `Derived::Line` aliases. In three dimensions it also provides `Derived::Plane`. The scalar type is not configurable.
+
+`CoordinateSystem<Derived, Dimension>` is an optional facade that additionally provides `Derived::Point`, `Derived::Vector`, `Derived::Dir`, and `Derived::Line` aliases. The scalar type is not configurable.
 
 ### Rotation convention
 
@@ -124,7 +125,7 @@ Therefore `q_left * q_right` applies `q_right` first. Both `q` and `-q` represen
 
 ### Rotation and points
 
-`Rotation<From, To>` assumes that the two coordinate systems share an origin. It provides ordinary `rotation(object)` calls for `Point`, `Vector`, `Dir`, and `Line`, with an optional destination tag. In 3D it also maps planes. Use `Rigid` or `Affine` when the transformation also includes an offset between origins.
+`Rotation<From, To>` assumes that the two coordinate systems share an origin. It provides ordinary `rotation(object)` calls for `Point`, `Vector`, `Dir`, and `Line`, with an optional destination tag. Use `Rigid` or `Affine` when the transformation also includes an offset between origins.
 
 `Rigid::rotation()` returns the rotation matrix. Converting the whole rigid
 transform to a `Rotation<From, To>` requires `as_rotation(rigid)`, which checks
@@ -141,17 +142,3 @@ Going the other way is a **narrowing conversion**, and it can fail: `as_rigid(af
 ### Projection direction
 
 `PerspectiveProjection<FromSpace, ToPlane>` projects points of a 3D system onto a 2D surface; `PerspectiveUnprojection<FromPlane, ToSpace>` goes back and yields a `Dir`, because the distance along the projection axis is not recoverable. `BiPerspectiveProjection<Space, Plane>` derives from both, following the same pattern as the other `Bi*` transforms.
-
-## Planes
-
-`Plane<S>` uses a unit normal `n` and signed offset `d` with equation
-`dot(n, x) = d`. Reversing both signs describes the same set of points
-with the opposite orientation. `closest_point_to_origin(plane)` gives the
-point with position vector `d * n`.
-
-Translation, rotation and rigid transforms map the plane's anchor and normal.
-For invertible affine maps, the normal transforms by the inverse transpose
-of the linear part. A 3D homography applies the inverse transpose of the
-homogeneous matrix to the coefficients `(n, -d)` and normalizes the result.
-Singular matrices raise `std::invalid_argument` for these plane conversions.
-A plane mapped to infinity raises `std::domain_error`.

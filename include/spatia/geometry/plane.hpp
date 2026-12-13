@@ -9,6 +9,18 @@
 namespace spatia {
 
 /// An oriented 3D plane in unit-normal form, n dot x = offset.
+///
+/// Negating both the normal and offset reverses the orientation and preserves
+/// the set of points. The closest point to the origin has position vector
+/// offset * n. Three-dimensional CoordinateSystem frames expose this type
+/// through their Plane alias.
+///
+/// Translation, Rotation and Rigid map the plane's anchor and unit normal.
+/// Affine transforms the normal by the inverse transpose of its linear part.
+/// A 3D Projective transform applies the inverse transpose of the homogeneous
+/// matrix to (n, -offset) and normalizes the resulting coefficients.
+/// Singular affine and projective matrices raise std::invalid_argument.
+/// A plane mapped to infinity raises std::domain_error.
 template <class System>
 class Plane {
     static_assert(dimension_v<System> == 3, "A plane requires a 3D coordinate system");

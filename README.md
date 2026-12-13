@@ -211,10 +211,8 @@ Intersect the line of sight with the world XY plane at `z = 0` to recover the po
 
 ```cpp
 auto ground = xy_plane<World3D>();
-auto hit = intersection(world_line, ground);  // ≈ (3.707, 4, 0)
+auto hit = intersection(world_line, ground);  // std::optional<Point<World3D>> ≈ (3.707, 4, 0)
 ```
-
-`intersection` returns an empty `std::optional` when there is no unique intersection.
 
 ## Custom transformations
 
