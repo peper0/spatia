@@ -37,11 +37,9 @@ Crop::Vector right{1, 0};   // Vector<Crop>
 
 Both ways of defining a frame give you the same compile-time checks.
 
-### Points and vectors
+### Point
 
-A `Point` marks a location. A `Vector` tells you how far to move and in which direction.
-
-In the `Image` frame, the arrow `v` takes you from A to B.
+A `Point` marks a location in a frame. Here, A and B are two locations in `Image`.
 
 ![In the Image frame, the arrow from A (1, 1) to B (7, 9) has dx = 6 and dy = 8.](images/image-frame.svg)
 
@@ -53,7 +51,12 @@ Point<Image> a{1, 1};
 Point<Image> b{7, 9};
 ```
 
-A vector stores displacements along the axes as `dx` and `dy`.
+### Vector
+
+A `Vector` tells you how far to move and in which direction.
+
+The arrow from A to B moves six units to the right and eight units up.
+Read these components with `dx()` and `dy()`.
 
 ```cpp
 Vector<Image> v{6, 8};
@@ -79,7 +82,9 @@ Point<Crop> local_pixel{7, 9};
 // auto delta = pixel - local_pixel; // Compile-time error
 ```
 
-### Directions, lines and planes
+### Dir
+
+A `Dir` tells you which way to go. Picture a unit vector drawn as an arrow from the origin. You can slide it anywhere without changing its direction.
 
 For the 3D examples, use a single frame, `World`, with Z pointing up. Take two points on a vertical post, one directly above the other.
 
@@ -90,8 +95,6 @@ World::Point start{2, 1, 0};
 World::Point end{2, 1, 3};
 ```
 
-A `Dir` tells you which way to go. Picture a unit vector drawn as an arrow from the origin. You can slide it anywhere without changing its direction.
-
 Use `dir_of` to get the direction of the displacement from `start` to `end`.
 
 ```cpp
@@ -100,6 +103,8 @@ auto up = dir_of(rise);  // Dir<World>{0, 0, 1}
 ```
 
 A `Dir` looks like a unit `Vector`, but it represents only a direction, a distinction that matters when a transformation [scales distances](transformations.md#scale-and-translate-in-2d).
+
+### Line
 
 A `Line` has a direction and a position in space. Imagine a straight line through a chosen point, extending forever in both directions.
 
@@ -110,6 +115,8 @@ auto post = line_through(start, up); // Line<World>
 auto z_axis = line_through_origin(up);
 ```
 
+### Plane
+
 A `Plane` is a flat surface that extends forever. To define it, choose a point on the surface and a direction perpendicular to it, called its normal.
 
 The floor passes through the base of the post, with `up` as its normal.
@@ -118,7 +125,7 @@ The floor passes through the base of the post, with `up` as its normal.
 auto floor_plane = plane_through(start, up); // Plane<World>
 ```
 
-### Angles
+### Angle
 
 An angle measures how far you turn. spatia uses a single type, `Angle`, whether you measure that turn in degrees or radians.
 
