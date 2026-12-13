@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="912" height="420" viewBox="0 0 912 420" role="img" aria-labelledby="robot-title robot-desc">
+<title id="robot-title">Point P in two coordinate systems</title><desc id="robot-desc">P is (18, 9) in World and (10, 3) in Robot. The vector from Q to P is (3, -3).</desc>
+<rect x="1" y="1" width="910" height="418" rx="12" fill="#fafcfe" stroke="#d9e2ec" stroke-width="1.5"/>
+<path d="M50 20V370" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M75 20V370" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M100 20V370" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M125 20V370" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M150 20V370" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M175 20V370" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M200 20V370" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M225 20V370" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M250 20V370" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M275 20V370" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M300 20V370" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M325 20V370" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M350 20V370" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M375 20V370" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M400 20V370" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M425 20V370" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M450 20V370" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M475 20V370" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M500 20V370" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M525 20V370" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M550 20V370" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M575 20V370" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M600 20V370" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M50 20H600" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M50 45H600" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M50 70H600" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M50 95H600" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M50 120H600" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M50 145H600" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M50 170H600" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M50 195H600" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M50 220H600" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M50 245H600" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M50 270H600" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M50 295H600" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M50 320H600" stroke="#cedce9" stroke-width="1" fill="none"/>
+<path d="M50 345H600" stroke="#e1e8ef" stroke-width="1" fill="none"/>
+<path d="M50 370H600" stroke="#cedce9" stroke-width="1" fill="none"/>
+<rect x="173" y="122" width="62" height="26" rx="6" fill="#63798a" stroke="#152940" stroke-width="1.5"/>
+<path d="M179 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M187 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M195 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M203 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M211 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M219 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M227 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<rect x="265" y="122" width="62" height="26" rx="6" fill="#63798a" stroke="#152940" stroke-width="1.5"/>
+<path d="M271 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M279 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M287 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M295 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M303 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M311 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M319 125v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<rect x="173" y="292" width="62" height="26" rx="6" fill="#63798a" stroke="#152940" stroke-width="1.5"/>
+<path d="M179 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M187 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M195 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M203 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M211 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M219 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M227 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<rect x="265" y="292" width="62" height="26" rx="6" fill="#63798a" stroke="#152940" stroke-width="1.5"/>
+<path d="M271 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M279 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M287 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M295 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M303 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M311 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<path d="M319 295v20" stroke="#9fadb9" stroke-width="2" fill="none"/>
+<rect x="151" y="144" width="198" height="152" rx="26" fill="#dbf2ed" stroke="#5d988e" stroke-width="1.5"/>
+<rect x="159" y="152" width="182" height="136" rx="20" fill="#eaf7f3" stroke="#a0c9bd" stroke-width="1.5"/>
+<rect x="167" y="189" width="12" height="62" rx="5" fill="#b1d6cb" stroke="none" stroke-width="1.5"/>
+<circle cx="180" cy="169" r="4" fill="#86b4a9"/>
+<circle cx="180" cy="271" r="4" fill="#86b4a9"/>
+<circle cx="320" cy="169" r="4" fill="#86b4a9"/>
+<circle cx="320" cy="271" r="4" fill="#86b4a9"/>
+<path d="M250 145H500V220" stroke="#006e5b" stroke-width="1.8" fill="none" stroke-dasharray="5 4"/>
+<circle cx="425" cy="70" r="6" fill="#152940"/>
+<text x="410" y="64" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="18" text-anchor="end" fill="#152940">Q</text>
+<path d="M425 70L487.64 132.64" stroke="#152940" stroke-width="2.7" fill="none"/>
+<path d="M494 139l-4.24 -11.31l-7.07 7.07Z" fill="#152940"/>
+<text x="475" y="99" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="18" text-anchor="start" fill="#152940">v</text>
+<path d="M50 370L124.00 370.00" stroke="#2056ac" stroke-width="2.7" fill="none"/>
+<path d="M133 370l-11.00 -5.00l-0.00 10.00Z" fill="#2056ac"/>
+<path d="M50 370L50.00 296.00" stroke="#2056ac" stroke-width="2.7" fill="none"/>
+<path d="M50 287l-5.00 11.00l10.00 0.00Z" fill="#2056ac"/>
+<circle cx="50" cy="370" r="6" fill="#2056ac"/>
+<text x="40" y="291" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="15" text-anchor="end" fill="#2056ac">y</text>
+<text x="139" y="375" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="15" text-anchor="start" fill="#2056ac">x</text>
+<text x="50" y="394" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="17" text-anchor="start" fill="#2056ac">World</text>
+<path d="M250 220L298.00 220.00" stroke="#006e5b" stroke-width="2.7" fill="none"/>
+<path d="M307 220l-11.00 -5.00l-0.00 10.00Z" fill="#006e5b"/>
+<path d="M250 220L250.00 172.00" stroke="#006e5b" stroke-width="2.7" fill="none"/>
+<path d="M250 163l-5.00 11.00l10.00 0.00Z" fill="#006e5b"/>
+<circle cx="250" cy="220" r="6" fill="#006e5b"/>
+<text x="240" y="167" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="15" text-anchor="end" fill="#006e5b">y</text>
+<text x="313" y="225" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="15" text-anchor="start" fill="#006e5b">x</text>
+<text x="250" y="244" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="17" text-anchor="start" fill="#006e5b">Robot</text>
+<circle cx="500" cy="145" r="10" fill="white"/>
+<circle cx="500" cy="145" r="6.5" fill="#152940"/>
+<text x="516" y="155" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="19" text-anchor="start" fill="#152940">P</text>
+<path d="M623 40V380" stroke="#d6e0ea" stroke-width="1" fill="none"/>
+<text x="651" y="80" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="23" text-anchor="start" fill="#152940">Coordinates of P</text>
+<circle cx="656" cy="131" r="5" fill="#2056ac"/>
+<text x="673" y="137" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="19" text-anchor="start" fill="#2056ac">World</text>
+<text x="877" y="137" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="19" text-anchor="end" fill="#152940">(18, 9)</text>
+<circle cx="656" cy="187" r="5" fill="#006e5b"/>
+<text x="673" y="193" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="19" text-anchor="start" fill="#006e5b">Robot</text>
+<text x="877" y="193" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="19" text-anchor="end" fill="#152940">(10, 3)</text>
+<path d="M651 223H877" stroke="#d5dfe9" stroke-width="1" fill="none"/>
+<text x="651" y="263" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="18" text-anchor="start" fill="#152940">v = P − Q</text>
+<text x="877" y="263" font-family="Inter, Arial, sans-serif" font-weight="600" font-size="18" text-anchor="end" fill="#152940">(3, −3)</text>
+</svg>
