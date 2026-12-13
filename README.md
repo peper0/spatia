@@ -203,7 +203,11 @@ In world coordinates, the transformed line still contains every possible 3D posi
 auto world_line = sightline | camera_to_world;  // Line<World3D>
 ```
 
-If the observed point lies on the ground, intersect the line of sight with the plane at `z = 0` to recover its 3D position.
+Now suppose the point we see at pixel `(140, 20)` lies on the ground.
+
+![The line of sight through pixel (140, 20) meets the ground at approximately (3.707, 4, 0) in World3D.](docs/images/ground.svg)
+
+Intersect the line of sight with the world XY plane at `z = 0` to recover the point’s 3D position.
 
 ```cpp
 auto ground = Plane<World3D>::xy();

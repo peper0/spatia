@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="912" height="438" viewBox="0 0 912 438" role="img" aria-labelledby="ground-title ground-desc">
+<title id="ground-title">From a pixel to a point on the ground</title>
+<desc id="ground-desc">The camera at (3, 1, 2) looks 45 degrees below the horizon. The line of sight through pixel (140, 20) meets the world XY plane at approximately (3.707, 4, 0).</desc>
+<defs><clipPath id="bounds"><rect x="1" y="1" width="910" height="436" rx="12"/></clipPath></defs>
+<g clip-path="url(#bounds)">
+<rect width="912" height="438" fill="#fafcfe"/>
+<polygon points="-550.00,344.00 1166.00,179.00 1526.00,489.00 -190.00,654.00" fill="#eef4fc" stroke="none" stroke-width="1"/>
+<polyline points="-550.00,344.00 1166.00,179.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-514.00,375.00 1202.00,210.00" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-478.00,406.00 1238.00,241.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-442.00,437.00 1274.00,272.00" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-406.00,468.00 1310.00,303.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-370.00,499.00 1346.00,334.00" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-334.00,530.00 1382.00,365.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-298.00,561.00 1418.00,396.00" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-262.00,592.00 1454.00,427.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-226.00,623.00 1490.00,458.00" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-550.00,344.00 -190.00,654.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-472.00,336.50 -112.00,646.50" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-394.00,329.00 -34.00,639.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-316.00,321.50 44.00,631.50" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-238.00,314.00 122.00,624.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-160.00,306.50 200.00,616.50" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="-82.00,299.00 278.00,609.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="-4.00,291.50 356.00,601.50" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="74.00,284.00 434.00,594.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="152.00,276.50 512.00,586.50" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="230.00,269.00 590.00,579.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="308.00,261.50 668.00,571.50" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="386.00,254.00 746.00,564.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="464.00,246.50 824.00,556.50" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="542.00,239.00 902.00,549.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="620.00,231.50 980.00,541.50" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="698.00,224.00 1058.00,534.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="776.00,216.50 1136.00,526.50" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="854.00,209.00 1214.00,519.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="932.00,201.50 1292.00,511.50" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="1010.00,194.00 1370.00,504.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="1088.00,186.50 1448.00,496.50" stroke="#d6e3f2" stroke-width="1" fill="none"/>
+<polyline points="1166.00,179.00 1526.00,489.00" stroke="#b8cde6" stroke-width="1.3" fill="none"/>
+<polyline points="146.00,74.00 146.00,346.00" stroke="#2056ac" stroke-width="1.6" fill="none" stroke-dasharray="5 5"/>
+<circle cx="146.00" cy="346.00" r="4" fill="#2056ac" stroke="white" stroke-width="2.5"/>
+<text x="130" y="231" text-anchor="end" font-size="17" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#2056ac" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">2</text>
+<polygon points="146.00,74.00 304.95,107.34 207.00,202.16" fill="#ebf1fa" stroke="#a8bcd6" stroke-width="1.3"/>
+<polygon points="304.95,107.34 411.51,199.10 313.56,293.92 207.00,202.16" fill="#d9f3ed" stroke="#007568" stroke-width="2"/>
+<polyline points="315.61,116.52 217.66,211.33" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="326.27,125.69 228.31,220.51" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="336.92,134.87 238.97,229.68" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="347.58,144.05 249.62,238.86" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="358.23,153.22 260.28,248.04" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="368.89,162.40 270.94,257.21" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="379.55,171.57 281.59,266.39" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="390.20,180.75 292.25,275.56" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="400.86,189.93 302.90,284.74" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="288.63,123.14 395.19,214.90" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="272.30,138.95 378.86,230.71" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="255.98,154.75 362.54,246.51" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="239.65,170.55 346.21,262.31" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="223.33,186.35 329.89,278.11" stroke="#89c9be" stroke-width="0.9" fill="none"/>
+<polyline points="146.00,74.00 458.00,316.00" stroke="#637994" stroke-width="1.8" fill="none" stroke-dasharray="7 5"/>
+<polyline points="303.93,196.04 314.58,205.22" stroke="#007568" stroke-width="2" fill="none"/>
+<polyline points="317.42,192.73 301.09,208.53" stroke="#007568" stroke-width="2" fill="none"/>
+<polyline points="146.00,74.00 664.91,344.84" stroke="white" stroke-width="6" fill="none"/>
+<polyline points="146.00,74.00 664.91,344.84" stroke="#203854" stroke-width="2.8" fill="none"/>
+<g transform="translate(146 74) rotate(37.799)" stroke="#2056ac" stroke-width="2" fill="#e6effc"><rect x="-71" y="-25" width="49" height="50" rx="7"/><path d="M-22 -10L0 -18V18L-22 10Z"/><path d="M-62 -25v-6h16v6"/></g>
+<circle cx="146.00" cy="74.00" r="6" fill="#2056ac" stroke="white" stroke-width="2.5"/>
+<circle cx="363.22" cy="187.38" r="8" fill="#b84806" stroke="white" stroke-width="2.5"/>
+<circle cx="664.91" cy="344.84" r="8" fill="#b84806" stroke="white" stroke-width="2.5"/>
+<text x="171" y="43" text-anchor="start" font-size="19" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#2056ac" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">Camera (3, 1, 2)</text>
+<polyline points="363.22,187.38 363.22,93.00 438.00,93.00" stroke="#b84806" stroke-width="1.6" fill="none"/>
+<text x="450" y="99" text-anchor="start" font-size="20" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#b84806" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">Pixel (140, 20)</text>
+<polyline points="233.64,225.10 232.00,298.00 181.00,298.00" stroke="#007568" stroke-width="1.4" fill="none"/>
+<text x="181" y="320" text-anchor="start" font-size="17" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#007568" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">Image plane</text>
+<text x="532" y="247" text-anchor="start" font-size="18" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#203854" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">Line of sight</text>
+<text x="285" y="395" text-anchor="start" font-size="19" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#2056ac" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">Ground · XY plane (z = 0)</text>
+<polyline points="664.91,344.84 686.91,377.84 706.91,377.84" stroke="#b84806" stroke-width="1.7" fill="none"/>
+<text x="714" y="384" text-anchor="start" font-size="19" font-family="Inter, Arial, sans-serif" font-weight="600" fill="#b84806" stroke="#fafcfe" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">(3.707, 4, 0)</text>
+</g><rect x="1" y="1" width="910" height="436" rx="12" fill="none" stroke="#d9e2ec" stroke-width="1.5"/></svg>
