@@ -3,6 +3,7 @@
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
+#include "spatia/transforms/inverse.hpp"
 #include "spatia/transforms/rotation.hpp"
 #include "spatia/transforms/translation.hpp"
 

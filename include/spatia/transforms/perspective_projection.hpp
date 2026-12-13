@@ -7,6 +7,7 @@
 #include "spatia/geometry/dir.hpp"
 #include "spatia/geometry/point.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
+#include "spatia/transforms/inverse.hpp"
 
 namespace spatia {
 

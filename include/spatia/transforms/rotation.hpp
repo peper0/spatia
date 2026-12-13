@@ -5,6 +5,7 @@
 #include "spatia/geometry/line.hpp"
 #include "spatia/transforms/detail/quaternion_matrix.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
+#include "spatia/transforms/inverse.hpp"
 
 namespace spatia {
 

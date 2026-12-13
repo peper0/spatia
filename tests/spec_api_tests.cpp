@@ -32,6 +32,32 @@ struct Screen {
     static constexpr std::size_t dimension = 2;
 };
 
+template <class T>
+concept HasFreeInverse = requires(const T& t) { spatia::inverse(t); };
+
+struct Unrelated {
+    int inverse() const;
+};
+
+static_assert(!HasFreeInverse<Unrelated>);
+static_assert(!HasFreeInverse<Projective<Camera, Image>>);
+static_assert(!HasFreeInverse<BiPerspectiveProjection<Camera, Image>>);
+static_assert(std::same_as<decltype(inverse(std::declval<PerspectiveProjection<Camera, Image>>())),
+                           PerspectiveUnprojection<Image, Camera>>);
+
+TEST(FreeInverseTest, ReversesFramesAndPreservesBidirectionalOverloads) {
+    constexpr Translation<Image, Screen> shift{Point<Screen>{200, 100}};
+    constexpr auto back = inverse(shift);
+    static_assert(std::same_as<decltype(back), const Translation<Screen, Image>>);
+    constexpr auto local = back(Point<Screen>{250, 130});
+    static_assert(local.x() == 50 && local.y() == 30);
+
+    const auto both = inverse(to_bidirectional(shift));
+    static_assert(std::same_as<decltype(both), const BiTranslation<Screen, Image>>);
+    EXPECT_EQ(both(local).x(), 250);
+    EXPECT_EQ(both(Point<Screen>{250, 130}).y(), 30);
+}
+
 class AziElev final : public EulerZY<Ground> {
     using Base = EulerZY<Ground>;
 
