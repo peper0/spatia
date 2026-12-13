@@ -4,33 +4,33 @@ A transformation expresses geometry in a different coordinate system. The templa
 
 ## Rotations in 2D
 
-Start with two frames in the plane.
+Consider a crop rotated 30° about the lower-left corner of the image. In this example the two frames share that corner as their origin.
 
 ```cpp
-struct Body : CoordinateSystem<Body, 2> {};
-struct World : CoordinateSystem<World, 2> {};
+struct Crop : CoordinateSystem<Crop, 2> {};
+struct Image { static constexpr std::size_t dimension = 2; };
 ```
 
-`Body` and `World` share an origin. Measure α from the positive X axis of `World` to the positive X axis of `Body`.
+Measure α from the positive X axis of `Image` to the positive X axis of `Crop`.
 
-![Body rotated 30 degrees counterclockwise relative to World.](images/rotation-2d.svg)
+![Crop rotated 30 degrees counterclockwise relative to Image.](images/rotation-2d.svg)
 
 `to_rotation<From, To>` takes the orientation of `From` expressed in `To`.
 
 ```cpp
-auto body_to_world = to_rotation<Body, World>(degrees(30));
+auto crop_to_image = to_rotation<Crop, Image>(degrees(30));
 ```
 
-Express the unit vector along the X axis of `Body` in world coordinates.
+Express the unit vector along the X axis of `Crop` in image coordinates.
 
 ```cpp
-Vector<Body> forward{1, 0};
-auto v = body_to_world(forward); // Vector<World> ≈ (0.866, 0.5)
+Vector<Crop> crop_x{1, 0};
+auto v = crop_to_image(crop_x); // Vector<Image> ≈ (0.866, 0.5)
 ```
 
 ## Rotations in 3D
 
-For the remaining examples, start with fresh 3D frames. Include `<numbers>` for the quaternion example.
+In 3D, use `World` as the reference frame and `Body` for the moving object. Include `<numbers>` for the quaternion example.
 
 ```cpp
 struct Body : CoordinateSystem<Body, 3> {};
@@ -232,49 +232,46 @@ vector components. Constructing `Rigid` directly takes a rotation `Matrix` and a
 
 ## Scale and translate in 2D
 
-An `Affine` can combine a scale and a translation.
+In a separate 2D example, the crop axes are aligned with the image axes.
+Each unit in the crop spans two image units, and the crop origin lies at
+(320, 240) in the image. An `Affine` combines the scale and translation.
 
 ```cpp
-struct Image : CoordinateSystem<Image, 2> {};
-struct Screen : CoordinateSystem<Screen, 2> {};
-
-Affine<Image, Screen> image_to_screen{
+Affine<Crop, Image> place_crop{
     Matrix<2, 2>{2.0, 0.0, 0.0, 2.0},
-    Vector<Screen>{320.0, 240.0}
+    Vector<Image>{320.0, 240.0}
 };
-Point<Screen> pixel = image_to_screen(Point<Image>{10.0, 20.0});
+auto pixel = place_crop(Point<Crop>{10, 20}); // Point<Image>{340, 280}
 ```
 
 The same transformation doubles the length of a unit vector and leaves its direction unchanged.
 
 ```cpp
-Vector<Image> step{1, 0};
-auto scaled = image_to_screen(step);          // Vector<Screen>{2, 0}
-auto heading = image_to_screen(dir_of(step));  // Dir<Screen>{1, 0}
+Vector<Crop> step{1, 0};
+auto scaled = place_crop(step);          // Vector<Image>{2, 0}
+auto heading = place_crop(dir_of(step)); // Dir<Image>{1, 0}
 ```
 
 ## Reading a calibration
 
-A calibration file might supply a rotation matrix. The matrix alone cannot tell you whether it maps camera coordinates to room coordinates or the other way around.
+A calibration file might supply a rotation matrix. The matrix alone cannot tell you whether it maps camera coordinates to world coordinates or the other way around.
 
 ```cpp
-struct Room : CoordinateSystem<Room, 3> {};
-
 Matrix<3, 3> calibration{0, -1, 0,
                          1,  0, 0,
                          0,  0, 1};
 ```
 
-If the file specifies a valid rotation from `Camera` to `Room`, give it those frames. The compiler can now check which vectors you pass in.
+If the file specifies a valid rotation from `Camera` to `World`, give it those frames. The compiler can now check which vectors you pass in.
 
 ```cpp
-Rotation<Camera, Room> camera_to_room{calibration};
+Rotation<Camera, World> calibrated{calibration};
 
 Vector<Camera> right{1, 0, 0};
-auto in_room = camera_to_room(right); // Vector<Room>{0, 1, 0}
-// camera_to_room(in_room);           // Compile-time error
+auto in_world = calibrated(right); // Vector<World>{0, 1, 0}
+// calibrated(in_world);           // Compile-time error
 ```
 
-An orientation sensor might report a `Quaternion` instead. Once you know its convention and the two frames, you can use the same `Rotation<Camera, Room>` type. The same frame checks apply.
+An orientation sensor might report a `Quaternion` instead. Once you know its convention and the two frames, you can use the same `Rotation<Camera, World>` type. The same frame checks apply.
 
 Continue with [Transform graphs](transform_graphs.md) to work with multiple connected frames.

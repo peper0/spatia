@@ -9,4 +9,4 @@
 <circle cx="155" cy="285" r="5" fill="#223e5b"/><circle cx="335" cy="45" r="5" fill="#175bbc"/><circle cx="191" cy="237" r="5" fill="#00805f"/>
 <text x="142" y="292" text-anchor="end">A (1, 1)</text><text x="347" y="49">B (7, 9)</text>
 <text x="176" y="232" text-anchor="end" fill="#00805f" font-weight="600">Next (2.2, 2.6)</text>
-<text x="250" y="118" text-anchor="end" fill="#175bbc">AB = 10</text><text x="154" y="260" text-anchor="end" font-weight="600" fill="#00805f">2</text><text x="237" y="244" fill="#93631b">53.13°</text><text x="405" y="290">East</text></svg>
+<text x="250" y="118" text-anchor="end" fill="#175bbc">AB = 10</text><text x="154" y="260" text-anchor="end" font-weight="600" fill="#00805f">2</text><text x="237" y="244" fill="#93631b">53.13°</text><text x="405" y="290">+X</text></svg>

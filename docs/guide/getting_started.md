@@ -11,13 +11,13 @@ To check your setup, save this program as `main.cpp` in the root of the
 
 using namespace spatia;
 
-struct Map { static constexpr std::size_t dimension = 2; };
+struct Image { static constexpr std::size_t dimension = 2; };
 
 int main() {
-    Point<Map> a{1, 1};
-    Point<Map> b{7, 9};
+    Point<Image> a{1, 1};
+    Point<Image> b{7, 9};
 
-    Vector<Map> v = b - a;
+    Vector<Image> v = b - a;
     std::cout << v.dx() << ", " << v.dy() << '\n';
 }
 ```

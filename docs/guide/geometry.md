@@ -16,20 +16,23 @@ A coordinate system, or *frame*, gives you an origin and axes for measuring
 coordinates. In spatia, most geometric types include the frame as a template
 argument.
 
-To define a frame for a 2D map, give it a name and a dimension.
+For the 2D examples, use an image with its origin at the bottom left.
+The X axis points right and the Y axis points up. To define the frame in
+spatia, give it a name and a dimension.
 
 ```cpp
-struct Map { static constexpr std::size_t dimension = 2; };
+struct Image { static constexpr std::size_t dimension = 2; };
 ```
 
-Alternatively, derive from `CoordinateSystem`. It supplies the dimension and
-gives you shorthand names for the geometric types in the frame.
+A cropped region can have its own origin. To define this second frame, we
+can also derive from `CoordinateSystem`. It supplies the dimension and
+shorthand names for geometric types.
 
 ```cpp
-struct Image : CoordinateSystem<Image, 2> {};
+struct Crop : CoordinateSystem<Crop, 2> {};
 
-Image::Point center{320, 240}; // Point<Image>
-Image::Vector right{1, 0};     // Vector<Image>
+Crop::Point center{32, 24}; // Point<Crop>
+Crop::Vector right{1, 0};   // Vector<Crop>
 ```
 
 Both ways of defining a frame give you the same compile-time checks.
@@ -38,22 +41,22 @@ Both ways of defining a frame give you the same compile-time checks.
 
 A `Point` marks a location. A `Vector` tells you how far to move and in which direction.
 
-In the `Map` frame, the arrow `v` takes you from A to B.
+In the `Image` frame, the arrow `v` takes you from A to B.
 
-![In Map, the arrow from A (1, 1) to B (7, 9) has dx = 6 and dy = 8.](images/map-frame.svg)
+![In the Image frame, the arrow from A (1, 1) to B (7, 9) has dx = 6 and dy = 8.](images/image-frame.svg)
 
 These three points specify positions in that frame.
 
 ```cpp
-Point<Map> origin{0, 0};
-Point<Map> a{1, 1};
-Point<Map> b{7, 9};
+Point<Image> origin{0, 0};
+Point<Image> a{1, 1};
+Point<Image> b{7, 9};
 ```
 
 A vector stores displacements along the axes as `dx` and `dy`.
 
 ```cpp
-Vector<Map> v{6, 8};
+Vector<Image> v{6, 8};
 auto dx = v.dx();  // 6
 auto dy = v.dy();  // 8
 ```
@@ -62,31 +65,29 @@ Subtract two points to get a vector. Add that vector to the starting point
 to recover the destination.
 
 ```cpp
-Point<Image> corner{1, 1};
-Point<Image> pixel{7, 9};
-
-auto offset = pixel - corner;   // Vector<Image>{6, 8}
-auto target = corner + offset;  // Point<Image>{7, 9}
+auto offset = b - a;      // Vector<Image>{6, 8}
+auto target = a + offset; // Point<Image>{7, 9}
 ```
 
-You can only subtract points in the same frame. Even though `landmark` and
-`pixel` have identical coordinates, they belong to different frames.
+The same coordinates can identify different positions in the full image and
+the crop. The compiler rejects subtraction across frames.
 
 ```cpp
-Point<Map> landmark{7, 9};
+Point<Image> pixel{7, 9};
+Point<Crop> local_pixel{7, 9};
 
-// auto delta = pixel - landmark; // Compile-time error
+// auto delta = pixel - local_pixel; // Compile-time error
 ```
 
 ### Directions, lines and planes
 
-Take two points in a room, one directly above the other.
+For the 3D examples, use a single frame, `World`, with Z pointing up. Take two points on a vertical post, one directly above the other.
 
 ```cpp
-struct Room : CoordinateSystem<Room, 3> {};
+struct World : CoordinateSystem<World, 3> {};
 
-Room::Point start{2, 1, 0};
-Room::Point end{2, 1, 3};
+World::Point start{2, 1, 0};
+World::Point end{2, 1, 3};
 ```
 
 A `Dir` tells you which way to go. Picture a unit vector drawn as an arrow from the origin. You can slide it anywhere without changing its direction.
@@ -94,8 +95,8 @@ A `Dir` tells you which way to go. Picture a unit vector drawn as an arrow from 
 Use `dir_of` to get the direction of the displacement from `start` to `end`.
 
 ```cpp
-auto rise = end - start; // Vector<Room>{0, 0, 3}
-auto up = dir_of(rise);  // Dir<Room>{0, 0, 1}
+auto rise = end - start; // Vector<World>{0, 0, 3}
+auto up = dir_of(rise);  // Dir<World>{0, 0, 1}
 ```
 
 A `Dir` looks like a unit `Vector`, but it represents only a direction, a distinction that matters when a transformation [scales distances](transformations.md#scale-and-translate-in-2d).
@@ -105,7 +106,7 @@ A `Line` has a direction and a position in space. Imagine a straight line throug
 These two vertical lines share the direction `up`. One passes through `start`, the other through the origin.
 
 ```cpp
-auto post = line_through(start, up); // Line<Room>
+auto post = line_through(start, up); // Line<World>
 auto z_axis = line_through_origin(up);
 ```
 
@@ -114,7 +115,7 @@ A `Plane` is a flat surface that extends forever. To define it, choose a point o
 The floor passes through the base of the post, with `up` as its normal.
 
 ```cpp
-auto floor_plane = plane_through(start, up); // Plane<Room>
+auto floor_plane = plane_through(start, up); // Plane<World>
 ```
 
 ### Angles
@@ -158,14 +159,14 @@ A file contains three numbers. The file format tells you whether they describe a
 ```cpp
 Vec<3> raw{2, 1, 3};
 
-Point<Room> position{raw};      // A location in the room
-Vector<Room> displacement{raw}; // A change in position
+Point<World> position{raw};      // A position in World
+Vector<World> displacement{raw}; // A change in position
 ```
 
 To pass the result to a numerical routine, extract its coordinates with `to_vec()`. The resulting `Vec<3>` no longer identifies the frame.
 
 ```cpp
-auto destination = position + displacement; // Point<Room>{4, 2, 6}
+auto destination = position + displacement; // Point<World>{4, 2, 6}
 auto coordinates = destination.to_vec();    // Vec<3>{4, 2, 6}
 ```
 
@@ -173,20 +174,20 @@ auto coordinates = destination.to_vec();    // Vec<3>{4, 2, 6}
 
 ### Displacements and midpoints
 
-Start a new example with the same Map and Room types. Subtract the starting point from the destination to get the displacement.
+Start again with points A and B in `Image`. Subtract the starting point from the destination to get the displacement.
 
 ```cpp
-Point<Map> a{1, 1};
-Point<Map> b{7, 9};
+Point<Image> a{1, 1};
+Point<Image> b{7, 9};
 
-auto ab = b - a;       // Vector<Map>{6, 8}
+auto ab = b - a;       // Vector<Image>{6, 8}
 auto length = norm(ab); // 10
 ```
 
 To reach the midpoint, add half the displacement to A.
 
 ```cpp
-auto middle = a + ab / 2; // Point<Map>{4, 5}
+auto middle = a + ab / 2; // Point<Image>{4, 5}
 // auto sum = a + b;      // Compile-time error
 ```
 
@@ -194,14 +195,14 @@ auto middle = a + ab / 2; // Point<Map>{4, 5}
 
 To move two units towards B, keep the direction of AB and choose a new length.
 
-![A two-unit step towards B ends at (2.2, 2.6), one fifth of the way along AB.](images/map-step.svg)
+![A two-unit step towards B ends at (2.2, 2.6), one fifth of the way along AB.](images/image-step.svg)
 
 Use `dir_of` to keep the direction of travel. Multiply it by the length of the step.
 
 ```cpp
-auto heading = dir_of(ab);  // Dir<Map>
-auto step = heading * 2;    // Vector<Map>{1.2, 1.6}
-auto next = a + step;       // Point<Map>{2.2, 2.6}
+auto heading = dir_of(ab);  // Dir<Image>
+auto step = heading * 2;    // Vector<Image>{1.2, 1.6}
+auto next = a + step;       // Point<Image>{2.2, 2.6}
 ```
 
 If A and B can coincide, check the distance first. Calling `dir_of` on a zero vector throws `std::invalid_argument`.
@@ -209,14 +210,14 @@ If A and B can coincide, check the distance first. Calling `dir_of` on a zero ve
 Move the destination twice as far along the same line. The first step still ends at the same point.
 
 ```cpp
-auto farther = a + ab * 2;                 // Point<Map>{13, 17}
-auto again = a + dir_of(farther - a) * 2;  // Point<Map>{2.2, 2.6}
+auto farther = a + ab * 2;                 // Point<Image>{13, 17}
+auto again = a + dir_of(farther - a) * 2;  // Point<Image>{2.2, 2.6}
 ```
 
 To retrace the step, reverse the direction.
 
 ```cpp
-auto back = next + reversed(heading) * 2; // Point<Map> ≈ (1, 1)
+auto back = next + reversed(heading) * 2; // Point<Image> ≈ (1, 1)
 ```
 
 ### Where does the direction start?
@@ -224,7 +225,7 @@ auto back = next + reversed(heading) * 2; // Point<Map> ≈ (1, 1)
 A direction has no position. To find the direction towards B, you need to choose a starting point. Use `dir_to(b)` when that point is the origin.
 
 ```cpp
-auto from_origin = dir_to(b);     // Same as dir_of(b - Point<Map>{})
+auto from_origin = dir_to(b);     // Same as dir_of(b - Point<Image>{})
 auto from_a = dir_of(b - a);
 ```
 
@@ -237,17 +238,17 @@ auto ab_unit = to_vector(from_a);      //   (0.600, 0.800)
 
 ### Measuring along an axis
 
-How much of the two-unit step was eastward? Take the dot product with a unit vector pointing east.
+How far did the step move us to the right? Take the dot product with a unit vector along the positive X axis.
 
 ```cpp
-auto east = dir_of(Vector<Map>{1, 0});
-auto eastward = dot(step, to_vector(east)); // 1.2
+auto positive_x = dir_of(Vector<Image>{1, 0});
+auto along_x = dot(step, to_vector(positive_x)); // 1.2
 ```
 
 The sign tells you which way you moved along the axis.
 
 ```cpp
-auto westward = dot(step, to_vector(reversed(east))); // −1.2
+auto against_x = dot(step, to_vector(reversed(positive_x))); // −1.2
 ```
 
 ### Measuring the angle between directions
@@ -255,15 +256,15 @@ auto westward = dot(step, to_vector(reversed(east))); // −1.2
 For two directions, `dot` gives the cosine of the angle between them. Use `angle_between` to get the angle itself.
 
 ```cpp
-auto cosine = dot(east, heading);            // 0.6
-Angle angle = angle_between(east, heading);
+auto cosine = dot(positive_x, heading);            // 0.6
+Angle angle = angle_between(positive_x, heading);
 auto tilt = angle.to_degrees();              // ≈ 53.13°
 ```
 
 The angle lies between 0° and 180°. It tells you how far apart the directions are. Swapping them gives the same angle.
 
 ```cpp
-auto other_way = angle_between(heading, east); // ≈ 53.13°
+auto other_way = angle_between(heading, positive_x); // ≈ 53.13°
 ```
 
 ### Crossing the 0° boundary
@@ -285,12 +286,12 @@ auto bearing = (before + turn).normalized_unsigned(); // 1°
 
 ### Parallel lines and distances
 
-Return to the room example. The two vertical lines pass through (2, 1, 0) and the origin.
+Return to the post in `World`. The two vertical lines pass through (2, 1, 0) and the origin.
 Reversing one direction leaves the lines parallel.
 
 ```cpp
-auto up = dir_of(Room::Vector{0, 0, 1});
-auto post = line_through(Room::Point{2, 1, 0}, up);
+auto up = dir_of(World::Vector{0, 0, 1});
+auto post = line_through(World::Point{2, 1, 0}, up);
 auto down_axis = line_through_origin(reversed(up));
 auto parallel = are_parallel(post, down_axis); // true
 auto gap = distance(post, down_axis);          // ≈ 2.236
@@ -299,8 +300,8 @@ auto gap = distance(post, down_axis);          // ≈ 2.236
 You can also measure the distance between skew lines. These lines run along X and Y at different heights.
 
 ```cpp
-auto lower = line_through(Room::Point{0, 0, 0}, Room::Point{1, 0, 0});
-auto upper = line_through(Room::Point{0, 0, 2}, Room::Point{0, 1, 2});
+auto lower = line_through(World::Point{0, 0, 0}, World::Point{1, 0, 0});
+auto upper = line_through(World::Point{0, 0, 2}, World::Point{0, 1, 2});
 auto separation = distance(lower, upper); // 2
 ```
 
@@ -309,11 +310,11 @@ auto separation = distance(lower, upper); // 2
 A line descends one unit for each unit it travels along X. Where does it meet the floor?
 
 ```cpp
-auto path = line_through(Room::Point{0, 0, 3}, Room::Point{1, 0, 2});
-auto ground = xy_plane<Room>(); // z = 0
+auto path = line_through(World::Point{0, 0, 3}, World::Point{1, 0, 2});
+auto ground = xy_plane<World>(); // z = 0
 ```
 
-The result is an `std::optional<Point<Room>>`. Check for a unique intersection before using the point.
+The result is of type `std::optional<Point<World>>`. Check for a unique intersection before using the point.
 
 ```cpp
 if (auto hit = intersection(path, ground)) {
@@ -325,7 +326,7 @@ if (auto hit = intersection(path, ground)) {
 For a plane parallel to a coordinate plane, specify the missing coordinate. It defaults to zero. The normal points along the positive missing axis.
 
 ```cpp
-auto wall = yz_plane<Room>(3); // x = 3
+auto wall = yz_plane<World>(3); // x = 3
 auto same_hit = intersection(wall, path); // (3, 0, 0)
 ```
 
