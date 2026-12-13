@@ -1,6 +1,6 @@
 # spatia
 
-**Type-safe 2D and 3D geometry and coordinate transformations for C++23.**
+**Type-safe 2D and 3D geometry and coordinate transformations for C++20.**
 
 spatia encodes both the geometric object and its coordinate system in the type. The compiler catches errors such as adding two points, mixing coordinate systems or composing incompatible transformations.
 
@@ -268,7 +268,7 @@ auto centre_tile = uv | conversions | to<Point<TileGrid>>;  // Point<TileGrid>{2
 
 ## Getting started
 
-Add the `include/` directory to your include path and enable C++23. For an installed copy, link the CMake target.
+Add the `include/` directory to your include path and enable C++20 or later. For an installed copy, link the CMake target.
 
 ```cmake
 find_package(spatia CONFIG REQUIRED)

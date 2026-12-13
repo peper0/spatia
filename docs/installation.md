@@ -7,7 +7,7 @@ cmake -S . -B build -DBUILD_TESTS=OFF -DBUILD_EXAMPLES=OFF
 cmake --install build --prefix "$PWD/build/install"
 ```
 
-In your project, link the exported target. It provides the include directory and C++23 requirement.
+In your project, link the exported target. It provides the include directory and requires at least C++20.
 
 ```cmake
 find_package(spatia CONFIG REQUIRED)

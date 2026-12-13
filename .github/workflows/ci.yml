@@ -13,6 +13,9 @@ jobs:
       matrix:
         compiler: [gcc, clang]
         build_type: [Debug, Release]
+        standard: [20, 23]
+    env:
+      CXX: ${{ matrix.compiler == 'clang' && 'clang++' || 'g++' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -27,12 +30,10 @@ jobs:
 
       - name: Configure
         run: |
-          if [ "${{ matrix.compiler }}" = "clang" ]; then
-            export CC=clang CXX=clang++
-          else
-            export CC=gcc CXX=g++
-          fi
           cmake -S . -B build \
+            -DCMAKE_CXX_STANDARD=${{ matrix.standard }} \
+            -DCMAKE_CXX_STANDARD_REQUIRED=ON \
+            -DCMAKE_CXX_EXTENSIONS=OFF \
             -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
             -DCMAKE_CXX_FLAGS="-Wall -Wextra -Werror"
 
@@ -56,6 +57,8 @@ jobs:
           CMAKE
           cat > "${RUNNER_TEMP}/consumer/main.cpp" <<'CPP'
           #include <spatia/spatia.hpp>
+          // Catch an accidental upgrade of the consumer's language standard.
+          static_assert(${{ matrix.standard }} != 20 || __cplusplus == 202002L);
           struct A { static constexpr std::size_t dimension = 2; };
           struct B { static constexpr std::size_t dimension = 2; };
           int main() {
@@ -65,6 +68,9 @@ jobs:
           }
           CPP
           cmake -S "${RUNNER_TEMP}/consumer" -B "${RUNNER_TEMP}/consumer/build" \
+            -DCMAKE_CXX_STANDARD=${{ matrix.standard }} \
+            -DCMAKE_CXX_STANDARD_REQUIRED=ON \
+            -DCMAKE_CXX_EXTENSIONS=OFF \
             -DCMAKE_PREFIX_PATH="${RUNNER_TEMP}/spatia-install"
           cmake --build "${RUNNER_TEMP}/consumer/build"
           "${RUNNER_TEMP}/consumer/build/consumer"
