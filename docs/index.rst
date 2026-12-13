@@ -13,17 +13,17 @@ Table of contents
    :caption: Getting Started
    :maxdepth: 1
 
-   getting_started
+   guide/getting_started
    installation
 
 .. toctree::
    :caption: User Guide
    :maxdepth: 2
 
-   guide
-   transformations
-   transform_graphs
-   representations
+   guide/geometry
+   guide/transformations
+   guide/transform_graphs
+   guide/representations
 
 .. toctree::
    :caption: Reference
