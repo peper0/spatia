@@ -24,15 +24,15 @@ spatia, give it a name and a dimension.
 struct Image { static constexpr std::size_t dimension = 2; };
 ```
 
-A cropped region can have its own origin. To define this second frame, we
+A cropped image can have its own origin. To define this second frame, we
 can also derive from `CoordinateSystem`. It supplies the dimension and
 shorthand names for geometric types.
 
 ```cpp
-struct Crop : CoordinateSystem<Crop, 2> {};
+struct CroppedImage : CoordinateSystem<CroppedImage, 2> {};
 
-Crop::Point center{32, 24}; // Point<Crop>
-Crop::Vector right{1, 0};   // Vector<Crop>
+CroppedImage::Point center{32, 24}; // Point<CroppedImage>
+CroppedImage::Vector right{1, 0};   // Vector<CroppedImage>
 ```
 
 Both ways of defining a frame give you the same compile-time checks.
@@ -73,11 +73,11 @@ auto target = a + offset; // Point<Image>{7, 9}
 ```
 
 The same coordinates can identify different positions in the full image and
-the crop. The compiler rejects subtraction across frames.
+the cropped image. The compiler rejects subtraction across frames.
 
 ```cpp
 Point<Image> pixel{7, 9};
-Point<Crop> local_pixel{7, 9};
+Point<CroppedImage> local_pixel{7, 9};
 
 // auto delta = pixel - local_pixel; // Compile-time error
 ```
@@ -172,11 +172,11 @@ auto raw = image_pixel.to_vec(); // Vec<2>{7, 9}
 You can now use those numbers to construct a point in a different frame.
 
 ```cpp
-Point<Crop> copy{raw}; // Legal, but is this the same pixel?
+Point<CroppedImage> copy{raw}; // Legal, but is this the same pixel?
 ```
 
-If the crop starts at (2, 3) in the image, the original pixel is at (5, 6)
-in `Crop`. The copy is at (7, 9) in `Crop`, a different pixel.
+If the cropped image starts at (2, 3) in the image, the original pixel is at (5, 6)
+in `CroppedImage`. The copy is at (7, 9) in `CroppedImage`, a different pixel.
 To express the same point in another frame, use a [transformation](transformations.md).
 
 ## Basic operations

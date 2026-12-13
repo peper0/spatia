@@ -4,27 +4,27 @@ A transformation expresses geometry in a different coordinate system. The templa
 
 ## Rotations in 2D
 
-Consider a crop rotated 30° about the lower-left corner of the image. In this example the two frames share that corner as their origin.
+Consider a cropped image rotated 30° about the lower-left corner of the image. In this example the two frames share that corner as their origin.
 
 ```cpp
-struct Crop : CoordinateSystem<Crop, 2> {};
+struct CroppedImage : CoordinateSystem<CroppedImage, 2> {};
 struct Image { static constexpr std::size_t dimension = 2; };
 ```
 
-Measure α from the positive X axis of `Image` to the positive X axis of `Crop`.
+Measure α from the positive X axis of `Image` to the positive X axis of `CroppedImage`.
 
-![Crop rotated 30 degrees counterclockwise relative to Image.](images/rotation-2d.svg)
+![CroppedImage rotated 30 degrees counterclockwise relative to Image.](images/rotation-2d.svg)
 
 `to_rotation<From, To>` takes the orientation of `From` expressed in `To`.
 
 ```cpp
-auto crop_to_image = to_rotation<Crop, Image>(degrees(30));
+auto crop_to_image = to_rotation<CroppedImage, Image>(degrees(30));
 ```
 
-Express the unit vector along the X axis of `Crop` in image coordinates.
+Express the unit vector along the X axis of `CroppedImage` in image coordinates.
 
 ```cpp
-Vector<Crop> crop_x{1, 0};
+Vector<CroppedImage> crop_x{1, 0};
 auto v = crop_to_image(crop_x); // Vector<Image> ≈ (0.866, 0.5)
 ```
 
@@ -232,22 +232,22 @@ vector components. Constructing `Rigid` directly takes a rotation `Matrix` and a
 
 ## Scale and translate in 2D
 
-In a separate 2D example, the crop axes are aligned with the image axes.
-Each unit in the crop spans two image units, and the crop origin lies at
+In a separate 2D example, the axes of `CroppedImage` and `Image` are aligned.
+Each unit in `CroppedImage` spans two units in `Image`, and its origin lies at
 (320, 240) in the image. An `Affine` combines the scale and translation.
 
 ```cpp
-Affine<Crop, Image> place_crop{
+Affine<CroppedImage, Image> place_crop{
     Matrix<2, 2>{2.0, 0.0, 0.0, 2.0},
     Vector<Image>{320.0, 240.0}
 };
-auto pixel = place_crop(Point<Crop>{10, 20}); // Point<Image>{340, 280}
+auto pixel = place_crop(Point<CroppedImage>{10, 20}); // Point<Image>{340, 280}
 ```
 
 The same transformation doubles the length of a unit vector and leaves its direction unchanged.
 
 ```cpp
-Vector<Crop> step{1, 0};
+Vector<CroppedImage> step{1, 0};
 auto scaled = place_crop(step);          // Vector<Image>{2, 0}
 auto heading = place_crop(dir_of(step)); // Dir<Image>{1, 0}
 ```
