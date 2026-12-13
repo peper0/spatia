@@ -181,19 +181,21 @@ To express the same point in another frame, use a [transformation](transformatio
 
 ## Basic operations
 
-### Displacements and midpoints
+### Displacement and distance
 
-Start again with points A and B in `Image`. Subtract the starting point from the destination to get the displacement.
+Subtract A from B to get the displacement vector. Its length, given by `norm`,
+is the distance between the two points.
 
 ```cpp
 Point<Image> a{1, 1};
 Point<Image> b{7, 9};
 
-auto ab = b - a;       // Vector<Image>{6, 8}
+auto ab = b - a;        // Vector<Image>{6, 8}
 auto length = norm(ab); // 10
 ```
 
-To reach the midpoint, add half the displacement to A.
+You can scale a displacement before adding it to a point. For example,
+adding half of `ab` to A gives the midpoint of the segment.
 
 ```cpp
 auto middle = a + ab / 2; // Point<Image>{4, 5}
