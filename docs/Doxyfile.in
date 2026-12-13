@@ -1,11 +1,11 @@
 PROJECT_NAME           = spatia
-PROJECT_BRIEF          = "Strongly typed geometry and coordinate transformations"
-OUTPUT_DIRECTORY       = @SPATIA_DOXYGEN_OUTPUT@
-INPUT                  = @SPATIA_INCLUDE_DIR@/spatia/config.hpp \
-                         @SPATIA_INCLUDE_DIR@/spatia/algebra \
-                         @SPATIA_INCLUDE_DIR@/spatia/geometry \
-                         @SPATIA_INCLUDE_DIR@/spatia/transforms
-STRIP_FROM_PATH        = @SPATIA_INCLUDE_DIR@
+PROJECT_BRIEF          = "C++ API reference"
+OUTPUT_DIRECTORY       = "@SPATIA_DOXYGEN_OUTPUT@"
+INPUT                  = "@SPATIA_INCLUDE_DIR@/spatia" \
+                         "@CMAKE_CURRENT_SOURCE_DIR@/doxygen/main.dox"
+EXCLUDE_PATTERNS       = */detail/* */testing/*
+STRIP_FROM_PATH        = "@SPATIA_INCLUDE_DIR@"
+LAYOUT_FILE            = "@CMAKE_CURRENT_SOURCE_DIR@/doxygen/layout.xml"
 FILE_PATTERNS          = *.hpp
 RECURSIVE              = YES
 EXTRACT_ALL            = YES
@@ -26,6 +26,9 @@ GENERATE_HTML          = YES
 GENERATE_LATEX         = NO
 GENERATE_XML           = NO
 HTML_OUTPUT            = .
+HTML_COLORSTYLE_HUE    = 169
+HTML_COLORSTYLE_SAT    = 110
+HTML_EXTRA_STYLESHEET  = "@CMAKE_CURRENT_SOURCE_DIR@/doxygen/site.css"
 GENERATE_TREEVIEW      = YES
 HAVE_DOT               = @SPATIA_DOXYGEN_HAVE_DOT@
 DOT_PATH               = "@SPATIA_DOXYGEN_DOT_PATH@"

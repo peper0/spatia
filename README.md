@@ -72,7 +72,7 @@ Point<Body> p_in_body3 = transforms.to<Point<Body>>(p_in_camera2);
 
 ## Start here
 
-[Step-by-step guide](docs/guide.md) · [Complete example](examples/guide)
+[Documentation](https://peper0.github.io/spatia/) · [Step-by-step guide](docs/guide.md) · [Complete example](examples/guide)
 
 ## Build and test
 
@@ -83,3 +83,16 @@ cmake -S . -B build
 cmake --build build
 ctest --test-dir build
 ```
+
+## Build the documentation
+
+Install Doxygen and the Python dependencies, then build the site.
+
+```sh
+python -m pip install -r docs/requirements.txt
+cmake -S . -B build/docs-preview -DBUILD_DOCS=ON -DBUILD_TESTS=OFF -DBUILD_EXAMPLES=OFF
+cmake --build build/docs-preview --target spatia_docs
+python -m http.server --directory build/docs-preview/docs/html
+```
+
+Open [the local preview](http://localhost:8000).

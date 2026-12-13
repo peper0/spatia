@@ -34,6 +34,7 @@ file(GLOB_RECURSE SPATIA_PUBLIC_HEADERS CONFIGURE_DEPENDS
 add_custom_target(
         spatia_docs_narrative
         COMMAND "${SPHINX_EXECUTABLE}" -b html -W --keep-going
+                -d "${CMAKE_CURRENT_BINARY_DIR}/doctrees"
                 "${CMAKE_CURRENT_LIST_DIR}" "${SPATIA_SPHINX_OUTPUT}"
         COMMENT "Building spatia documentation with Sphinx"
         VERBATIM

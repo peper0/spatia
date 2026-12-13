@@ -1,0 +1,107 @@
+.sidebar-brand-text {
+  color: var(--color-brand-primary);
+  font-size: 1.65rem;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+}
+
+#geometry-with-typed-coordinate-systems > h1 {
+  font-size: clamp(2.15rem, 5vw, 3.65rem);
+  letter-spacing: -0.045em;
+  line-height: 1.07;
+  max-width: 17ch;
+}
+
+.spatia-hero {
+  align-items: center;
+  display: grid;
+  gap: 1.65rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  margin: 1.6rem 0 2.8rem;
+}
+
+.spatia-intro {
+  font-size: 1.12rem;
+  line-height: 1.65;
+}
+
+.spatia-intro p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0;
+}
+
+.spatia-intro a {
+  border: 1px solid var(--color-brand-primary);
+  border-radius: 0.5rem;
+  color: var(--color-brand-primary);
+  font-size: 0.9rem;
+  font-weight: 650;
+  padding: 0.45rem 0.75rem;
+  text-decoration: none;
+}
+
+.spatia-intro a:first-child {
+  background: var(--color-brand-primary);
+  color: var(--color-background-primary);
+}
+
+.spatia-intro a:hover,
+.spatia-card a:hover {
+  text-decoration: underline;
+}
+
+.spatia-example {
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-background-border);
+  border-radius: 0.75rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.spatia-example > p {
+  border-bottom: 1px solid var(--color-background-border);
+  color: var(--color-brand-content);
+  font-size: 0.85rem;
+  margin: 0;
+  padding: 0.55rem 0.9rem;
+}
+
+.spatia-example .highlight-cpp {
+  margin: 0;
+}
+
+.spatia-example pre {
+  background: var(--color-background-secondary);
+  margin: 0;
+  padding: 0.9rem;
+}
+
+.spatia-links {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  margin-bottom: 2rem;
+}
+
+[role="main"] .spatia-card {
+  background: var(--color-background-secondary);
+  border: 1px solid var(--color-background-border);
+  border-radius: 0.65rem;
+  padding: 0.95rem 1rem;
+}
+
+.spatia-card p {
+  margin: 0;
+}
+
+.spatia-card p + p {
+  font-size: 0.9rem;
+  margin-top: 0.45rem;
+}
+
+.spatia-card a {
+  font-weight: 650;
+  text-decoration: none;
+}

@@ -1,5 +1,7 @@
 # Step-by-step guide
 
+For a complete program that converts a point between two coordinate systems, see [Get started](getting_started.md).
+
 All examples use the umbrella header and the single public namespace:
 
 ```cpp

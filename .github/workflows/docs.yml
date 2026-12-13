@@ -6,9 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Allow one concurrent deployment, letting a newer push supersede a running one.
+# Serialize production builds and deployments. PR builds use their own groups.
 concurrency:
-  group: pages
+  group: docs-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -40,11 +40,10 @@ jobs:
           cmake --build build --target spatia_docs
 
       - name: Upload site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
           path: build/docs/html
-          # Preserve v3's inclusion of hidden files in the generated site.
-          include-hidden-files: true
 
   # Publishing runs only for the default branch: pull requests just prove that
   # the documentation still builds.
