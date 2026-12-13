@@ -107,30 +107,6 @@ The floor passes through the base of the post, with `up` as its normal.
 auto floor_plane = plane_through(start, up); // Plane<Room>
 ```
 
-### Algebra and geometry
-
-Geometric types such as `Point` and `Vector` in `<spatia/geometry.hpp>` tell you what the numbers mean and which frame they belong to. Algebraic types such as `Vec`, `Matrix` and `Quaternion` in `<spatia/algebra.hpp>` carry no frame information.
-
-Prefer geometric types in your calculations. Use algebraic types when exchanging data with a file, a device or a numerical routine.
-
-#### Reading and writing coordinates
-
-A file contains three numbers. The file format tells you whether they describe a position or a displacement. Choose the corresponding type when you read them.
-
-```cpp
-Vec<3> raw{2, 1, 3};
-
-Point<Room> position{raw};      // A location in the room
-Vector<Room> displacement{raw}; // A change in position
-```
-
-To pass the result to a numerical routine, extract its coordinates with `to_vec()`. The resulting `Vec<3>` no longer identifies the frame.
-
-```cpp
-auto destination = position + displacement; // Point<Room>{4, 2, 6}
-auto coordinates = destination.to_vec();    // Vec<3>{4, 2, 6}
-```
-
 ### Angles
 
 An angle measures how far you turn. spatia uses a single type, `Angle`, whether you measure that turn in degrees or radians.
@@ -158,6 +134,30 @@ auto rad = alpha.to_radians(); // ≈ 0.5236
 | `Plane<S>` | A flat surface extending infinitely in 3D, defined by a point and a normal direction. |
 | `Angle` | A measure of a turn, independent of the unit used to express it. |
 | `Vec<N>` | A sequence of N numbers with no frame or geometric meaning attached. |
+
+### Algebra and geometry
+
+Geometric types such as `Point` and `Vector` in `<spatia/geometry.hpp>` tell you what the numbers mean and which frame they belong to. Algebraic types such as `Vec`, `Matrix` and `Quaternion` in `<spatia/algebra.hpp>` carry no frame information.
+
+Prefer geometric types in your calculations. Use algebraic types when exchanging data with a file, a device or a numerical routine.
+
+#### Reading and writing coordinates
+
+A file contains three numbers. The file format tells you whether they describe a position or a displacement. Choose the corresponding type when you read them.
+
+```cpp
+Vec<3> raw{2, 1, 3};
+
+Point<Room> position{raw};      // A location in the room
+Vector<Room> displacement{raw}; // A change in position
+```
+
+To pass the result to a numerical routine, extract its coordinates with `to_vec()`. The resulting `Vec<3>` no longer identifies the frame.
+
+```cpp
+auto destination = position + displacement; // Point<Room>{4, 2, 6}
+auto coordinates = destination.to_vec();    // Vec<3>{4, 2, 6}
+```
 
 ## Basic operations
 
