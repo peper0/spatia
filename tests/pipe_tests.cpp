@@ -65,4 +65,34 @@ TEST(PipeTest, ComposesNativeTransformsAndMatchingCallableEdges) {
     EXPECT_EQ((p | [](const auto& value) { return value.x(); }), 3);
 }
 
+template <class F, class B>
+concept CanReverse = requires(F f, B b) { Transform{f, b}; };
+template <class F, class B>
+concept CanDispatch = requires(F f, B b) { BiTransform{f, b}; };
+template <class T>
+concept CanInvert = requires(const T& t) { inverse(t); };
+
+static_assert(!CanInvert<decltype(ab)>);
+static_assert(!CanReverse<decltype(ab), decltype(bc)>);
+static_assert(!CanDispatch<decltype(ab), decltype(bc)>);
+static_assert(!CanDispatch<decltype(square), decltype(increment)>);
+
+TEST(PipeTest, ReversesOnlyWhenRequested) {
+    const auto back = [dx = 1](B::Point p) { return A::Point{p.x() - dx, p.y()}; };
+    const auto map = Transform{convert, back};
+    static_assert(!Pipes<B::Point, decltype(map)>);
+    static_assert(SingleConversionTransform<decltype(map)>);
+    const A::Point p{3, 5};
+    EXPECT_EQ((p | map | inverse(map)), p);
+    EXPECT_EQ((p | inverse(inverse(map)) | bc).x(), 4);
+    EXPECT_EQ((map | bc)(p).x(), 4);
+
+    EXPECT_EQ((p | map | spatia::to_bidirectional(map)), p);
+    const auto both = BiTransform{convert, back};
+    EXPECT_EQ((p | both | both), p);
+    const auto graph = combine(both, bc);
+    EXPECT_EQ(graph.to<A::Point>(B::Point{4, 5}), p);
+    EXPECT_EQ(graph.to<C::Point>(p).x(), 4);
+}
+
 }  // namespace
