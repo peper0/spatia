@@ -125,7 +125,7 @@ Therefore `q_left * q_right` applies `q_right` first. Both `q` and `-q` represen
 
 ### Rotation and points
 
-`Rotation<From, To>` assumes that the two coordinate systems share an origin. It provides ordinary `rotation(object)` calls for `Point`, `Vector`, `Dir`, and `Line`, with an optional destination tag. Use `Rigid` or `Affine` when the transformation also includes an offset between origins.
+`Rotation<From, To>` assumes that the two coordinate systems share an origin. It provides ordinary `rotation(object)` calls for `Point`, `Vector`, `Dir`, `Line` and 3D `Plane`, with an optional destination tag. Use `Rigid` or `Affine` when the transformation also includes an offset between origins.
 
 `Rigid::rotation()` returns the rotation matrix. Converting the whole rigid
 transform to a `Rotation<From, To>` requires `as_rotation(rigid)`, which checks
@@ -135,7 +135,7 @@ that its translation is zero within the supplied tolerance.
 
 `Rotation`, `Rigid`, `Affine`, and `Projective` are separate value types with progressively weaker invariants. There is no common base class: this avoids virtual dispatch and keeps composition results concrete.
 
-Multiplying two transforms yields the narrowest kind that can represent the result, so `Rotation * Rotation` is a `Rotation` while `Rotation * Affine` is an `Affine`. `Projective` is the closure of the family: it stores a homogeneous matrix with one extra row and column, so it also covers `PerspectiveProjection`, which is projective but not affine. Any product involving a projective operand is projective.
+Multiplying two transforms yields the narrowest kind that can represent the result, so `Rotation * Rotation` is a `Rotation` while `Translation * Rotation` is a `Rigid`. `Projective` is the closure of the family: it stores a homogeneous matrix with one extra row and column, so it also covers `PerspectiveProjection`, which is projective but not affine. Any product involving a projective operand is projective.
 
 Going the other way is a **narrowing conversion**, and it can fail: `as_rigid(affine, tolerance)`, `as_rotation(rigid, tolerance)`, and `as_translation(rigid, tolerance)` check that the argument already satisfies the narrower invariant within `tolerance` (an absolute error on matrix entries and coordinates, `default_narrowing_tolerance` by default) and throw `std::invalid_argument` otherwise. The widening direction — `to_affine`, `to_rigid` from a rotation or translation, `to_projective` — always succeeds and takes no tolerance.
 

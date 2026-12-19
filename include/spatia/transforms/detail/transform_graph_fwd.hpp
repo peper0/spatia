@@ -15,7 +15,9 @@ struct Tag {};
 /// One directed conversion edge: `Destination` from `Source`.
 template <class Destination, class Source>
 struct TransformSpec {
+    /// Type produced by the conversion.
     using Dst = Destination;
+    /// Type accepted by the conversion.
     using Src = Source;
 };
 

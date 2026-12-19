@@ -17,11 +17,15 @@ class Dir {
     static_assert(dimension_v<System> > 0);
 
    public:
+    /// Number of axes in the frame.
     static constexpr std::size_t dimension = dimension_v<System>;
 
+    /// Normalize raw coordinates. A zero vector throws std::invalid_argument.
     static Dir from_vec(const Vec<dimension>& coordinates) { return dir_of(Vector<System>{coordinates}); }
+    /// Normalize a displacement. A zero vector throws std::invalid_argument.
     static Dir from_vector(const Vector<System>& vector) { return dir_of(vector); }
 
+    /// Compare normalized components exactly.
     constexpr bool operator==(const Dir&) const = default;
 
    private:
@@ -36,18 +40,23 @@ class Dir {
     friend constexpr const Vector<S>& to_vector(const Dir<S>&);
 };
 
+/// Return the direction of a displacement. Throws std::invalid_argument for zero length.
 template <class System>
 Dir<System> dir_of(const Vector<System>& vector);
 
+/// Point from the frame origin toward the given point. The origin itself throws std::invalid_argument.
 template <class System>
 Dir<System> dir_to(const Point<System>& point);
 
+/// Borrow the unit vector for the lifetime of the direction.
 template <class System>
 constexpr const Vector<System>& to_vector(const Dir<System>& direction);
 
+/// Form a displacement of signed length along the direction.
 template <class System>
 constexpr Vector<System> operator*(const Dir<System>& direction, Scalar length);
 
+/// Scale the unit vector, reversing it for negative lengths.
 template <class System>
 constexpr Vector<System> operator*(Scalar length, const Dir<System>& direction);
 

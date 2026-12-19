@@ -10,27 +10,35 @@ namespace spatia {
 /// Semantic angle with explicit unit factories.
 class Angle {
    public:
+    /// Construct a zero angle.
     constexpr Angle() = default;
 
+    /// Store an angle in radians without wrapping.
     static constexpr Angle from_radians(Scalar radians) noexcept { return Angle{radians}; }
+    /// Convert degrees to radians without wrapping.
     static constexpr Angle from_degrees(Scalar degrees) noexcept {
         return Angle{degrees * std::numbers::pi_v<Scalar> / Scalar{180}};
     }
 
+    /// Read the stored angle in radians.
     constexpr Scalar to_radians() const noexcept { return radians_; }
+    /// Express the full angle in degrees, including complete turns.
     constexpr Scalar to_degrees() const noexcept { return radians_ * Scalar{180} / std::numbers::pi_v<Scalar>; }
 
     Angle normalized_unsigned() const noexcept;
     Angle normalized_signed() const noexcept;
 
+    /// Add another angle in place without wrapping.
     constexpr Angle& operator+=(Angle other) noexcept {
         radians_ += other.radians_;
         return *this;
     }
+    /// Subtract another angle in place without wrapping.
     constexpr Angle& operator-=(Angle other) noexcept {
         radians_ -= other.radians_;
         return *this;
     }
+    /// Compare stored radians exactly, including full turns.
     constexpr bool operator==(const Angle&) const = default;
 
    private:
@@ -42,11 +50,17 @@ class Angle {
 /// Constructs an angle from a value in degrees.
 constexpr Angle degrees(Scalar value) noexcept;
 
+/// Sum two angles without wrapping.
 constexpr Angle operator+(Angle left, Angle right) noexcept;
+/// Return the signed difference without wrapping.
 constexpr Angle operator-(Angle left, Angle right) noexcept;
+/// Reverse the sense of rotation.
 constexpr Angle operator-(Angle angle) noexcept;
+/// Multiply the angle by a scalar.
 constexpr Angle operator*(Angle angle, Scalar scale) noexcept;
+/// Scale the angle by the left operand.
 constexpr Angle operator*(Scalar scale, Angle angle) noexcept;
+/// Divide the angle by a nonzero scalar.
 constexpr Angle operator/(Angle angle, Scalar scale) noexcept;
 
 // Implementation ======================================================================================================

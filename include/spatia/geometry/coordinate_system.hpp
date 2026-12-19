@@ -21,14 +21,16 @@ struct CoordinateSystemBase {
 };
 }  // namespace detail
 
-/// Optional facade for declaring a coordinate system together with aliases of
-/// the geometric types expressed in it. Deriving from it is equivalent to
-/// declaring only `static constexpr std::size_t dimension`.
+/// Optional base that supplies a frame dimension and aliases for Point, Vector, Dir and Line.
+/// For example, `struct World : CoordinateSystem<World, 2> {};` makes `World::Point`
+/// an alias of `Point<World>`. A frame can also declare its own static constexpr dimension.
 template <class Derived, std::size_t Dimension>
 struct CoordinateSystem : detail::CoordinateSystemBase<Derived, Dimension> {};
 
+/// Three-dimensional frame with an additional alias for oriented planes.
 template <class Derived>
 struct CoordinateSystem<Derived, 3> : detail::CoordinateSystemBase<Derived, 3> {
+    /// An oriented plane expressed in the derived frame.
     using Plane = spatia::Plane<Derived>;
 };
 

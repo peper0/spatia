@@ -2,8 +2,9 @@
 @mainpage API reference
 
 Browse the public types and headers or search for a symbol by name.
+Return to the <a href="../guide/index.html">guide</a> for worked examples.
 
 - Use the <a href="annotated.html">type index</a> to find classes and structs.
 - Browse the <a href="namespacemembers.html">namespace index</a> for free functions and aliases.
-- See the <a href="../reference.html">documentation overview</a> for entry points by topic.
+- See the <a href="../reference.html">Sphinx reference</a> for entry points by topic.
 */

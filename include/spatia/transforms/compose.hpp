@@ -67,12 +67,17 @@ class ComposedPair {
     using SecondSpec = detail::SecondEdge<First, Second>;
 
    public:
+    /// Input type accepted by the first conversion.
     using Source = typename FirstSpec::Src;
+    /// Result type returned by the second conversion.
     using Destination = typename SecondSpec::Dst;
+    /// The single edge spanning both conversions.
     using Transformations = TransformList<TransformSpec<Destination, Source>>;
 
+    /// Store both conversions in execution order.
     constexpr ComposedPair(First first, Second second) : first_(std::move(first)), second_(std::move(second)) {}
 
+    /// Pass the result of the first call directly to the second.
     constexpr Destination operator()(const Source& source, Tag<Destination> = {}) const {
         return second_(first_(source));
     }
@@ -91,36 +96,46 @@ constexpr ComposedPair<std::decay_t<First>, std::decay_t<Second>> operator*(Seco
 }
 
 // Rotation
+/// Compose two `Rotation` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr Rotation<A, C> operator*(const Rotation<B, C>& bc, const Rotation<A, B>& ab);
 
 // Translation
+/// Compose two `Translation` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr Translation<A, C> operator*(const Translation<B, C>& bc, const Translation<A, B>& ab);
 
 // Rigid, Rotation, Translation
+/// Compose two `Rigid` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rigid<A, B>& ab);
 
+/// Apply `Rotation` then `Rigid` through frame B and return a single `Rigid` mapping.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rotation<A, B>& ab);
 
+/// Apply `Rigid` then `Rotation` through frame B and return a single `Rigid` mapping.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Rigid<A, B>& ab);
 
+/// Apply `Translation` then `Rigid` through frame B and return a single `Rigid` mapping.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Translation<A, B>& ab);
 
+/// Apply `Rigid` then `Translation` through frame B and return a single `Rigid` mapping.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rigid<A, B>& ab);
 
+/// Apply `Rotation` then `Translation` through frame B and return a single `Rigid` mapping.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rotation<A, B>& ab);
 
+/// Apply `Translation` then `Rotation` through frame B and return a single `Rigid` mapping.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Translation<A, B>& ab);
 
 // Affine
+/// Compose two `Affine` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Affine<A, B>& ab);
 
@@ -129,59 +144,77 @@ constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Affine<A, B>& ab)
 // Projective transforms are the closure of all the kinds above under
 // composition, so any product involving one — including a perspective
 // projection, which is projective but not affine — lands here.
+/// Compose two `Projective` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Projective<A, B>& ab);
 
+/// Apply `Affine` then `Projective` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Affine<A, B>& ab);
 
+/// Apply `Rigid` then `Projective` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Rigid<A, B>& ab);
 
+/// Apply `Rotation` then `Projective` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Rotation<A, B>& ab);
 
+/// Apply `Translation` then `Projective` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Translation<A, B>& ab);
 
+/// Apply `Projective` then `Affine` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Affine<B, C>& bc, const Projective<A, B>& ab);
 
+/// Apply `Projective` then `Rigid` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Rigid<B, C>& bc, const Projective<A, B>& ab);
 
+/// Apply `Projective` then `Rotation` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Rotation<B, C>& bc, const Projective<A, B>& ab);
 
+/// Apply `Projective` then `Translation` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Translation<B, C>& bc, const Projective<A, B>& ab);
 
+/// Apply `Projective` then `PerspectiveProjection` through frame B and return a single `Projective` mapping.
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Projective<A, B>& ab);
 
+/// Apply `Affine` then `PerspectiveProjection` through frame B and return a single `Projective` mapping.
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Affine<A, B>& ab);
 
+/// Apply `Rigid` then `PerspectiveProjection` through frame B and return a single `Projective` mapping.
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Rigid<A, B>& ab);
 
+/// Apply `Rotation` then `PerspectiveProjection` through frame B and return a single `Projective` mapping.
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Rotation<A, B>& ab);
 
+/// Apply `Translation` then `PerspectiveProjection` through frame B and return a single `Projective` mapping.
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Translation<A, B>& ab);
 
 // The bidirectional overloads are needed because template argument deduction
 // against a base with two `Rotation` specializations is ambiguous.
+/// Compose two `BiRotation` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr BiRotation<A, C> operator*(const BiRotation<B, C>& bc, const BiRotation<A, B>& ab);
 
+/// Compose two `BiRigid` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr BiRigid<A, C> operator*(const BiRigid<B, C>& bc, const BiRigid<A, B>& ab);
 
+/// Compose two `BiAffine` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiAffine<A, B>& ab);
 
+/// Compose two `BiTranslation` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr BiTranslation<A, C> operator*(const BiTranslation<B, C>& bc, const BiTranslation<A, B>& ab);
 

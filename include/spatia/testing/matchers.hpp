@@ -23,6 +23,7 @@ template <class Value>
     requires requires(const Value& value) { value.to_vec(); } ::testing::Matcher<const Value&>
 coordinates_near(const Value& expected, Scalar tolerance);
 
+/// @cond
 // Implementation ======================================================================================================
 
 template <std::size_t Rows, std::size_t Columns>
@@ -53,5 +54,7 @@ coordinates_near(const Value& expected, Scalar tolerance) {
         "coordinates", [](const Value& value) { return value.to_vec(); },
         coordinates_near(expected.to_vec(), tolerance));
 }
+
+/// @endcond
 
 }  // namespace spatia

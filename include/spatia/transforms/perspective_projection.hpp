@@ -30,21 +30,27 @@ class PerspectiveProjection {
     static_assert(dimension_v<From> == 3 && dimension_v<To> == 2);
 
    public:
+    /// Input frame of the forward mapping.
     using FromSystem = From;
+    /// Output frame of the forward mapping.
     using ToSystem = To;
+    /// Conversion edges available to the transform graph.
     using Transformations = TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Point<To>, Dir<From>>,
                                           TransformSpec<Line<To>, Line<From>>>;
 
     /// `scale_x` and `scale_y` are the projection distances measured in the
     /// units of `To`; `center_x` and `center_y` locate the projection
     /// axis on the plane.
+    /// A zero scale on either axis throws std::invalid_argument.
     PerspectiveProjection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y);
 
     // The destination tag defaults, so each conversion is a single overload
     // that both plain calls and the transform graph can use.
+    /// Project a position using its signed depth. A depth within machine epsilon of zero throws std::domain_error.
     Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const {
         return project(point.x(), point.y(), point.z());
     }
+    /// Project the ray along the direction. A Z component within machine epsilon of zero throws std::domain_error.
     Point<To> operator()(const Dir<From>& direction, Tag<Point<To>> = {}) const {
         const Vector<From>& unit = to_vector(direction);
         return project(unit.dx(), unit.dy(), unit.dz());
@@ -54,9 +60,13 @@ class PerspectiveProjection {
     /// have no unique finite image line and raise std::domain_error.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
 
+    /// Horizontal projection scale in image units.
     constexpr Scalar scale_x() const noexcept { return scale_x_; }
+    /// Vertical projection scale in image units.
     constexpr Scalar scale_y() const noexcept { return scale_y_; }
+    /// Horizontal coordinate of the projection axis on the image.
     constexpr Scalar center_x() const noexcept { return center_x_; }
+    /// Vertical coordinate of the projection axis on the image.
     constexpr Scalar center_y() const noexcept { return center_y_; }
 
     /// The opposite direction recovers only the direction towards the
@@ -80,24 +90,34 @@ class PerspectiveUnprojection {
     static_assert(dimension_v<FromPlane> == 2 && dimension_v<ToSpace> == 3);
 
    public:
+    /// Input frame of the forward mapping.
     using FromSystem = FromPlane;
+    /// Output frame of the forward mapping.
     using ToSystem = ToSpace;
+    /// Conversion edges available to the transform graph.
     using Transformations =
         TransformList<TransformSpec<Dir<ToSpace>, Point<FromPlane>>, TransformSpec<Plane<ToSpace>, Line<FromPlane>>>;
 
+    /// Use the forward projection scales and centre. A zero scale throws std::invalid_argument.
     PerspectiveUnprojection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y);
 
+    /// Recover the unit viewing direction with positive Z through the image point.
     Dir<ToSpace> operator()(const Point<FromPlane>& point, Tag<Dir<ToSpace>> = {}) const;
 
     /// The plane through the projection centre swept out by the viewing
     /// directions along the image line.
     Plane<ToSpace> operator()(const Line<FromPlane>& line, Tag<Plane<ToSpace>> = {}) const;
 
+    /// Horizontal projection scale in image units.
     constexpr Scalar scale_x() const noexcept { return scale_x_; }
+    /// Vertical projection scale in image units.
     constexpr Scalar scale_y() const noexcept { return scale_y_; }
+    /// Horizontal coordinate of the projection axis on the image.
     constexpr Scalar center_x() const noexcept { return center_x_; }
+    /// Vertical coordinate of the projection axis on the image.
     constexpr Scalar center_y() const noexcept { return center_y_; }
 
+    /// Reconstruct the forward projection with the same scales and centre.
     PerspectiveProjection<ToSpace, FromPlane> inverse() const;
 
    private:
@@ -118,13 +138,17 @@ template <class Space, class Image>
 class BiPerspectiveProjection : public PerspectiveProjection<Space, Image>,
                                 public PerspectiveUnprojection<Image, Space> {
    public:
+    /// Input frame of the forward mapping.
     using FromSystem = Space;
+    /// Output frame of the forward mapping.
     using ToSystem = Image;
+    /// Conversion edges available to the transform graph.
     using Transformations =
         TransformList<TransformSpec<Point<Image>, Point<Space>>, TransformSpec<Point<Image>, Dir<Space>>,
                       TransformSpec<Dir<Space>, Point<Image>>, TransformSpec<Line<Image>, Line<Space>>,
                       TransformSpec<Plane<Space>, Line<Image>>>;
 
+    /// Share nonzero scales and a common image centre between projection and unprojection.
     BiPerspectiveProjection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y)
         : PerspectiveProjection<Space, Image>(scale_x, scale_y, center_x, center_y),
           PerspectiveUnprojection<Image, Space>(scale_x, scale_y, center_x, center_y) {}
@@ -136,6 +160,7 @@ class BiPerspectiveProjection : public PerspectiveProjection<Space, Image>,
     using PerspectiveProjection<Space, Image>::center_x;
     using PerspectiveProjection<Space, Image>::center_y;
 
+    /// Disabled because reversing projection recovers directions, not original 3D points.
     BiPerspectiveProjection<Image, Space> inverse() const = delete;
 };
 

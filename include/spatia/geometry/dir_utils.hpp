@@ -10,18 +10,23 @@
 
 namespace spatia {
 
+/// Return the opposite unit direction.
 template <class System>
 Dir<System> reversed(const Dir<System>& direction);
 
+/// Return the cosine of the angle between two directions.
 template <class System>
 constexpr Scalar dot(const Dir<System>& left, const Dir<System>& right);
 
+/// Return the smaller angle between the directions, from zero to pi radians.
 template <class System>
 Angle angle_between(const Dir<System>& left, const Dir<System>& right);
 
+/// Rotate the positive X axis by the intrinsic Z and Y angles. Positive pitch points toward negative Z.
 template <class System>
 Dir<System> to_dir(const EulerZY<System>& angles);
 
+/// Recover yaw and pitch, choosing zero yaw when the horizontal projection is within machine epsilon of zero.
 template <class System>
 EulerZY<System> to_euler_zy(const Dir<System>& direction);
 

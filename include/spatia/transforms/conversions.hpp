@@ -18,32 +18,41 @@
 
 namespace spatia {
 
+/// Construct the 3D rotation from intrinsic yaw, pitch and roll.
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Rotation<From, To> to_rotation(const EulerZYX<From, To>& angles_of_from_in_to);
 
+/// Normalize the quaternion and form its 3D rotation. A near-zero norm throws std::invalid_argument.
 template <class From, class To>
 Rotation<From, To> to_rotation(const Quaternion& quaternion);
 
+/// Recover intrinsic yaw, pitch and roll. At gimbal lock choose zero roll.
 template <class From, class To>
 EulerZYX<From, To> to_euler_zyx(const Rotation<From, To>& transform);
 
+/// Encode the 3D rotation as a unit quaternion with canonical sign.
 template <class From, class To>
 Quaternion to_quaternion(const Rotation<From, To>& transform);
 
+/// Construct a planar rotation. A positive angle takes positive X toward positive Y.
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Rotation<From, To> to_rotation(Angle angle_of_from_in_to);
 
+/// Recover the planar angle from the first matrix column using atan2.
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Angle to_angle(const Rotation<From, To>& transform);
 
+/// Borrow the rotation matrix for the lifetime of the transform.
 template <class From, class To>
 constexpr const Matrix<dimension_v<From>, dimension_v<To>>& to_matrix(const Rotation<From, To>& transform);
 
+/// Normalize the quaternion and return its rotation matrix. A near-zero norm throws std::invalid_argument.
 Matrix<3, 3> to_matrix(const Quaternion& quaternion);
 
+/// Multiply the Z, Y and X rotation matrices in that order.
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Matrix<3, 3> to_matrix(const EulerZYX<From, To>& angles);
@@ -51,12 +60,15 @@ Matrix<3, 3> to_matrix(const EulerZYX<From, To>& angles);
 // Bidirectional conversions: expose the forward and reverse mappings in one
 // object, preserving the transform kind.
 
+/// Pair a rotation with its transpose for reverse conversions.
 template <class From, class To>
 constexpr BiRotation<From, To> to_bidirectional(const Rotation<From, To>& transform);
 
+/// Pair a translation with its negative offset.
 template <class From, class To>
 constexpr BiTranslation<From, To> to_bidirectional(const Translation<From, To>& transform);
 
+/// Pair a rigid motion with the motion that undoes it.
 template <class From, class To>
 constexpr BiRigid<From, To> to_bidirectional(const Rigid<From, To>& transform);
 
@@ -69,6 +81,7 @@ template <class FromSpace, class ToPlane>
 BiPerspectiveProjection<FromSpace, ToPlane> to_bidirectional(
     const PerspectiveProjection<FromSpace, ToPlane>& transform);
 
+/// Recover the forward projection and bundle it with the unprojection.
 template <class FromPlane, class ToSpace>
 BiPerspectiveProjection<ToSpace, FromPlane> to_bidirectional(
     const PerspectiveUnprojection<FromPlane, ToSpace>& transform);
@@ -80,33 +93,43 @@ inline constexpr Scalar default_narrowing_tolerance = Scalar{1e-9};
 // Widening conversions: every transform kind is a special case of the more
 // general ones, so these always succeed.
 
+/// Use the rotation matrix as the linear part and set the offset to zero.
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Rotation<From, To>& transform);
 
+/// Preserve the translation with an identity linear part.
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Translation<From, To>& transform);
 
+/// Use the rotation as the linear part and the mapped origin as the offset.
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Rigid<From, To>& transform);
 
+/// Preserve the rotation with coincident origins.
 template <class From, class To>
 constexpr Rigid<From, To> to_rigid(const Rotation<From, To>& transform);
 
+/// Preserve the translation with an identity rotation.
 template <class From, class To>
 constexpr Rigid<From, To> to_rigid(const Translation<From, To>& transform);
 
+/// Embed the linear map and offset in a homogeneous matrix with unit output weight.
 template <class From, class To>
 Projective<From, To> to_projective(const Affine<From, To>& transform);
 
+/// Embed the rigid motion in homogeneous coordinates.
 template <class From, class To>
 Projective<From, To> to_projective(const Rigid<From, To>& transform);
 
+/// Extend the rotation with a homogeneous axis, preserving the origin.
 template <class From, class To>
 Projective<From, To> to_projective(const Rotation<From, To>& transform);
 
+/// Place the displacement in the last column of an identity matrix.
 template <class From, class To>
 Projective<From, To> to_projective(const Translation<From, To>& transform);
 
+/// Build a 3 by 4 projection matrix whose output weight is the input Z coordinate.
 template <class FromSpace, class ToPlane>
 Projective<FromSpace, ToPlane> to_projective(const PerspectiveProjection<FromSpace, ToPlane>& transform);
 
@@ -114,18 +137,25 @@ Projective<FromSpace, ToPlane> to_projective(const PerspectiveProjection<FromSpa
 // invariant of the narrower kind, up to `tolerance`, otherwise the conversion
 // throws `std::invalid_argument`.
 
+/// Keep the offset and require an orthonormal linear part within tolerance, otherwise throw
+/// std::invalid_argument.
 template <class From, class To>
 Rigid<From, To> as_rigid(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
 
+/// Require an orthonormal linear part and zero offset within tolerance, otherwise throw std::invalid_argument.
 template <class From, class To>
 Rotation<From, To> as_rotation(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
 
+/// Discard the offset if each coordinate is within tolerance of zero, otherwise throw std::invalid_argument.
 template <class From, class To>
 Rotation<From, To> as_rotation(const Rigid<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
 
+/// Extract the offset if the linear part passes the orthonormality and identity checks, otherwise throw
+/// std::invalid_argument.
 template <class From, class To>
 Translation<From, To> as_translation(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
 
+/// Require each rotation entry to match the identity within tolerance, otherwise throw std::invalid_argument.
 template <class From, class To>
 Translation<From, To> as_translation(const Rigid<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
 

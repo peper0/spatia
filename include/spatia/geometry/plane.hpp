@@ -26,9 +26,12 @@ class Plane {
     static_assert(dimension_v<System> == 3, "A plane requires a 3D coordinate system");
 
    public:
+    /// Set the unit normal and signed distance along it from the origin.
     constexpr Plane(Dir<System> normal, Scalar offset) : normal_(normal), offset_(offset) {}
 
+    /// Return the positive normal direction.
     constexpr Dir<System> normal() const { return normal_; }
+    /// Return the signed offset in the unit-normal equation.
     constexpr Scalar offset() const { return offset_; }
 
    private:
@@ -52,6 +55,7 @@ Plane<S> yz_plane(Scalar x = 0);
 template <class S>
 constexpr Plane<S> plane_through(const Point<S>& point, const Dir<S>& normal);
 
+/// Project the frame origin orthogonally onto the plane.
 template <class S>
 constexpr Point<S> closest_point_to_origin(const Plane<S>& plane);
 
@@ -62,6 +66,8 @@ template <class S>
 [[nodiscard]] std::optional<Point<S>> intersection(const Line<S>& line, const Plane<S>& plane,
                                                    Scalar tolerance = 8 * std::numeric_limits<Scalar>::epsilon());
 
+/// Intersect with an infinite line. Return std::nullopt when the absolute normal-direction dot product is
+/// within tolerance.
 template <class S>
 [[nodiscard]] std::optional<Point<S>> intersection(const Plane<S>& plane, const Line<S>& line,
                                                    Scalar tolerance = 8 * std::numeric_limits<Scalar>::epsilon());

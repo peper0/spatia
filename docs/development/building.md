@@ -30,3 +30,16 @@ Visit `http://127.0.0.1:8000/` while the server is running. Rebuild the
 The [Docs workflow](https://github.com/peper0/spatia/actions/workflows/docs.yml)
 builds the site for pull requests and publishes the HTML directory to
 [GitHub Pages](https://peper0.github.io/spatia/) on pushes to `main`.
+
+## Document a public symbol
+
+Write a `///` comment above each public declaration in `include/spatia/`,
+before the template parameters. Describe the operation in the first sentence.
+Use the remaining text for constraints, units, exceptional cases and examples.
+
+Doxygen generates HTML and XML from the headers. Sphinx reads the XML to
+build the [Reference](../reference.md) and links each overload to its full
+declaration. The build checks for missing summaries and broken member anchors.
+When adding a module, add its page under `docs/reference/` and list it in
+`docs/reference.md`. The `topic` function in `docs/api_reference.py` handles
+headers that belong in a different section from their directory.

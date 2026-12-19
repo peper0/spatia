@@ -7,20 +7,24 @@
 namespace spatia {
 
 /// Attaches explicit metadata to a callable whose signature cannot be
-/// inferred, e.g. a generic lambda.
+/// inferred, such as a generic lambda.
 template <class Destination, class Source, class F>
 class TransformAdapter {
    public:
+    /// Single conversion edge with explicit endpoint types.
     using Transformations = TransformList<TransformSpec<Destination, Source>>;
 
+    /// Store the callable by value.
     constexpr explicit TransformAdapter(F f) : f_(std::move(f)) {}
 
+    /// Invoke the stored callable and return its result as Destination.
     constexpr Destination operator()(const Source& p, Tag<Destination> = {}) const { return f_(p); }
 
    private:
     [[no_unique_address]] F f_;
 };
 
+/// Wrap a callable as a conversion from Source to Destination, specifying both types explicitly.
 template <class Destination, class Source, class F>
 TransformAdapter<Destination, Source, std::decay_t<F>> make_transform(F&& f) {
     return TransformAdapter<Destination, Source, std::decay_t<F>>(std::forward<F>(f));
@@ -37,6 +41,7 @@ class Transform
     using Base = TransformAdapter<typename Spec::Dst, typename Spec::Src, F>;
 
    public:
+    /// Store a callable whose conversion endpoints can be inferred.
     constexpr explicit Transform(F f) : Base(std::move(f)) {}
 };
 

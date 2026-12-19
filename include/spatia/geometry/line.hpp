@@ -12,8 +12,10 @@ namespace spatia {
 template <class System>
 class Line {
    public:
+    /// Construct a directed infinite line through the point with the given orientation.
     static Line through(const Point<System>& point, const Dir<System>& direction);
 
+    /// Compare unit directions and closest points with a tolerance of 1e-12 scaled for point distance.
     constexpr bool operator==(const Line& other) const;
 
    private:
@@ -30,9 +32,11 @@ class Line {
     friend Dir<S> dir_of(const Line<S>&);
 };
 
+/// Pass an infinite line through the point along the supplied direction.
 template <class System>
 Line<System> line_through(const Point<System>& point, const Dir<System>& direction);
 
+/// Orient the line from first to second. Coincident points throw std::invalid_argument.
 template <class System>
 Line<System> line_through(const Point<System>& first, const Point<System>& second);
 
@@ -40,9 +44,11 @@ Line<System> line_through(const Point<System>& first, const Point<System>& secon
 template <class System>
 Line<System> line_through_origin(const Dir<System>& direction);
 
+/// Return the orthogonal projection of the frame origin onto the line.
 template <class System>
 Point<System> closest_point_to_origin(const Line<System>& line);
 
+/// Return the unit direction that orients the line.
 template <class System>
 Dir<System> dir_of(const Line<System>& line);
 

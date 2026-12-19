@@ -20,18 +20,26 @@ class Rotation {
     static_assert(dimension_v<From> == 2 || dimension_v<From> == 3);
 
    public:
+    /// Number of spatial dimensions shared by both frames.
     static constexpr std::size_t dimension = dimension_v<From>;
+    /// Input frame of the forward mapping.
     using FromSystem = From;
+    /// Output frame of the forward mapping.
     using ToSystem = To;
+    /// Conversion edges available to the transform graph.
     using Transformations =
         TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Vector<To>, Vector<From>>,
                       TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>,
                       If<dimension == 3, TransformSpec<Plane<To>, Plane<From>>>>;
 
+    /// Use the identity rotation.
     constexpr Rotation() : matrix_(identity_matrix<dimension>()) {}
+    /// Store a rotation matrix acting on column vectors. Orthogonality is assumed, not checked.
     constexpr explicit Rotation(Matrix<dimension, dimension> matrix) : matrix_(matrix) {}
 
+    /// Borrow the matrix mapping source coordinates to destination coordinates.
     constexpr const Matrix<dimension, dimension>& to_matrix() const noexcept { return matrix_; }
+    /// Return the canonical unit quaternion for this 3D rotation.
     Quaternion to_quaternion() const
         requires(dimension == 3)
     {
@@ -40,17 +48,23 @@ class Rotation {
 
     // The destination tag defaults, so each conversion is a single overload
     // that both plain calls and the transform graph can use.
+    /// Rotate the position about the shared origin.
     constexpr Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const;
+    /// Rotate the displacement without translating it.
     constexpr Vector<To> operator()(const Vector<From>& vector, Tag<Vector<To>> = {}) const {
         return Vector<To>{matrix_ * vector.to_vec()};
     }
+    /// Rotate the unit direction independently of the origin.
     Dir<To> operator()(const Dir<From>& direction, Tag<Dir<To>> = {}) const {
         return Dir<To>::from_vector((*this)(to_vector(direction)));
     }
+    /// Rotate both the line anchor and its direction.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
+    /// Rotate the plane normal while preserving the signed offset.
     Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
         requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
+    /// Use the transpose to rotate back into the source frame.
     constexpr Rotation<To, From> inverse() const { return Rotation<To, From>{transposed(matrix_)}; }
 
    private:
@@ -63,9 +77,13 @@ class Rotation {
 template <class A, class B>
 class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
    public:
+    /// Number of spatial dimensions shared by both frames.
     static constexpr std::size_t dimension = dimension_v<A>;
+    /// Input frame of the forward mapping.
     using FromSystem = A;
+    /// Output frame of the forward mapping.
     using ToSystem = B;
+    /// Conversion edges available to the transform graph.
     using Transformations =
         TransformList<TransformSpec<Point<B>, Point<A>>, TransformSpec<Point<A>, Point<B>>,
                       TransformSpec<Vector<B>, Vector<A>>, TransformSpec<Vector<A>, Vector<B>>,
@@ -73,9 +91,12 @@ class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
                       TransformSpec<Line<A>, Line<B>>, If<dimension == 3, TransformSpec<Plane<B>, Plane<A>>>,
                       If<dimension == 3, TransformSpec<Plane<A>, Plane<B>>>>;
 
+    /// Map coincident frames with aligned axes in both directions.
     constexpr BiRotation() = default;
+    /// Use the given rotation matrix from A to B and its transpose from B to A.
     constexpr explicit BiRotation(Matrix<dimension, dimension> matrix)
         : Rotation<A, B>(matrix), Rotation<B, A>(transposed(matrix)) {}
+    /// Store the forward mapping and compute its inverse.
     constexpr BiRotation(Rotation<A, B> forward) : Rotation<A, B>(forward), Rotation<B, A>(forward.inverse()) {}
 
     using Rotation<A, B>::operator();
@@ -83,6 +104,7 @@ class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
     using Rotation<A, B>::to_matrix;
     using Rotation<A, B>::to_quaternion;
 
+    /// Exchange the forward and reverse mappings while retaining both directions.
     constexpr BiRotation<B, A> inverse() const { return BiRotation<B, A>{static_cast<const Rotation<B, A>&>(*this)}; }
 };
 

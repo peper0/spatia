@@ -31,31 +31,44 @@ class Projective {
     static_assert(dimension_v<From> >= 2 && dimension_v<To> >= 2);
 
    public:
+    /// Number of source coordinates before adding the homogeneous weight.
     static constexpr std::size_t from_dimension = dimension_v<From>;
+    /// Number of output coordinates after dividing by the weight.
     static constexpr std::size_t to_dimension = dimension_v<To>;
+    /// Input frame.
     using FromSystem = From;
+    /// Output frame.
     using ToSystem = To;
+    /// Matrix acting on column vectors with a trailing homogeneous weight.
     using HomogeneousMatrix = Matrix<to_dimension + 1, from_dimension + 1>;
+    /// Graph edges for points, lines and, between 3D frames, planes.
     using Transformations =
         TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Line<To>, Line<From>>,
                       If<from_dimension == 3 && to_dimension == 3, TransformSpec<Plane<To>, Plane<From>>>>;
 
+    /// Set the main diagonal to one and other entries to zero. This is the identity for equal dimensions.
     constexpr Projective() : matrix_(identity_homography()) {}
+    /// Store a homogeneous matrix with the last row determining the output weight.
     constexpr explicit Projective(HomogeneousMatrix matrix) : matrix_(matrix) {}
 
+    /// Borrow the homogeneous matrix before perspective division.
     constexpr const HomogeneousMatrix& to_matrix() const noexcept { return matrix_; }
 
+    /// Divide by the output weight. Throws std::domain_error if its magnitude is at most machine epsilon.
     Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const;
 
     /// Keeping straight lines straight is what makes a transform projective,
     /// so lines map to lines. A line through the centre of projection has no
     /// image and is rejected.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
+    /// Transform plane coefficients by the inverse transpose. Singular matrices throw std::invalid_argument and
+    /// planes at infinity throw std::domain_error.
     Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
         requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
     /// Only available when the transform maps between systems of the same
     /// dimension, that is when the homography is square.
+    /// A singular matrix throws std::invalid_argument.
     Projective<To, From> inverse() const
         requires(from_dimension == to_dimension);
 

@@ -4,3 +4,19 @@
   font-weight: 750;
   letter-spacing: -0.045em;
 }
+
+article dl > dt {
+  margin-top: 1rem;
+  font-weight: 600;
+}
+
+article dl > dd {
+  margin: 0.25rem 0 0.75rem;
+}
+
+article dl > dt code {
+  background: none;
+  padding: 0;
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}

@@ -11,8 +11,8 @@
 namespace spatia {
 
 /// Inverse of a square matrix of any dimension, by Gauss-Jordan elimination
-/// with partial pivoting. Dimensions 2 and 3 have closed-form overloads in
-/// `matrix.hpp`, which are more specialized and win.
+/// with partial pivoting. Throws std::invalid_argument if a pivot magnitude is
+/// at most machine epsilon. Dimensions 2 and 3 have closed-form overloads.
 template <std::size_t Dimension>
 SquareMatrix<Dimension> inverse(const SquareMatrix<Dimension>& matrix);
 

@@ -276,6 +276,7 @@ class Composed {
                                                                     detail::IndexOf<Destination, Nodes>::value)
                                           .found;
 
+    /// @cond
     // Snapshot the input, borrow named graphs, and keep temporary graphs alive.
     template <class Source, class GraphStorage>
     struct Pending {
@@ -294,8 +295,10 @@ class Composed {
             return pending.graph.template to<Destination>(pending.source);
         }
     };
+    /// @endcond
 
    public:
+    /// Convert immediately when the graph has a single reachable destination other than the source.
     template <class Source>
         requires(unique_destination<Source>() != node_count)
     friend auto operator|(const Source& source, const Composed& graph) {
@@ -303,6 +306,8 @@ class Composed {
         return graph.template to<Destination>(source);
     }
 
+    /// Defer an ambiguous conversion until an output type or `to<T>` is supplied. The result borrows named graphs
+    /// and owns temporaries.
     template <class Source, class Graph>
         requires(std::is_same_v<std::remove_cvref_t<Graph>, Composed> &&
                  !std::is_volatile_v<std::remove_reference_t<Graph>> && has_destination<Source>() &&
@@ -313,8 +318,10 @@ class Composed {
         return Pending<Source, Storage>{std::move(source), std::forward<Graph>(graph)};
     }
 
+    /// Store the transforms by value to provide the graph edges.
     explicit Composed(Transforms... transforms) : transforms_(std::move(transforms)...) {}
 
+    /// Apply a shortest path or copy a same-type input. An unreachable destination is a compile-time error.
     template <class Destination, class Source>
     Destination to(const Source& p) const {
         if constexpr (std::is_same_v<Destination, Source>) {
@@ -330,6 +337,7 @@ class Composed {
         }
     }
 
+    /// Select the conversion using a destination tag, equivalent to `to<Destination>(p)`.
     template <class Destination, class Source>
     Destination operator()(const Source& p, Tag<Destination>) const {
         return to<Destination>(p);
@@ -339,10 +347,8 @@ class Composed {
     std::tuple<Transforms...> transforms_;
 };
 
-/// Builds a transform providing every conversion of the given transforms plus
-/// all of their chained compositions. Unlike `compose(ab, bc)`, which merges
-/// exactly two transforms into a single one, `combine` accepts any number of
-/// them and keeps each as a separate conversion edge.
+/// Build a graph from any number of transforms. Each conversion remains available
+/// individually and as part of a path. Supply reverse edges explicitly or use bidirectional transforms.
 template <class... Transforms>
 Composed<std::decay_t<Transforms>...> combine(Transforms&&... transforms) {
     return Composed<std::decay_t<Transforms>...>(std::forward<Transforms>(transforms)...);
