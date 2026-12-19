@@ -1,4 +1,4 @@
-# API reference
+# Reference
 
 Include `<spatia/spatia.hpp>` to use the full library. Public types and functions are in the `spatia` namespace.
 
@@ -21,4 +21,4 @@ Include `<spatia/spatia.hpp>` to use the full library. Public types and function
 - <a href="api/classspatia_1_1Affine.html"><code>Affine</code></a>, <a href="api/classspatia_1_1Projective.html"><code>Projective</code></a>, and <a href="api/classspatia_1_1PerspectiveProjection.html"><code>PerspectiveProjection</code></a> cover more general mappings and camera projection.
 - <a href="api/compose_8hpp.html"><code>operator*</code></a> composes two transforms. <a href="api/combine_8hpp.html"><code>combine</code></a> finds paths through a graph of transforms.
 
-See [Conventions](conventions.md) for the mathematical contract and representation rules.
+See [Conventions](development/conventions.md) for the mathematical contract and representation rules.

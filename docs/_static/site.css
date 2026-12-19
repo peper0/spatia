@@ -4,32 +4,3 @@
   font-weight: 750;
   letter-spacing: -0.045em;
 }
-
-#table-of-contents .toctree-wrapper {
-  border-top: 1px solid var(--color-background-border);
-  margin: 0;
-  padding: 1rem 0;
-}
-
-#table-of-contents .caption {
-  font-size: 1.1rem;
-  font-weight: 650;
-  margin: 0 0 0.45rem;
-}
-
-#table-of-contents .toctree-wrapper ul {
-  margin-bottom: 0;
-  padding-inline-start: 1.25rem;
-}
-
-#table-of-contents .toctree-l1 {
-  margin: 0.35rem 0;
-}
-
-#table-of-contents .toctree-l1 > a {
-  font-weight: 600;
-}
-
-#table-of-contents .toctree-l2 {
-  font-size: 0.93rem;
-}

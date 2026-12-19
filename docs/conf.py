@@ -36,4 +36,4 @@ html_theme_options = {
     "source_directory": "docs/",
 }
 
-exclude_patterns = ["_build", "doxygen", "readme-todo.md", "Thumbs.db", ".DS_Store"]
+exclude_patterns = ["_build", "doxygen", "Thumbs.db", ".DS_Store"]

@@ -1,40 +1,22 @@
-:hide-toc:
+spatia
+======
 
-spatia documentation
-====================
-
-spatia is a header-only C++20 library for 2D and 3D geometry with typed
-coordinate systems.
-
-Table of contents
------------------
+spatia is a header-only C++20 library for 2D and 3D geometry. Coordinate
+systems are part of the type, so the compiler checks which points, vectors
+and transformations can be used together.
 
 .. toctree::
-   :caption: Getting Started
-   :maxdepth: 1
+   :hidden:
 
-   guide/getting_started
-   installation
-
-.. toctree::
-   :caption: User Guide
-   :maxdepth: 2
-
-   guide/geometry
-   guide/transformations
-   guide/transform_graphs
-   guide/representations
-
-.. toctree::
-   :caption: Reference
-   :maxdepth: 1
-
-   conventions
+   guide/index
    reference
+   development/index
 
-.. toctree::
-   :caption: Development
-   :maxdepth: 1
+:doc:`Guide <guide/index>`
+    Compile your first example, work with geometry and map objects between frames.
 
-   coding_style
-   GitHub <https://github.com/peper0/spatia>
+:doc:`Reference <reference>`
+    Look up a C++ type, function or operator and its header.
+
+:doc:`Development <development/index>`
+    Build and test the library, preview the documentation and follow project conventions.

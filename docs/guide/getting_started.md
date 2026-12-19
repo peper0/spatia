@@ -35,4 +35,4 @@ If your setup works, you should see the following output.
 6, 8
 ```
 
-Continue with [Geometry](geometry.md) or see [Installation](../installation.md) for CMake integration.
+Continue with [Geometry](geometry.md) or see [Installation](installation.md) for CMake integration.

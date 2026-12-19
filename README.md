@@ -1,10 +1,10 @@
 # spatia
 
-**Type-safe 2D and 3D geometry and coordinate transformations for C++20.**
+**Header-only, type-safe 2D and 3D geometry and coordinate transformations for C++20.**
 
 spatia encodes both the geometric object and its coordinate system in the type. The compiler catches errors such as adding two points, mixing coordinate systems or composing incompatible transformations.
 
-Header-only · [Getting started](docs/guide/getting_started.md) · [3D example](#transformations-between-2d-and-3d) · [Guide](docs/guide/geometry.md) · [Reference](docs/reference.md)
+[Guide](https://peper0.github.io/spatia/guide/) · [Reference](https://peper0.github.io/spatia/reference.html) · [Development](https://peper0.github.io/spatia/development/)
 
 ## Points and vectors
 
@@ -285,43 +285,6 @@ Add the `include/` directory to your include path and enable C++20 or later. For
 find_package(spatia CONFIG REQUIRED)
 target_link_libraries(my_app PRIVATE spatia::spatia)
 ```
-
-<details>
-<summary>Build the tests and documentation</summary>
-
-### Build and test
-
-```sh
-# CMake target: spatia::spatia. Tests default to ON; documentation defaults to OFF.
-# Use -S examples/guide for the standalone example.
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build
-```
-
-### Build the documentation
-
-Install Doxygen and the Python dependencies, then build the site.
-
-```sh
-python -m pip install -r docs/requirements.txt
-cmake -S . -B build/docs-preview -DBUILD_DOCS=ON -DBUILD_TESTS=OFF -DBUILD_EXAMPLES=OFF
-cmake --build build/docs-preview --target spatia_docs
-python -m http.server --directory build/docs-preview/docs/html
-```
-
-Open [the local preview](http://localhost:8000).
-
-</details>
-
-## Further reading
-
-- [Installation](docs/installation.md)
-- [Geometry](docs/guide/geometry.md)
-- [Rotations, rigid transforms and affine maps](docs/guide/transformations.md)
-- [Euler angles and quaternions](docs/guide/representations.md)
-- [Transform graphs](docs/guide/transform_graphs.md)
-- [API reference](docs/reference.md)
 
 ## License
 
