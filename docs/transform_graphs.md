@@ -105,6 +105,23 @@ Dir<Camera> same_ray = click | view_to_picture | picture_to_ray;
 - For a generic lambda, supply the signature explicitly with
   `make_transform<Destination, Source>(f)`.
 
+## Provide the reverse conversion
+
+`Transform{forward, backward}` exposes only the forward conversion. Use
+`inverse` to reverse it. When the input types differ, `BiTransform` can
+select a direction from the argument type and contribute both edges to a graph.
+
+```cpp
+const auto picture_to_view = [](Point<Picture> p) {
+    return Point<View>{p.x() / 2.0, p.y() / 2.0};
+};
+auto scale = Transform{view_to_picture, picture_to_view};
+auto original = Point<View>{2, 3} | scale | inverse(scale);
+
+auto both = BiTransform{view_to_picture, picture_to_view};
+auto equivalent = to_bidirectional(scale);
+```
+
 ## Complete project
 
 [`examples/guide`](https://github.com/peper0/spatia/tree/main/examples/guide) is a standalone CMake project containing four coordinate systems, domain angle facades, direction conversions, rotations, composition, inversion, a quaternion, a rigid transform, 2D types, and commented compile-time failures.
