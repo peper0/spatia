@@ -4,7 +4,7 @@
 
 spatia encodes both the geometric object and its coordinate system in the type. The compiler catches errors such as adding two points, mixing coordinate systems or composing incompatible transformations.
 
-Header-only · [Getting started](docs/getting_started.md) · [3D example](#transformations-between-2d-and-3d) · [Guide](docs/guide.md) · [Reference](docs/reference.md)
+Header-only · [Getting started](docs/guide/getting_started.md) · [3D example](#transformations-between-2d-and-3d) · [Guide](docs/guide/geometry.md) · [Reference](docs/reference.md)
 
 ## Points and vectors
 
@@ -317,10 +317,10 @@ Open [the local preview](http://localhost:8000).
 ## Further reading
 
 - [Installation](docs/installation.md)
-- [Coordinate systems and geometry](docs/guide.md)
-- [Rotations, rigid transforms and affine maps](docs/transformations.md)
-- [Euler angles and quaternions](docs/representations.md)
-- [Transform graphs](docs/transform_graphs.md)
+- [Geometry](docs/guide/geometry.md)
+- [Rotations, rigid transforms and affine maps](docs/guide/transformations.md)
+- [Euler angles and quaternions](docs/guide/representations.md)
+- [Transform graphs](docs/guide/transform_graphs.md)
 - [API reference](docs/reference.md)
 
 ## License
