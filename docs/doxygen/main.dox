@@ -19,7 +19,7 @@ Module | Use it to | Common types and operations
 ------ | --------- | ---------------------------
 @ref algebra | Work with numerical components | @ref matrix "Matrix", @ref vec "Vec", @ref quaternion "Quaternion"
 @ref geometry | Describe objects in a frame | @ref point "Point", @ref vector "Vector", @ref dir "Dir", @ref line "Line", @ref plane "Plane"
-@ref transforms | Map objects between frames and convert their representations | @ref spatia::Rotation "Rotation", @ref spatia::Translation "Translation", @ref spatia::Rigid "Rigid", @ref spatia::Affine "Affine", @ref spatia::Projective "Projective"
+@ref transforms | Map objects between frames and convert their representations | @ref spatia::Rotation "Rotation", @ref spatia::Translation "Translation", @ref spatia::Rigid "Rigid", @ref spatia::Similarity "Similarity", @ref spatia::Affine "Affine", @ref spatia::Projective "Projective"
 @ref composition | Connect multiple frames | @ref spatia::Transform "Transform", @ref spatia::combine "combine", @ref spatia::Composed "Composed"
 @ref testing | Compare values in tests | @ref spatia::matrix_near "matrix_near", @ref spatia::coordinates_near "coordinates_near"
 
@@ -71,18 +71,22 @@ Browse the <a href="annotated.html">class index</a> or
  * @ref spatia::make_rotation "make_rotation" | @ref spatia::Rotation "Rotation" | an angle in 2D, a quaternion or Euler angles
  * @ref spatia::make_translation "make_translation" | @ref spatia::Translation "Translation" | the position of the source origin
  * @ref spatia::make_rigid "make_rigid" | @ref spatia::Rigid "Rigid" | the position of the source origin and an angle in 2D, a quaternion or Euler angles
+ * @ref spatia::Scaling "Scaling" constructor | @ref spatia::Scaling "Scaling" | one positive factor
+ * @ref spatia::make_axis_scaling "make_axis_scaling" | @ref spatia::Affine "Affine" | a factor for each axis
+ * @ref spatia::make_reflection "make_reflection" | @ref spatia::Reflection "Reflection" | the mirror, a line in 2D or a plane in 3D
+ * @ref spatia::make_similarity "make_similarity" | @ref spatia::Similarity "Similarity" | the same as a rigid transform, and a positive scale
  * @ref spatia::to_bidirectional "to_bidirectional" | the matching `Bi` type | a unidirectional transformation
  *
  * @section transform_relations Relations between transformations
  *
  * Every transformation is a special case of the types its solid arrows lead to. Convert along an arrow
- * with @ref spatia::to_rigid "to_rigid", @ref spatia::to_affine "to_affine" or
- * @ref spatia::to_projective "to_projective". Against an arrow, @ref spatia::as_rigid "as_rigid", @ref spatia::as_rotation "as_rotation" and
+ * with @ref spatia::to_rigid "to_rigid", @ref spatia::to_similarity "to_similarity", @ref spatia::to_affine "to_affine" or
+ * @ref spatia::to_projective "to_projective". Against an arrow, @ref spatia::as_similarity "as_similarity", @ref spatia::as_rigid "as_rigid", @ref spatia::as_rotation "as_rotation" and
  * @ref spatia::as_translation "as_translation" throw `std::invalid_argument` unless the transformation
  * already fits the narrower type within tolerance. A dashed loop marks a type whose
- * @ref spatia::inverse "inverse" has the same type. Similarity and Scaling are planned and not available yet.
+ * @ref spatia::inverse "inverse" has the same type.
  *
- * @image html transform-relations.svg "R is a rotation matrix, I is the identity and s is a positive uniform scale. Unprojection recovers the viewing direction of a pixel, so it inverts a projection only up to depth."
+ * @image html transform-relations.svg "R is a rotation matrix, Q is a rotation or a rotation combined with a reflection, I is the identity, s is a positive uniform scale and n is the unit normal of a mirror. Unprojection recovers the viewing direction of a pixel, so it inverts a projection only up to depth."
  *
  * @section unidirectional Unidirectional transformations
  *
@@ -93,6 +97,9 @@ Browse the <a href="annotated.html">class index</a> or
  * @ref spatia::Rotation "Rotation" | @copybrief spatia::Rotation
  * @ref spatia::Translation "Translation" | @copybrief spatia::Translation
  * @ref spatia::Rigid "Rigid" | @copybrief spatia::Rigid
+ * @ref spatia::Scaling "Scaling" | @copybrief spatia::Scaling
+ * @ref spatia::Reflection "Reflection" | @copybrief spatia::Reflection
+ * @ref spatia::Similarity "Similarity" | @copybrief spatia::Similarity
  * @ref spatia::Affine "Affine" | @copybrief spatia::Affine
  * @ref spatia::Projective "Projective" | @copybrief spatia::Projective
  * @ref spatia::PerspectiveProjection "PerspectiveProjection" | @copybrief spatia::PerspectiveProjection
@@ -109,6 +116,7 @@ Browse the <a href="annotated.html">class index</a> or
  *
  * @snippet{trimleft} examples.cpp compose_transforms
  * Two translations give a translation. A rotation and a translation give a @ref spatia::Rigid "Rigid".
+ * Adding a scaling or a reflection gives a @ref spatia::Similarity "Similarity".
  * An @ref spatia::Affine "Affine" combined with any of these stays affine.
  * See @ref composition for longer chains and graphs of frames.
  *
@@ -122,15 +130,21 @@ Browse the <a href="annotated.html">class index</a> or
  * @ref spatia::BiRotation "BiRotation" | @copybrief spatia::BiRotation
  * @ref spatia::BiTranslation "BiTranslation" | @copybrief spatia::BiTranslation
  * @ref spatia::BiRigid "BiRigid" | @copybrief spatia::BiRigid
+ * @ref spatia::BiScaling "BiScaling" | @copybrief spatia::BiScaling
+ * @ref spatia::BiReflection "BiReflection" | @copybrief spatia::BiReflection
+ * @ref spatia::BiSimilarity "BiSimilarity" | @copybrief spatia::BiSimilarity
  * @ref spatia::BiAffine "BiAffine" | @copybrief spatia::BiAffine
+ * @ref spatia::BiProjective "BiProjective" | @copybrief spatia::BiProjective
  * @ref spatia::BiPerspectiveProjection "BiPerspectiveProjection" | @copybrief spatia::BiPerspectiveProjection
  *
- * For an affine map the linear part must be invertible. A perspective projection recovers a
+ * For an affine map the linear part must be invertible. A projective map needs an invertible homogeneous matrix
+ * between frames of equal dimension. A perspective projection recovers a
  * viewing direction from a pixel, with no information about depth.
  * Use @ref spatia::to_bidirectional "to_bidirectional" to add the reverse direction to an existing transformation.
  * @snippet{trimleft} examples.cpp both_ways
  *
- * Compose bidirectional rotations, translations, rigid transforms and affine maps with `*` or `|` in the same way.
+ * Compose bidirectional transformations other than @ref spatia::BiPerspectiveProjection "BiPerspectiveProjection" with
+ * `*` or `|` in the same way.
  * The result keeps both directions.
  * @snippet{trimleft} examples.cpp compose_both_ways
  *

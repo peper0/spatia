@@ -45,10 +45,11 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp affine
 ///
 /// @par Related functions
-/// - Create from another transformation with @ref spatia::to_affine "to_affine".
+/// - Create from another transformation with @ref spatia::to_affine "to_affine", or from a factor for each axis with
+///   @ref spatia::make_axis_scaling "make_axis_scaling".
 /// - Convert with @ref spatia::to_projective "to_projective".
-/// - Narrow to a special case with @ref spatia::as_rigid "as_rigid", @ref spatia::as_rotation "as_rotation" and
-///   @ref spatia::as_translation "as_translation".
+/// - Narrow to a special case with @ref spatia::as_similarity "as_similarity", @ref spatia::as_rigid "as_rigid",
+///   @ref spatia::as_rotation "as_rotation" and @ref spatia::as_translation "as_translation".
 /// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>

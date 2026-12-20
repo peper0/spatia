@@ -40,6 +40,9 @@ through the transformed origin instead needs `Tag<Line<To>>`.
   - `make_rotation` takes an angle, a quaternion or Euler angles.
   - `make_translation` takes the origin of `From` expressed in `To`.
   - `make_rigid` takes the same origin and an angle, a quaternion or Euler angles.
+  - `make_similarity` takes the same arguments as `make_rigid` and a uniform scale.
+  - `make_reflection` takes the mirror, a `Line<To>` in 2D or a `Plane<To>` in 3D.
+  - `make_axis_scaling` takes one factor per axis and returns an `Affine`.
   - `to_bidirectional` adds the reverse direction to any of them.
 
   The destination frame follows from the point, so `make_rigid<From>(origin, angle)`
@@ -92,7 +95,7 @@ Any type with a static constexpr `dimension` can serve as a coordinate system. D
 
 ### Rotation convention
 
-`Rotation<From, To>` stores the matrix that maps coordinates expressed in `From` to coordinates of the same object expressed in `To`. The matrix acts on column vectors, and its columns are the axes of `From` expressed in `To`. Read as an active rotation within `To`, the same matrix turns the axes of `To` onto the axes of `From`. It transforms in that direction only; `inverse()` returns the opposite direction, and `BiRotation<A, B>` derives from both `Rotation<A, B>` and `Rotation<B, A>` so one object serves both directions (the same pattern exists for rigid, affine, and translation transforms).
+`Rotation<From, To>` stores the matrix that maps coordinates expressed in `From` to coordinates of the same object expressed in `To`. The matrix acts on column vectors, and its columns are the axes of `From` expressed in `To`. Read as an active rotation within `To`, the same matrix turns the axes of `To` onto the axes of `From`. It transforms in that direction only; `inverse()` returns the opposite direction, and `BiRotation<A, B>` derives from both `Rotation<A, B>` and `Rotation<B, A>` so one object serves both directions (the same pattern exists for the other kinds of transforms).
 
 The direct matrix constructor has a precondition that its argument is a proper orthonormal rotation matrix. It deliberately does not repeat that validation at runtime; conversions from Euler angles and normalized quaternions satisfy the invariant by construction.
 
@@ -157,9 +160,9 @@ Therefore `q_left * q_right` applies `q_right` first. Both `q` and `-q` represen
 
 ### Transform hierarchy
 
-`Rotation` and `Translation`, then `Rigid`, `Affine` and `Projective` are separate value types with progressively weaker invariants. There is no common base class: this avoids virtual dispatch and keeps composition results concrete.
+`Rotation` and `Translation`, then `Rigid`, `Similarity`, `Affine` and `Projective` are separate value types with progressively weaker invariants. `Scaling` and `Reflection` are special cases of `Similarity`. There is no common base class: this avoids virtual dispatch and keeps composition results concrete.
 
-Products yield the narrowest kind that can represent every combination of their operand types, so `Rotation * Rotation` is a `Rotation`, `Translation * Rotation` is a `Rigid` and `Affine * Rigid` is an `Affine`. `Projective` is the closure of the family: it stores a homogeneous matrix with one extra row and column, so it also covers `PerspectiveProjection`, which is projective but not affine. Any product involving a projective operand is projective.
+Products yield the narrowest kind that can represent every combination of their operand types, so `Rotation * Rotation` is a `Rotation`, `Translation * Rotation` is a `Rigid`, `Scaling * Rotation` is a `Similarity` and `Affine * Rigid` is an `Affine`. Two reflections restore the handedness, so `Reflection * Reflection` is a `Rigid`. `Projective` is the closure of the family: it stores a homogeneous matrix with one extra row and column, so it also covers `PerspectiveProjection`, which is projective but not affine. Any product involving a projective operand is projective.
 
 A **narrowing conversion** checks that the whole transform satisfies the
 target invariant within an absolute tolerance on matrix entries and coordinates.
@@ -169,7 +172,19 @@ takes no tolerance.
 
 `as_rigid` and `as_rotation` reject reflections, which are orthonormal but have determinant −1. A reflection
 reverses handedness, so no angle, quaternion or Euler angles can describe it, and reading the orientation
-would silently return a wrong result. Use `Affine` to convert between left-handed and right-handed frames.
+would silently return a wrong result. Use `Reflection` or `Similarity` to convert between left-handed and right-handed frames.
+
+### Scale factors
+
+`Scaling` and `Similarity` require a positive finite scale and throw `std::invalid_argument` otherwise, so they always have an inverse of the same kind. In 2D a negative uniform scale is a half turn and in 3D it reverses handedness, so a signed scale would hide a rotation or a reflection. `Similarity` stores an orthogonal matrix instead, which may include a reflection. `reverses_orientation()` reports it.
+
+Per-axis factors do not preserve angles, so `make_axis_scaling` returns an `Affine`. It accepts any factor. A negative one reverses its axis. A zero one leaves points and vectors defined, while planes, the inverse and any direction or line that collapses throw `std::invalid_argument`.
+
+There is no function for scaling about a fixed point. Compose `Scaling` with two translations, which names every frame involved.
+
+### Invertible homographies
+
+`BiProjective` accepts only frames of equal dimension and rejects a matrix that is singular up to rounding. The test does not depend on the overall scale of the matrix, because a homogeneous matrix and its nonzero multiples describe the same map.
 
 ### Projection direction
 
