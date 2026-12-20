@@ -67,7 +67,7 @@ if +Y points up and clockwise if +Y points down.
 
 ```cpp
 // Rotation<CroppedImage, Image>
-auto rotated_crop_to_image = make_rotation<CroppedImage, Image>(from_degrees(30));
+auto rotated_crop_to_image = make_rotation<CroppedImage, Image>(30_deg);
 ```
 
 Express the unit vector along the X axis of `CroppedImage` in image coordinates.
@@ -85,7 +85,7 @@ When the cropped image is rotated and also starts away from the corner of the im
 
 ```cpp
 // Rigid<CroppedImage, Image>
-auto tilted_crop_to_image = make_rigid<CroppedImage>(Point<Image>{2, 3}, from_degrees(90));
+auto tilted_crop_to_image = make_rigid<CroppedImage>(Point<Image>{2, 3}, 90_deg);
 
 auto corner = tilted_crop_to_image(Point<CroppedImage>{0, 0}); // Point<Image>{2, 3}
 auto pixel = tilted_crop_to_image(Point<CroppedImage>{4, 0});  // Point<Image> ≈ (2, 7)
@@ -159,9 +159,9 @@ Positive rotations follow the <a href="../api/group__angle.html#rotation_signs">
 Each rotation uses an axis shared by `Body` and `World`. The axis functions return matrices. Wrap each one in `Rotation` to specify the frames.
 
 ```cpp
-auto rx = Rotation<Body, World>{rotation_x(from_degrees(40))}; // About the X axis, from Y toward Z
-auto ry = Rotation<Body, World>{rotation_y(from_degrees(30))}; // About the Y axis, from Z toward X
-auto rz = Rotation<Body, World>{rotation_z(from_degrees(35))}; // About the Z axis, from X toward Y
+auto rx = Rotation<Body, World>{rotation_x(40_deg)}; // About the X axis, from Y toward Z
+auto ry = Rotation<Body, World>{rotation_y(30_deg)}; // About the Y axis, from Z toward X
+auto rz = Rotation<Body, World>{rotation_z(35_deg)}; // About the Z axis, from X toward Y
 ```
 
 ### Composing rotations
@@ -176,16 +176,16 @@ First rotate about X, then about Z.
 
 ```cpp
 auto x_then_z =
-    Rotation<Body, Intermediate>{rotation_x(from_degrees(90))} |
-    Rotation<Intermediate, World>{rotation_z(from_degrees(90))};
+    Rotation<Body, Intermediate>{rotation_x(90_deg)} |
+    Rotation<Intermediate, World>{rotation_z(90_deg)};
 ```
 
 Now reverse the order.
 
 ```cpp
 auto z_then_x =
-    Rotation<Body, Intermediate>{rotation_z(from_degrees(90))} |
-    Rotation<Intermediate, World>{rotation_x(from_degrees(90))};
+    Rotation<Body, Intermediate>{rotation_z(90_deg)} |
+    Rotation<Intermediate, World>{rotation_x(90_deg)};
 ```
 
 The two rotations send the positive Y axis of `Body` to different axes of `World`.
@@ -202,7 +202,7 @@ auto after_zx = body_y | z_then_x; // −X in World ≈ (-1, 0, 0)
 `EulerZYX` uses the [intrinsic Z–Y′–X″ convention for Tait–Bryan angles](https://en.wikipedia.org/wiki/Euler_angles#Tait%E2%80%93Bryan_angles). Start with the frames aligned. Rotate about Z, then about the rotated Y axis (Y′), then about the twice-rotated X axis (X″). The accessors `z()`, `y()` and `x()` return those angles in the same order.
 
 ```cpp
-EulerZYX<Body, World> angles{from_degrees(35), from_degrees(30), from_degrees(40)};
+EulerZYX<Body, World> angles{35_deg, 30_deg, 40_deg};
 auto body_to_world = make_rotation(angles);
 ```
 
@@ -282,7 +282,7 @@ Inverting and composing work as in 2D. For example, add a camera mounted on the 
 ```cpp
 struct Camera : CoordinateSystem<Camera, 3> {};
 
-EulerZYX<Camera, Body> camera_angles{from_degrees(2), Angle{}, Angle{}};
+EulerZYX<Camera, Body> camera_angles{2_deg, Angle{}, Angle{}};
 auto camera_to_body = make_rigid(Point<Body>{0.5, 0, 0}, camera_angles);
 
 auto camera_to_world = camera_to_body | pose;    // Rigid<Camera, World>

@@ -32,7 +32,7 @@ template <class System>
 Angle angle_between(const Dir<System>& left, const Dir<System>& right);
 
 /// Return the 2D direction at a signed angle from +X toward +Y.
-/// Specify the frame explicitly, for example `to_dir<Map>(from_degrees(30))`.
+/// Specify the frame explicitly, for example `to_dir<Map>(30_deg)`.
 /// @f[
 /// d=(\cos\theta,\ \sin\theta).
 /// @f]

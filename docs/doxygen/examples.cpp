@@ -112,7 +112,7 @@ int main() {
         Dir<Map> longer_step = dir_of(Vector<Map>{6, 8});
         bool same = heading == longer_step;  // true
 
-        Dir<Map> from_angle = to_dir<Map>(from_degrees(30));
+        Dir<Map> from_angle = to_dir<Map>(30_deg);
         //! [direction_2d]
         if (!same || std::abs(to_vector(from_angle).dy() - 0.5) > 1e-12) return 1;
     }
@@ -125,7 +125,7 @@ int main() {
         bool same = heading == dir_of(Vector<World>{2, 4, 4});  // true
         Vector<World> offset = heading * 6;                     // (2, 4, 4)
 
-        EulerZY<World> angles{from_degrees(90), from_degrees(30)};  // Angles about Z and the rotated Y axis
+        EulerZY<World> angles{90_deg, 30_deg};  // Angles about Z and the rotated Y axis
         Dir<World> from_angles = to_dir(angles);          // (0, √3/2, -1/2) up to rounding
         //! [direction_3d]
         if (!same || offset != Vector<World>{2, 4, 4}) return 1;
@@ -197,8 +197,24 @@ int main() {
         if (hit != Point<World>{1, 2, 0}) return 1;
     }
 
+    {
+        double measured_degrees = 12.5;
+        double measured_radians = 0.25;
+        //! [angle_literals]
+        // Constants
+        Angle quarter_turn = 90_deg;
+        Angle step = -0.5_rad;
+
+        // Values computed or read at run time
+        Angle tilt = from_degrees(measured_degrees);
+        Angle heading = from_radians(measured_radians);
+        //! [angle_literals]
+        if (quarter_turn != from_degrees(90) || step != from_radians(-0.5)) return 1;
+        if (tilt != 12.5_deg || heading != 0.25_rad) return 1;
+    }
+
     //! [trigonometry]
-    Angle angle = from_degrees(30);
+    Angle angle = 30_deg;
     Scalar x = cos(angle);  // ≈ 0.866
     Scalar y = sin(angle);  // ≈ 0.5
     //! [trigonometry]
@@ -211,13 +227,13 @@ int main() {
     if (std::abs(azimuth.to_degrees() - 135) > 1e-12 || std::abs(tilt.to_degrees() - 30) > 1e-12) return 1;
 
     //! [shortest]
-    auto change = (from_degrees(10) - from_degrees(350)).normalized_signed();
+    auto change = (10_deg - 350_deg).normalized_signed();
     auto shortest_turn = change.to_degrees();  // +20
     //! [shortest]
     if (std::abs(shortest_turn - 20) > 1e-10) return 1;
 
     //! [angle]
-    auto turn = from_degrees(350) + from_degrees(30);
+    auto turn = 350_deg + 30_deg;
     auto bearing = turn.normalized_signed().to_degrees();  // 20
     //! [angle]
     if (std::abs(bearing - 20) > 1e-10) return 1;
@@ -227,7 +243,7 @@ int main() {
         struct Body : CoordinateSystem<Body, 3> {};
         struct World : CoordinateSystem<World, 3> {};
 
-        EulerZYX<Body, World> angles{from_degrees(90), from_degrees(0), from_degrees(0)};
+        EulerZYX<Body, World> angles{90_deg, 0_deg, 0_deg};
         auto body_to_world = make_rotation(angles);
         Quaternion q = to_quaternion(body_to_world);
         auto restored = make_rotation<Body, World>(q);
@@ -254,8 +270,8 @@ int main() {
         //! [direction_zy]
         struct Ned : CoordinateSystem<Ned, 3> {};  // X north, Y east, Z down
 
-        Angle azimuth = from_degrees(90);    // East
-        Angle elevation = from_degrees(30);  // Above the horizon
+        Angle azimuth = 90_deg;    // East
+        Angle elevation = 30_deg;  // Above the horizon
         EulerZY<Ned> sight{azimuth, elevation};
         Dir<Ned> target = to_dir(sight);
         //! [direction_zy]
@@ -268,9 +284,9 @@ int main() {
         struct Ned : CoordinateSystem<Ned, 3> {};            // X north, Y east, Z down
         struct Aircraft : CoordinateSystem<Aircraft, 3> {};  // X forward, Y right, Z down
 
-        Angle yaw = from_degrees(90);    // Heading east
-        Angle pitch = from_degrees(30);  // Nose up
-        Angle roll = from_degrees(20);   // Right wing down
+        Angle yaw = 90_deg;    // Heading east
+        Angle pitch = 30_deg;  // Nose up
+        Angle roll = 20_deg;   // Right wing down
         EulerZYX<Aircraft, Ned> attitude{yaw, pitch, roll};
         auto body_to_ned = make_rotation(attitude);
         auto nose = body_to_ned(Vector<Aircraft>{1, 0, 0});
@@ -296,7 +312,7 @@ int main() {
         struct Robot : CoordinateSystem<Robot, 2> {};
         struct World : CoordinateSystem<World, 2> {};
 
-        auto robot_to_world = make_rotation<Robot, World>(from_degrees(90));
+        auto robot_to_world = make_rotation<Robot, World>(90_deg);
         auto forward = robot_to_world(Vector<Robot>{1, 0});  // Approximately (0, 1)
         //! [rotation]
         if (forward.dy() < 0.999) return 1;
@@ -330,7 +346,7 @@ int main() {
         struct Robot : CoordinateSystem<Robot, 2> {};
         struct World : CoordinateSystem<World, 2> {};
 
-        auto robot_to_world = make_rigid<Robot>(Point<World>{8, 6}, from_degrees(90));
+        auto robot_to_world = make_rigid<Robot>(Point<World>{8, 6}, 90_deg);
         auto position = robot_to_world(Point<Robot>{10, 3});  // Approximately (5, 16)
         auto motion = robot_to_world(Vector<Robot>{1, 0});    // Approximately (0, 1)
         //! [rigid]

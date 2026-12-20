@@ -12,8 +12,8 @@ therefore azimuth and elevation, with positive elevation pointing up.
 struct Ned : CoordinateSystem<Ned, 3> {};  // X north, Y east, Z down
 
 EulerZY<Ned> look_angles{
-    from_degrees(45.0),
-    from_degrees(10.0)
+    45.0_deg,
+    10.0_deg
 };
 
 Dir<Ned> look = to_dir(look_angles);
