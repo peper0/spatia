@@ -227,6 +227,15 @@ TEST(SpecAngleTest, UsesExplicitUnitsAndExplicitNormalization) {
     EXPECT_NEAR(from_degrees(270.0).normalized_signed().to_degrees(), -90.0, 1e-12);
 }
 
+TEST(SpecAngleTest, LiteralsMatchTheNamedFunctions) {
+    static_assert(90_deg == from_degrees(90.0));
+    static_assert(22.5_deg == from_degrees(22.5));
+    static_assert(-135_deg == from_degrees(-135.0));
+    static_assert(2_rad == from_radians(2.0));
+    static_assert(0.5_rad == from_radians(0.5));
+    static_assert(noexcept(90_deg) && noexcept(0.5_rad));
+}
+
 TEST(SpecAngleTest, NormalizationNeverReturnsTheExcludedEndOfTheRange) {
     constexpr double pi = std::numbers::pi;
     for (const double radians : {-1e-20, -1e-16, -0.0, 2 * pi, -2 * pi, std::nextafter(2 * pi, 0.0)}) {

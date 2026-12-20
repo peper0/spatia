@@ -175,7 +175,7 @@ Browse the <a href="annotated.html">class index</a> or
  * struct Robot : CoordinateSystem<Robot, 2> {};
  * struct World : CoordinateSystem<World, 2> {};
  *
- * auto robot_to_world = make_rotation<Robot, World>(from_degrees(90));
+ * auto robot_to_world = make_rotation<Robot, World>(90_deg);
  * EXPECT_THAT(robot_to_world(Vector<Robot>{1, 0}), coordinates_near(Vector<World>{0, 1}, 1e-12));
  * @endcode
  */
@@ -247,6 +247,12 @@ Browse the <a href="annotated.html">class index</a> or
  * @snippet{trimleft} examples.cpp trigonometry
  *
  * In 2D, @ref spatia::make_rotation "make_rotation" and @ref spatia::to_angle "to_angle" convert between an angle and a rotation.
+ *
+ * @section angle_literals Creating an angle
+ *
+ * Write constants with the `_deg` and `_rad` suffixes. Use @ref spatia::from_degrees "from_degrees" and
+ * @ref spatia::from_radians "from_radians" for values known only at run time.
+ * @snippet{trimleft} examples.cpp angle_literals
  *
  * @section rotation_signs Right-hand rule
  *

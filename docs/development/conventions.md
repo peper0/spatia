@@ -65,7 +65,7 @@ transform component helpers are planned.
 | Wildcard | Meaning | Examples |
 |---|---|---|
 | `make_*` | Build an object from ingredients. | `make_rotation<From, To>(angle)`, `make_rigid<From>(origin, angle)`, `make_transform<Destination, Source>(f)` |
-| `from_*` | Build an object from a scalar in the named unit. | `from_degrees(30)`, `from_radians(0.5)` |
+| `from_*` | Build an object from a scalar in the named unit. | `from_degrees(measured)`, `from_radians(measured)` |
 | `to_*` | Convert the whole object. Checked conversions throw `std::invalid_argument` on failure. | `to_matrix(rotation)`, `to_affine(rigid)`, `to_rotation(rigid)` |
 | `try_to_*` | Like `to_*` but return a `std::nullopt` on failure. | `try_to_rotation(rigid)`, `try_to_rigid(affine)` |
 | `*_of` | Extract one component regardless of the others. | `dir_of(line)`, `rotation_of(rigid)`, `translation_of(affine)` |
@@ -132,7 +132,7 @@ For a conventional NED system `(X north, Y east, Z down)`, positive `z` turns no
 
 ### Angle
 
-`Angle` stores radians internally, but this is not exposed through an ambiguous scalar constructor. The free functions `from_degrees(value)` and `from_radians(value)` name the unit of the argument and return an `Angle`. The members `to_degrees()` and `to_radians()` convert back. Arithmetic does not normalize automatically.
+`Angle` stores radians internally, but this is not exposed through an ambiguous scalar constructor. The free functions `from_degrees(value)` and `from_radians(value)` name the unit of the argument and return an `Angle`. The literals `90_deg` and `0.5_rad` are the preferred spelling for constants. They live in the inline namespace `spatia::literals`. The members `to_degrees()` and `to_radians()` convert back. Arithmetic does not normalize automatically.
 
 - `normalized_unsigned()` returns `[0, 2pi)`.
 - `normalized_signed()` returns `[-pi, pi)`.
