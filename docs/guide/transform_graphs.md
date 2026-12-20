@@ -114,6 +114,52 @@ Dir<Camera> same_ray = click | view_to_picture | picture_to_ray;
 - For a generic lambda, supply the signature explicitly with
   `make_transform<Destination, Source>(f)`.
 
+## Pass optional values through a pipeline
+
+`intersection` returns a `std::optional`. Pipe it onward without unwrapping it at every step.
+
+```cpp
+auto world_to_camera = inverse(camera_to_world);
+PerspectiveProjection<Camera, Picture> project{100.0, 100.0, 320.0, 240.0};
+
+auto path = line_through(Point<World>{10, 20, 45}, Point<World>{11, 20, 44});
+auto wall = xy_plane<World>(40);  // z = 40
+
+auto hit = intersection(path, wall);             // std::optional<Point<World>>, (15, 20, 40)
+auto pixel = hit | world_to_camera | project;    // std::optional<Point<Picture>>, (370, 240)
+
+if (pixel) {
+    auto u = pixel->x();  // 370
+}
+```
+
+If the input is empty, the remaining stages are not called and the result is
+empty. The frames are still checked at compile time, and exceptions thrown by a
+transformation reach the caller.
+
+A stage can return an optional too. The result stays a single
+`std::optional`, with no nesting. Here a lambda keeps only pixels inside a
+640 × 480 picture.
+
+```cpp
+auto inside = [](const Point<Picture>& p) -> std::optional<Point<Picture>> {
+    if (p.x() < 0 || p.x() >= 640 || p.y() < 0 || p.y() >= 480) return std::nullopt;
+    return p;
+};
+auto visible = hit | world_to_camera | project | inside;  // std::optional<Point<Picture>>
+```
+
+Graphs work the same way. Select the destination with `to`, or declare an
+optional of the destination type.
+
+```cpp
+auto in_camera = hit | transforms | to<Point<Camera>>;  // std::optional<Point<Camera>>
+std::optional<Point<View>> in_view = hit | transforms;
+```
+
+Inside a graph, types match exactly. A conversion returning `std::optional<U>`
+leads to that type and does not continue along the conversions from `U`.
+
 ## Complete project
 
 [`examples/guide`](https://github.com/peper0/spatia/tree/main/examples/guide) is a standalone CMake project containing five coordinate systems, domain angle facades, direction conversions, rotations, composition, inversion, a quaternion, a rigid transform, 2D types, and commented compile-time failures.
