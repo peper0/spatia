@@ -20,7 +20,7 @@ Module | Use it to | Common types and operations
 @ref algebra | Work with numerical components | @ref matrix "Matrix", @ref vec "Vec", @ref quaternion "Quaternion"
 @ref geometry | Describe objects in a frame | @ref point "Point", @ref vector "Vector", @ref dir "Dir", @ref line "Line", @ref plane "Plane"
 @ref transforms | Map objects between frames and convert their representations | @ref spatia::Rotation "Rotation", @ref spatia::Translation "Translation", @ref spatia::Rigid "Rigid", @ref spatia::Similarity "Similarity", @ref spatia::Affine "Affine", @ref spatia::Projective "Projective"
-@ref composition | Connect multiple frames | @ref spatia::Transform "Transform", @ref spatia::combine "combine", @ref spatia::Composed "Composed"
+@ref composition | Connect multiple frames | @ref spatia::Transform "Transform", @ref spatia::BiTransform "BiTransform", @ref spatia::combine "combine", @ref spatia::Composed "Composed"
 @ref testing | Compare values in tests | @ref spatia::matrix_near "matrix_near", @ref spatia::coordinates_near "coordinates_near"
 
 Browse the <a href="annotated.html">class index</a> or
