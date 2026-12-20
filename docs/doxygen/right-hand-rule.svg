@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="380" viewBox="0 0 520 380">
+  <title>Right-hand rule for a positive rotation</title>
+  <desc>View from above the right thumb. The thumb points along +Z and the orange arrow follows the index finger counterclockwise around the axis.</desc>
+  <rect width="520" height="380" rx="14" fill="#f7fafc"/>
+  <defs>
+    <linearGradient id="shaft">
+      <stop stop-color="#98c3ea"/>
+      <stop offset=".35" stop-color="#deeffc"/>
+      <stop offset="1" stop-color="#91bde5"/>
+    </linearGradient>
+    <linearGradient id="finger" x2="0" y2="1">
+      <stop stop-color="#ffdeb9"/>
+      <stop offset="1" stop-color="#edaf81"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Palm and far side of the grip, behind the axis. -->
+  <g stroke="#293e54" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#f4bd90" d="M455 196L371 178Q341 170 309 145
+      C268 110 164 112 131 155L141 274Q177 318 264 311
+      Q310 309 350 286L455 314"/>
+    <path fill="#ffdeb9" d="M126 192C114 126 222 96 298 136L273 172
+      C228 141 167 167 171 193Z"/>
+
+    <!-- The shaft hides the far knuckles but passes behind the fingertips. -->
+    <path fill="url(#shaft)" stroke="#497fae" d="M166 78V332a54 27 0 0 0 108 0V78"/>
+    <ellipse cx="220" cy="78" rx="54" ry="27" fill="#e1f1ff" stroke="#497fae"/>
+    <path stroke="none" fill="#145aa2" d="M220 10l-14 26h10v45h8V36h10z"/>
+    <path stroke="#145aa2" stroke-width="2" stroke-dasharray="5 6" d="M220 90v122m0 103v34"/>
+
+    <!-- Thumb on the right, with the curled fingers in front. -->
+    <path fill="#f4bd90" d="M278 243C281 214 269 191 276 158
+      L283 126L285 86C286 55 320 54 327 85
+      Q332 107 327 132Q325 150 345 174Q370 203 367 226Q344 253 310 259"/>
+    <path fill="#ffe9d0" stroke="#b37c59" stroke-width="1.6"
+      d="M292 96L293 83Q302 66 316 81L318 95Q306 102 292 96Z"/>
+    <path fill="none" stroke="#b37c59" stroke-width="2"
+      d="M289 128q13 6 25 1M335 206q-21 25-16 51M374 241q-8 16-5 28"/>
+    <g fill="url(#finger)">
+      <path d="M144 256C143 325 234 347 288 311C309 296 293 268 270 276
+        C224 296 178 280 176 248Z"/>
+      <path d="M129 226C118 297 235 322 296 279C320 262 298 229 277 240
+        C222 267 171 247 170 216Z"/>
+      <path d="M123 193C106 268 239 291 302 244C323 228 307 194 280 205
+        C225 232 166 212 169 180Z"/>
+    </g>
+    <path fill="#ffdbb0" d="M166 130C111 162 108 221 180 239
+      Q250 257 298 208C318 187 292 160 270 176
+      C232 207 169 184 166 157V130"/>
+    <path fill="none" stroke="#b37c59" stroke-width="2"
+      d="M158 144q-4 4-5 8M277 228q6 4 6 12M272 263q7 4 7 11M267 296q6 4 6 10"/>
+  </g>
+
+  <!-- Follow the visible arc of the index finger. -->
+  <path d="M148 161C124 211 221 239 275 198" fill="none"
+        stroke="#bc460b" stroke-width="7" stroke-linecap="round"/>
+  <path fill="#bc460b" d="M289 188l-15 26-14-20z"/>
+  <g font-family="sans-serif" font-weight="bold">
+    <text x="246" y="36" font-size="21" fill="#145aa2">+Z axis</text>
+    <text x="66" y="196" font-size="26" fill="#bc460b">+θ</text>
+  </g>
+</svg>

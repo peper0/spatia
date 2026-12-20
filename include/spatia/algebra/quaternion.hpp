@@ -8,13 +8,38 @@
 
 namespace spatia {
 
-/// Algebraic quaternion without coordinate-system semantics.
+/// @addtogroup quaternion
+/// @{
+
+/// A quaternion with one real component and three imaginary components.
 ///
-/// Component and constructor order is scalar-first `(w, x, y, z)`.
-/// Multiplication is the Hamilton product. A unit quaternion represents an
-/// active, right-handed rotation of column vectors as `q * (0, v) * conj(q)`.
-/// Thus `left * right` applies `right` first. `q` and `-q` encode the same
-/// rotation; conversions supplied by spatia choose a canonical sign.
+/// Supply the scalar first, followed by the coefficients of i, j and k.
+/// A rotation by the angle @f$\theta@f$ about the unit axis @f$\mathbf u=(u_x,u_y,u_z)@f$,
+/// with the sign given by the @ref rotation_signs "right-hand rule", corresponds to
+/// @f[
+/// c=\cos(\theta/2),\quad s=\sin(\theta/2),\quad
+/// q=(c,\ u_xs,\ u_ys,\ u_zs).
+/// @f]
+/// A unit quaternion acts on a vector by the @ref hamilton_product "Hamilton product"
+/// @f$(0,\mathbf v')=q(0,\mathbf v)\overline q@f$.
+/// For +90 degrees about +Z, set @f$h=\sqrt{2}/2@f$. The first product gives
+/// @f$(h,0,0,h)(0,1,0,0)=(0,h,h,0)@f$. Multiplying on the right by
+/// @f$(h,0,0,-h)@f$ gives @f$(0,0,1,0)@f$, so +X maps to +Y.
+/// @snippet{trimleft} examples.cpp quaternion
+///
+/// For a normalized quaternion (w, x, y, z), the equivalent matrix acting on column vectors is
+/// @f[
+/// R(q)=\begin{pmatrix}
+/// 1-2(y^2+z^2)&2(xy-wz)&2(xz+wy)\\[2pt]
+/// 2(xy+wz)&1-2(x^2+z^2)&2(yz-wx)\\[2pt]
+/// 2(xz-wy)&2(yz+wx)&1-2(x^2+y^2)
+/// \end{pmatrix}.
+/// @f]
+/// Negating all four components leaves every matrix entry unchanged. Matrix-to-quaternion
+/// conversion chooses the sign that makes the first nonzero component in (w, x, y, z) positive.
+/// Conjugation negates only the vector part and reverses the rotation.
+/// @see @ref spatia::conjugated "conjugated", @ref spatia::normalized "normalized",
+/// @ref rotation_representations for a round trip through a quaternion.
 struct Quaternion {
     /// Scalar part.
     Scalar w{};
@@ -27,7 +52,7 @@ struct Quaternion {
 
     /// Initialize all four components to zero.
     constexpr Quaternion() = default;
-    /// Store the scalar part followed by the three imaginary components without normalization.
+    /// Construct a quaternion from its scalar and three imaginary components, preserving its magnitude.
     constexpr Quaternion(Scalar w_value, Scalar x_value, Scalar y_value, Scalar z_value)
         : w(w_value), x(x_value), y(y_value), z(z_value) {}
     /// Compare components exactly. Opposite signs give distinct values even for the same rotation.
@@ -37,15 +62,56 @@ struct Quaternion {
 /// Negate all four components, preserving the represented rotation.
 constexpr Quaternion operator-(const Quaternion& quaternion);
 /// Hamilton product. For unit quaternions the right rotation acts first.
+///
+/// @anchor hamilton_product
+/// For left operand @f$p=(a,b,c,d)@f$ and right operand @f$q=(w,x,y,z)@f$, the scalar-first result is
+/// @f[
+/// \begin{aligned}
+/// (pq)_w &= aw-bx-cy-dz,\\[2pt]
+/// (pq)_x &= ax+bw+cz-dy,\\[2pt]
+/// (pq)_y &= ay-bz+cw+dx,\\[2pt]
+/// (pq)_z &= az+by-cx+dw.
+/// \end{aligned}
+/// @f]
+/// For example, @f$ij=k@f$ while @f$ji=-k@f$. In vector form, the cross product uses the
+/// left vector part first, with @f$\mathbf u=(b,c,d)@f$ and @f$\mathbf v=(x,y,z)@f$.
+/// @f[
+/// (a,\mathbf u)(b,\mathbf v)=(ab-\mathbf u\cdot\mathbf v,\;a\mathbf v+b\mathbf u+\mathbf u\times\mathbf v).
+/// @f]
+/// @see @ref spatia::conjugated "conjugated", @ref spatia::normalized "normalized"
 constexpr Quaternion operator*(const Quaternion& left, const Quaternion& right);
 /// Negate the imaginary part. For a unit quaternion this gives the inverse rotation.
+///
+/// @f[
+/// \overline q=(w,-x,-y,-z),\qquad q\overline q=(\lVert q\rVert^2,0,0,0).
+/// @f]
+/// @see @ref spatia::squared_norm "squared_norm"
 constexpr Quaternion conjugated(const Quaternion& quaternion);
-/// Sum the squares of all four components.
+/// Return the squared magnitude of the quaternion.
+///
+/// Use this to compare magnitudes without evaluating a square root.
+/// @f[
+/// \lVert q\rVert^2=w^2+x^2+y^2+z^2.
+/// @f]
+/// @see @ref spatia::norm(const Quaternion&) "norm", @ref spatia::normalized "normalized"
 constexpr Scalar squared_norm(const Quaternion& quaternion);
 /// Return the Euclidean length in four dimensions.
+///
+/// @f[
+/// \lVert q\rVert=\sqrt{w^2+x^2+y^2+z^2}.
+/// @f]
+/// @see @ref spatia::squared_norm "squared_norm", @ref spatia::normalized "normalized"
 Scalar norm(const Quaternion& quaternion);
-/// Divide by the norm. Throws std::invalid_argument for a norm at or below machine epsilon.
+/// Return a unit quaternion representing the same rotation.
+/// A norm at or below machine epsilon throws std::invalid_argument.
+///
+/// @f[
+/// \hat q=(w/n,x/n,y/n,z/n),\qquad n=\sqrt{w^2+x^2+y^2+z^2}.
+/// @f]
+/// @see @ref spatia::norm(const Quaternion&) "norm", @ref spatia::squared_norm "squared_norm"
 Quaternion normalized(const Quaternion& quaternion);
+
+/// @}
 
 // Implementation ======================================================================================================
 

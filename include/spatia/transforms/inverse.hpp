@@ -2,7 +2,10 @@
 
 namespace spatia {
 
-/// Return the reverse transform, with the same semantics as transform.inverse().
+/// @addtogroup transforms
+/// @{
+
+/// Map from the destination frame back to the source frame.
 /// For a perspective projection the reverse maps a pixel to a direction.
 template <class T>
     requires requires(const T& transform) {
@@ -12,5 +15,7 @@ template <class T>
 [[nodiscard]] constexpr decltype(auto) inverse(const T& transform) noexcept(noexcept(transform.inverse())) {
     return transform.inverse();
 }
+
+/// @}
 
 }  // namespace spatia

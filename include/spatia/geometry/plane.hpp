@@ -8,7 +8,14 @@
 
 namespace spatia {
 
-/// An oriented 3D plane in unit-normal form, n dot x = offset.
+/// @addtogroup plane
+/// @{
+
+/// An oriented plane in 3D defined by a unit normal and a signed offset.
+///
+/// The plane consists of all points satisfying n dot x = offset. A point p lies on the positive side
+/// when n dot p exceeds the offset. The signed distance of p is n dot p minus the offset.
+/// At the origin this is the negative of the offset.
 ///
 /// Negating both the normal and offset reverses the orientation and preserves
 /// the set of points. The closest point to the origin has position vector
@@ -21,6 +28,7 @@ namespace spatia {
 /// matrix to (n, -offset) and normalizes the resulting coefficients.
 /// Singular affine and projective matrices raise std::invalid_argument.
 /// A plane mapped to infinity raises std::domain_error.
+/// @see spatia::Line for an example of intersecting a line with a horizontal plane.
 template <class System>
 class Plane {
     static_assert(dimension_v<System> == 3, "A plane requires a 3D coordinate system");
@@ -59,18 +67,30 @@ constexpr Plane<S> plane_through(const Point<S>& point, const Dir<S>& normal);
 template <class S>
 constexpr Point<S> closest_point_to_origin(const Plane<S>& plane);
 
-/// The unique intersection of an infinite line and a plane in the same frame.
+/// @name Line–plane intersection (intersection)
+/// Find where an infinite line meets a plane in the same frame. Return std::nullopt without a unique hit.
 /// Parallel and contained lines have no unique hit. The tolerance applies
-/// to the absolute dot product of the unit direction and unit normal.
+/// to the absolute dot product of the unit direction and unit normal. Only its magnitude matters.
+/// Positive t follows the line direction from p. Negative t goes backward. Reversing the direction
+/// negates t and leaves the hit unchanged.
+///
+/// For a line through @f$p@f$ along @f$u@f$ and a plane @f$n\cdot x=d@f$, a unique hit satisfies
+/// @f[
+/// t=\frac{d-n\cdot p}{n\cdot u},\qquad x=p+tu.
+/// @f]
+/// @snippet{trimleft} examples.cpp intersection
+/// @see @ref spatia::plane_through "plane_through", @ref spatia::line_through "line_through"
+/// @{
 template <class S>
 [[nodiscard]] std::optional<Point<S>> intersection(const Line<S>& line, const Plane<S>& plane,
                                                    Scalar tolerance = 8 * std::numeric_limits<Scalar>::epsilon());
 
-/// Intersect with an infinite line. Return std::nullopt when the absolute normal-direction dot product is
-/// within tolerance.
 template <class S>
 [[nodiscard]] std::optional<Point<S>> intersection(const Plane<S>& plane, const Line<S>& line,
                                                    Scalar tolerance = 8 * std::numeric_limits<Scalar>::epsilon());
+/// @}
+
+/// @}
 
 // Implementation ======================================================================================================
 

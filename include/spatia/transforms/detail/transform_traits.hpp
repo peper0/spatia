@@ -102,10 +102,15 @@ concept DeclaredTransform =
 
 namespace spatia {
 
-/// A transform providing exactly one conversion, so that composing it with
-/// another one is unambiguous. Plain functions and non-generic lambdas
-/// qualify; `Rotation` and the other multi-conversion transforms do not.
+/// @addtogroup composition
+/// @{
+
+/// A transform that provides exactly one source and destination type pair.
+///
+/// Plain unary functions and non-generic unary lambdas qualify. A Rotation supports several pairs.
 template <class T>
 concept SingleConversionTransform = detail::SpecCount<detail::specs_of<T>>::value == 1;
+
+/// @}
 
 }  // namespace spatia

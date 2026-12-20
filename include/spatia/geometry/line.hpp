@@ -7,8 +7,17 @@
 
 namespace spatia {
 
-/// Directed line stored in canonical form: the point of the line closest to
-/// the origin plus the direction.
+/// @addtogroup line
+/// @{
+
+/// An infinite line with a positive direction in a named frame.
+///
+/// For a point @f$p@f$ on the line and unit direction @f$u@f$, the points
+/// @f$p+tu@f$ span the line. Positive @f$t@f$ moves along @f$u@f$.
+///
+/// @par Intersecting a line with a plane
+/// The intersection can lie beyond both points used to define the line.
+/// @snippet{trimleft} examples.cpp intersection
 template <class System>
 class Line {
    public:
@@ -32,13 +41,16 @@ class Line {
     friend Dir<S> dir_of(const Line<S>&);
 };
 
-/// Pass an infinite line through the point along the supplied direction.
+/// @name Directed lines (line_through)
+/// Construct an infinite line through a point. Supply either a direction or a second point toward which the
+/// line is oriented. Coincident points throw std::invalid_argument.
+/// @{
 template <class System>
 Line<System> line_through(const Point<System>& point, const Dir<System>& direction);
 
-/// Orient the line from first to second. Coincident points throw std::invalid_argument.
 template <class System>
 Line<System> line_through(const Point<System>& first, const Point<System>& second);
+/// @}
 
 /// Construct the directed line through the origin of the direction's frame.
 template <class System>
@@ -51,6 +63,8 @@ Point<System> closest_point_to_origin(const Line<System>& line);
 /// Return the unit direction that orients the line.
 template <class System>
 Dir<System> dir_of(const Line<System>& line);
+
+/// @}
 
 // Implementation ======================================================================================================
 

@@ -12,8 +12,10 @@ ctest --test-dir build --output-on-failure
 
 ## Preview the documentation
 
-Install Doxygen and Python 3.12. Graphviz is optional. Activate the virtual
-environment before configuring CMake so it finds the correct Sphinx executable.
+Install Doxygen, Python 3.12 and the tools for rendering equations.
+On Ubuntu, install `doxygen texlive-latex-extra ghostscript`.
+Graphviz is optional. Activate the virtual environment before configuring CMake
+so it finds the correct Sphinx executable.
 
 ```sh
 python3 -m venv build/docs-venv
@@ -36,10 +38,16 @@ builds the site for pull requests and publishes the HTML directory to
 Write a `///` comment above each public declaration in `include/spatia/`,
 before the template parameters. Describe the operation in the first sentence.
 Use the remaining text for constraints, units, exceptional cases and examples.
+For overloads of one operation, put the shared contract under `@name` and
+enclose the signatures in `@{` and `@}`. Document overload-specific behaviour
+at the declaration when it differs from the shared contract.
 
-Doxygen generates HTML and XML from the headers. Sphinx reads the XML to
-build the [Reference](../reference.md) and links each overload to its full
-declaration. The build checks for missing summaries and broken member anchors.
-When adding a module, add its page under `docs/reference/` and list it in
-`docs/reference.md`. The `topic` function in `docs/api_reference.py` handles
-headers that belong in a different section from their directory.
+Doxygen builds the [API reference](../reference.rst) directly from the headers.
+Use `@addtogroup` and `@{` / `@}` to place declarations in a module defined in
+`docs/doxygen/main.dox`. Add examples to `docs/doxygen/examples.cpp` and
+include them with `@snippet{trimleft} examples.cpp name`. The documentation target
+compiles and runs the examples, then checks summaries and member links.
+
+A new transformation also needs a row in the type tables in `main.dox` and a
+"Related functions" list in its class comment. The documentation target fails if
+the row is missing or the list omits a function that takes or returns the type.

@@ -7,9 +7,48 @@
 
 namespace spatia {
 
-/// Pure translation mapping objects from `From` into `To`, in that direction
-/// only. Use `inverse()` for the opposite direction, or
-/// `BiTranslation` when a single object has to serve both directions.
+/// @addtogroup transforms
+/// @{
+
+/// A change of origin between frames with equally oriented axes.
+///
+/// The offset @f$t@f$ is the position of the source origin in the destination frame.
+/// Points move by this offset. Displacements and directions keep their components.
+/// In homogeneous coordinates, a point has final component 1. A displacement has final component 0,
+/// so the offset affects only points.
+///
+/// @par 2D
+/// The last column is the source origin expressed in the destination frame.
+/// @f[
+/// \begin{pmatrix}x'\\y'\\1\end{pmatrix}=
+/// \begin{pmatrix}1&0&t_x\\[2pt]
+/// 0&1&t_y\\[2pt]
+/// 0&0&1\end{pmatrix}
+/// \begin{pmatrix}x\\y\\1\end{pmatrix}.
+/// @f]
+///
+/// @par 3D
+/// The same rule applies in three dimensions.
+/// @f[
+/// \begin{pmatrix}x'\\y'\\z'\\1\end{pmatrix}=
+/// \begin{pmatrix}1&0&0&t_x\\[2pt]
+/// 0&1&0&t_y\\[2pt]
+/// 0&0&1&t_z\\[2pt]
+/// 0&0&0&1\end{pmatrix}
+/// \begin{pmatrix}x\\y\\z\\1\end{pmatrix}.
+/// @f]
+///
+/// @par Example
+/// Place a robot in the world by specifying the world coordinates of its origin.
+/// @snippet{trimleft} examples.cpp translation
+///
+/// @par Related functions
+/// - Create with @ref spatia::make_translation "make_translation" or
+///   @ref spatia::as_translation "as_translation".
+/// - Convert with @ref spatia::to_rigid "to_rigid", @ref spatia::to_affine "to_affine" and
+///   @ref spatia::to_projective "to_projective".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Translation {
     static_assert(dimension_v<From> == dimension_v<To>);
@@ -27,12 +66,15 @@ class Translation {
 
     /// Use a zero offset between aligned frames.
     constexpr Translation() = default;
-    /// Set the offset from the destination origin to the source origin in destination coordinates.
+    /// Low-level, prefer @ref spatia::make_translation "make_translation".
+    ///
+    /// Stores the offset from the destination origin to the source origin in destination coordinates.
+    /// These functions are usually a better choice.
+    /// - @ref spatia::make_translation "make_translation" takes the position of the source origin.
+    /// - @ref spatia::as_translation "as_translation" converts a rigid or affine transform that keeps the axes.
     constexpr explicit Translation(Vector<To> translation) : translation_(translation) {}
-    /// The origin of `From` expressed in `To`: maps `Point<From>{}` to `from_origin_in_to`.
-    constexpr explicit Translation(Point<To> from_origin_in_to) : Translation(from_origin_in_to - Point<To>{}) {}
 
-    /// Borrow the offset added to point coordinates.
+    /// Return the offset added to point coordinates.
     constexpr const Vector<To>& translation() const noexcept { return translation_; }
 
     /// Add the offset and express the point in the destination frame.
@@ -47,7 +89,7 @@ class Translation {
     Dir<To> operator()(const Dir<From>& direction, Tag<Dir<To>> = {}) const {
         return Dir<To>::from_vec(to_vector(direction).to_vec());
     }
-    /// Translate an anchor of the line and preserve its direction.
+    /// Shift the whole line without changing its orientation.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
     /// Shift the plane along with the origin, preserving the normal.
     Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
@@ -62,9 +104,43 @@ class Translation {
     Vector<To> translation_;
 };
 
-/// Translation usable in both directions: it is a
-/// `Translation<A, B>` and a `Translation<B, A>` at the same
-/// time, so the transform graph can traverse it either way.
+/// @}
+
+/// @addtogroup transforms
+/// @{
+
+/// A translation between aligned frames in both directions.
+///
+/// The last column gives the offset in each direction. The two offsets have opposite signs.
+///
+/// @par 2D
+/// @f[
+/// H_{A\to B}=\begin{pmatrix}1&0&t_x\\[2pt]
+/// 0&1&t_y\\[2pt]
+/// 0&0&1\end{pmatrix},\qquad
+/// H_{B\to A}=\begin{pmatrix}1&0&-t_x\\[2pt]
+/// 0&1&-t_y\\[2pt]
+/// 0&0&1\end{pmatrix}.
+/// @f]
+///
+/// @par 3D
+/// @f[
+/// H_{A\to B}=\begin{pmatrix}1&0&0&t_x\\[2pt]
+/// 0&1&0&t_y\\[2pt]
+/// 0&0&1&t_z\\[2pt]
+/// 0&0&0&1\end{pmatrix},\qquad
+/// H_{B\to A}=\begin{pmatrix}1&0&0&-t_x\\[2pt]
+/// 0&1&0&-t_y\\[2pt]
+/// 0&0&1&-t_z\\[2pt]
+/// 0&0&0&1\end{pmatrix}.
+/// @f]
+///
+/// @par Related functions
+/// - Create with @ref spatia::make_translation "make_translation" followed by
+///   @ref spatia::to_bidirectional "to_bidirectional".
+/// - Swap the frames with @ref spatia::inverse "inverse".
+/// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
+/// @see @ref spatia::Translation for the forward mapping.
 template <class A, class B>
 class BiTranslation : public Translation<A, B>, public Translation<B, A> {
    public:
@@ -82,11 +158,12 @@ class BiTranslation : public Translation<A, B>, public Translation<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     constexpr BiTranslation() : BiTranslation(Translation<A, B>{}) {}
-    /// Use the supplied offset from A to B and its negative for the return path.
+    /// Low-level, prefer @ref spatia::make_translation "make_translation" with
+    /// @ref spatia::to_bidirectional "to_bidirectional".
+    ///
+    /// Stores an offset from A to B and its negative for the return path.
     constexpr explicit BiTranslation(Vector<B> translation) : BiTranslation(Translation<A, B>{translation}) {}
-    /// The origin of `A` expressed in `B`.
-    constexpr explicit BiTranslation(Point<B> a_origin_in_b) : BiTranslation(Translation<A, B>{a_origin_in_b}) {}
-    /// Store the forward mapping and compute its inverse.
+    /// Make the given mapping available in both directions.
     constexpr BiTranslation(Translation<A, B> forward)
         : Translation<A, B>(forward), Translation<B, A>(forward.inverse()) {}
 
@@ -99,6 +176,8 @@ class BiTranslation : public Translation<A, B>, public Translation<B, A> {
         return BiTranslation<B, A>{static_cast<const Translation<B, A>&>(*this)};
     }
 };
+
+/// @}
 
 // Implementation ======================================================================================================
 

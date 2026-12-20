@@ -5,17 +5,22 @@
 
 namespace spatia {
 
+/// @addtogroup matrix
+/// @{
+
 /// The angle of `From` in `To` about their shared X axis, when interpreted as a `From` -> `To` rotation.
-/// Positive angles follow the right-hand rule around the positive X axis in `To` (Y towards Z).
+/// Use the @ref rotation_signs "right-hand rule" about +X. A positive quarter turn maps +Y to +Z.
 Matrix<3, 3> rotation_x(Angle angle_of_from_in_to);
 
 /// The angle of `From` in `To` about their shared Y axis, when interpreted as a `From` -> `To` rotation.
-/// Positive angles follow the right-hand rule around the positive Y axis in `To` (Z towards X).
+/// Use the @ref rotation_signs "right-hand rule" about +Y. A positive quarter turn maps +Z to +X.
 Matrix<3, 3> rotation_y(Angle angle_of_from_in_to);
 
 /// The angle of `From` in `To` about their shared Z axis, when interpreted as a `From` -> `To` rotation.
-/// Positive angles follow the right-hand rule around the positive Z axis in `To` (X towards Y).
+/// Use the @ref rotation_signs "right-hand rule" about +Z. A positive quarter turn maps +X to +Y.
 Matrix<3, 3> rotation_z(Angle angle_of_from_in_to);
+
+/// @}
 
 // Implementation ======================================================================================================
 

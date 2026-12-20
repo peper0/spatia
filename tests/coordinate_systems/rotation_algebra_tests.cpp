@@ -46,35 +46,36 @@ TEST(QuaternionTest, UsesScalarFirstHamiltonActiveRotationConvention) {
     const Quaternion quarter_turn_z{half_sqrt_two, 0.0, 0.0, half_sqrt_two};
     const Quaternion quarter_turn_x{half_sqrt_two, half_sqrt_two, 0.0, 0.0};
 
-    const auto z_rotation = to_rotation<FrameB, FrameC>(quarter_turn_z);
-    const auto x_rotation = to_rotation<FrameA, FrameB>(quarter_turn_x);
-    const auto quaternion_composition = to_rotation<FrameA, FrameC>(quarter_turn_z * quarter_turn_x);
+    const auto z_rotation = make_rotation<FrameB, FrameC>(quarter_turn_z);
+    const auto x_rotation = make_rotation<FrameA, FrameB>(quarter_turn_x);
+    const auto quaternion_composition = make_rotation<FrameA, FrameC>(quarter_turn_z * quarter_turn_x);
 
     expect_matrix_near(quaternion_composition.to_matrix(), (z_rotation * x_rotation).to_matrix());
-    expect_coordinates_near(to_rotation<FrameA, FrameB>(quarter_turn_z)(Vector<FrameA>{1.0, 0.0, 0.0}), 0.0, 1.0, 0.0);
+    expect_coordinates_near(make_rotation<FrameA, FrameB>(quarter_turn_z)(Vector<FrameA>{1.0, 0.0, 0.0}), 0.0, 1.0,
+                            0.0);
 
-    EXPECT_THROW(static_cast<void>(to_rotation<FrameA, FrameB>(Quaternion{})), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(make_rotation<FrameA, FrameB>(Quaternion{})), std::invalid_argument);
 }
 
 TEST(EulerTest, RoundTripsZyxAndCanonicalizesGimbalLock) {
     const EulerZYX<FrameA, FrameB> angles{Angle::from_radians(0.7), Angle::from_radians(-0.4),
                                           Angle::from_radians(0.3)};
-    const auto rotation = to_rotation(angles);
+    const auto rotation = make_rotation(angles);
     const auto recovered = to_euler_zyx(rotation);
 
     EXPECT_NEAR(recovered.x().to_radians(), angles.x().to_radians(), tolerance);
     EXPECT_NEAR(recovered.y().to_radians(), angles.y().to_radians(), tolerance);
     EXPECT_NEAR(recovered.z().to_radians(), angles.z().to_radians(), tolerance);
 
-    const auto from_quaternion = to_rotation<FrameA, FrameB>(to_quaternion(rotation));
+    const auto from_quaternion = make_rotation<FrameA, FrameB>(to_quaternion(rotation));
     expect_matrix_near(from_quaternion.to_matrix(), rotation.to_matrix());
 
-    const auto locked = to_rotation(EulerZYX<FrameA, FrameB>{
+    const auto locked = make_rotation(EulerZYX<FrameA, FrameB>{
         Angle::from_radians(-0.3), Angle::from_radians(std::numbers::pi / 2.0), Angle::from_radians(0.4)});
     const auto canonical = to_euler_zyx(locked);
     EXPECT_NEAR(canonical.x().to_radians(), 0.0, tolerance);
     EXPECT_NEAR(canonical.y().to_radians(), std::numbers::pi / 2.0, tolerance);
-    expect_matrix_near(to_rotation(canonical).to_matrix(), locked.to_matrix());
+    expect_matrix_near(make_rotation(canonical).to_matrix(), locked.to_matrix());
 }
 
 TEST(MatrixTest, InvertsThreeByThreeMatricesAndRejectsSingularOnes) {
@@ -90,9 +91,9 @@ TEST(MatrixTest, InvertsThreeByThreeMatricesAndRejectsSingularOnes) {
 
 TEST(TransformCompositionTest, RotationFollowedByRotationStaysRotation) {
     const Rotation<FrameA, FrameB> first =
-        to_rotation(EulerZYX<FrameA, FrameB>{Angle::from_radians(0.3), Angle{}, Angle{}});
+        make_rotation(EulerZYX<FrameA, FrameB>{Angle::from_radians(0.3), Angle{}, Angle{}});
     const Rotation<FrameB, FrameC> second =
-        to_rotation(EulerZYX<FrameB, FrameC>{Angle{}, Angle::from_radians(-0.4), Angle{}});
+        make_rotation(EulerZYX<FrameB, FrameC>{Angle{}, Angle::from_radians(-0.4), Angle{}});
     const auto combined = second * first;
 
     static_assert(std::same_as<std::remove_cvref_t<decltype(combined)>, Rotation<FrameA, FrameC>>);
@@ -103,8 +104,8 @@ TEST(TransformCompositionTest, RotationFollowedByRotationStaysRotation) {
 }
 
 TEST(TransformCompositionTest, SelectedRigidCombinationsStayRigid) {
-    const auto rotation_ab = to_rotation(EulerZYX<FrameA, FrameB>{Angle::from_radians(0.3), Angle{}, Angle{}});
-    const auto rotation_bc = to_rotation(EulerZYX<FrameB, FrameC>{Angle{}, Angle::from_radians(-0.4), Angle{}});
+    const auto rotation_ab = make_rotation(EulerZYX<FrameA, FrameB>{Angle::from_radians(0.3), Angle{}, Angle{}});
+    const auto rotation_bc = make_rotation(EulerZYX<FrameB, FrameC>{Angle{}, Angle::from_radians(-0.4), Angle{}});
     const Rigid<FrameA, FrameB> rigid_ab{rotation_ab.to_matrix(), Point<FrameB>{1.0, 2.0, 3.0}};
     const Rigid<FrameB, FrameC> rigid_bc{rotation_bc.to_matrix(), Point<FrameC>{4.0, 5.0, 6.0}};
     const FrameA::Point input{2.0, -1.0, 0.5};
@@ -138,6 +139,41 @@ TEST(TransformCompositionTest, AffineFollowedByAffineStaysAffine) {
     static_assert(std::same_as<std::remove_cvref_t<decltype(combined)>, Affine<PlaneA, PlaneC>>);
     const auto sequential = second(first(input));
     expect_coordinates_near(combined(input), sequential[0], sequential[1]);
+}
+
+template <class Second, class First>
+void expect_affine_product(const Second& second, const First& first) {
+    const auto product = second * first;
+    const auto piped = first | second;
+    static_assert(std::same_as<decltype(product), const Affine<PlaneA, PlaneC>>);
+    static_assert(std::same_as<decltype(piped), const Affine<PlaneA, PlaneC>>);
+
+    const PlaneA::Point point{2.0, -1.0};
+    const auto expected_point = second(first(point));
+    expect_coordinates_near(product(point), expected_point[0], expected_point[1]);
+    expect_coordinates_near(piped(point), expected_point[0], expected_point[1]);
+
+    const PlaneA::Vector vector{0.5, 3.0};
+    const auto expected_vector = second(first(vector));
+    expect_coordinates_near(product(vector), expected_vector[0], expected_vector[1]);
+}
+
+TEST(TransformCompositionTest, AffineCombinesWithEveryNarrowerKind) {
+    const Affine<PlaneA, PlaneB> affine_ab{SquareMatrix<2>{2.0, 1.0, 0.0, 3.0}, PlaneB::Vector{1.0, 2.0}};
+    const Affine<PlaneB, PlaneC> affine_bc{SquareMatrix<2>{1.0, 0.5, -0.25, 1.0}, PlaneC::Vector{-3.0, 4.0}};
+    const auto rotation_ab = make_rotation<PlaneA, PlaneB>(Angle::from_radians(0.3));
+    const auto rotation_bc = make_rotation<PlaneB, PlaneC>(Angle::from_radians(-0.7));
+    const auto translation_ab = make_translation<PlaneA>(PlaneB::Point{5.0, -6.0});
+    const auto translation_bc = make_translation<PlaneB>(PlaneC::Point{7.0, 8.0});
+    const auto rigid_ab = make_rigid<PlaneA>(PlaneB::Point{1.5, 2.5}, Angle::from_radians(1.1));
+    const auto rigid_bc = make_rigid<PlaneB>(PlaneC::Point{-2.0, 0.5}, Angle::from_radians(0.9));
+
+    expect_affine_product(affine_bc, rotation_ab);
+    expect_affine_product(affine_bc, translation_ab);
+    expect_affine_product(affine_bc, rigid_ab);
+    expect_affine_product(rotation_bc, affine_ab);
+    expect_affine_product(translation_bc, affine_ab);
+    expect_affine_product(rigid_bc, affine_ab);
 }
 
 // The generic composition operator must not swallow ordinary multiplication,
@@ -176,7 +212,7 @@ static_assert(std::same_as<decltype(std::declval<const Rigid<FrameA, FrameB>&>()
 
 TEST(BiTransformTest, RotationExposesBothDirectionsFromOneObject) {
     const auto forward =
-        to_rotation(EulerZYX<FrameA, FrameB>{Angle::from_radians(0.3), Angle::from_radians(-0.2), Angle{}});
+        make_rotation(EulerZYX<FrameA, FrameB>{Angle::from_radians(0.3), Angle::from_radians(-0.2), Angle{}});
     const BiRotation<FrameA, FrameB> both{forward};
 
     const Vector<FrameA> input{1.0, 2.0, 3.0};
@@ -185,29 +221,29 @@ TEST(BiTransformTest, RotationExposesBothDirectionsFromOneObject) {
     expect_coordinates_near(both(rotated), input[0], input[1], input[2]);
 
     expect_matrix_near(both.inverse().to_matrix(), forward.inverse().to_matrix());
-    expect_matrix_near(to_rotation<FrameA, FrameB>(forward.to_quaternion()).to_matrix(), forward.to_matrix());
+    expect_matrix_near(make_rotation<FrameA, FrameB>(forward.to_quaternion()).to_matrix(), forward.to_matrix());
 }
 
 TEST(BiTransformTest, RigidRoundTripsPoints) {
-    const Point<FrameB> a_origin_in_b{1.0, 2.0, 3.0};
-    const BiRigid<FrameA, FrameB> both{rotation_z(Angle::from_radians(0.4)), a_origin_in_b};
+    const Point<FrameB> origin_of_a_in_b{1.0, 2.0, 3.0};
+    const BiRigid<FrameA, FrameB> both{rotation_z(Angle::from_radians(0.4)), origin_of_a_in_b};
 
-    EXPECT_EQ(both.from_origin_in_to(), a_origin_in_b);
-    EXPECT_EQ(both(Point<FrameA>{}), a_origin_in_b);
-    expect_coordinates_near(both(a_origin_in_b), 0.0, 0.0, 0.0);
+    EXPECT_EQ(both.origin_of_from_in_to(), origin_of_a_in_b);
+    EXPECT_EQ(both(Point<FrameA>{}), origin_of_a_in_b);
+    expect_coordinates_near(both(origin_of_a_in_b), 0.0, 0.0, 0.0);
 
     const Point<FrameA> input{2.0, -1.0, 0.5};
     const Point<FrameB> moved = both(input);
     expect_coordinates_near(both(moved), input[0], input[1], input[2]);
 }
 
-TEST(RigidTest, ConstructsThroughDeducedIntermediateFrame) {
+TEST(RigidTest, ComposesTranslationThenRotation) {
     constexpr Rotation<PlaneB, PlaneC> rotation{Matrix<2, 2>{0.0, -1.0, 1.0, 0.0}};
-    constexpr Translation<PlaneA, PlaneB> translation{Point<PlaneB>{1.0, 2.0}};
-    constexpr auto rigid = Rigid{rotation, translation};
+    constexpr auto translation = make_translation<PlaneA>(Point<PlaneB>{1.0, 2.0});
+    constexpr auto rigid = translation | rotation;
 
     static_assert(std::same_as<std::remove_cvref_t<decltype(rigid)>, Rigid<PlaneA, PlaneC>>);
-    static_assert(rigid.from_origin_in_to() == Point<PlaneC>{-2.0, 1.0});
+    static_assert(rigid.origin_of_from_in_to() == Point<PlaneC>{-2.0, 1.0});
     static_assert(rigid.inverse()(Point<PlaneC>{-2.0, 1.0}) == Point<PlaneA>{});
 
     const Point<PlaneA> input{3.0, 4.0};
@@ -216,13 +252,13 @@ TEST(RigidTest, ConstructsThroughDeducedIntermediateFrame) {
     EXPECT_EQ(rigid(Vector<PlaneA>{3.0, 4.0}), (Vector<PlaneC>{-4.0, 3.0}));
 }
 
-TEST(BiTransformTest, ConstructsRigidThroughDeducedIntermediateFrame) {
+TEST(BiTransformTest, MakesComposedRigidBidirectional) {
     const Rotation<FrameB, FrameC> rotation{rotation_z(degrees(90.0))};
-    const Translation<FrameA, FrameB> translation{Point<FrameB>{1.0, 2.0, 3.0}};
-    const auto both = BiRigid{rotation, translation};
+    const auto translation = make_translation<FrameA>(Point<FrameB>{1.0, 2.0, 3.0});
+    const auto both = to_bidirectional(translation | rotation);
 
     static_assert(std::same_as<std::remove_cvref_t<decltype(both)>, BiRigid<FrameA, FrameC>>);
-    expect_coordinates_near(both.from_origin_in_to(), -2.0, 1.0, 3.0);
+    expect_coordinates_near(both.origin_of_from_in_to(), -2.0, 1.0, 3.0);
 
     const Point<FrameA> input{4.0, -1.0, 0.5};
     const Point<FrameC> expected{-1.0, 5.0, 3.5};
@@ -232,7 +268,7 @@ TEST(BiTransformTest, ConstructsRigidThroughDeducedIntermediateFrame) {
 }
 
 TEST(Rotation2DTest, RotatesInThePlaneAndRoundTripsAngle) {
-    const auto rotation = to_rotation<PlaneA, PlaneB>(Angle::from_degrees(90.0));
+    const auto rotation = make_rotation<PlaneA, PlaneB>(Angle::from_degrees(90.0));
     const auto rotated = rotation(Vector<PlaneA>{1.0, 0.0});
     expect_coordinates_near(rotated, 0.0, 1.0);
     EXPECT_NEAR(to_angle(rotation).to_degrees(), 90.0, tolerance);
@@ -241,7 +277,7 @@ TEST(Rotation2DTest, RotatesInThePlaneAndRoundTripsAngle) {
     expect_coordinates_near(both(rotated), 1.0, 0.0);
 
     const Rigid<PlaneA, PlaneB> rigid{rotation.to_matrix(), Point<PlaneB>{10.0, 20.0}};
-    EXPECT_EQ(rigid(Point<PlaneA>{}), rigid.from_origin_in_to());
+    EXPECT_EQ(rigid(Point<PlaneA>{}), rigid.origin_of_from_in_to());
     expect_coordinates_near(rigid(Point<PlaneA>{1.0, 0.0}), 10.0, 21.0);
     expect_coordinates_near(rigid.inverse()(Point<PlaneB>{10.0, 21.0}), 1.0, 0.0);
 }
@@ -257,8 +293,8 @@ TEST(TranslationTest, RetagsVectorsAndMovesOnlyPoints) {
 }
 
 TEST(TranslationTest, MixesWithRotationsAndRigidTransformsIntoRigid) {
-    const auto quarter_turn_ab = to_rotation<PlaneA, PlaneB>(Angle::from_degrees(90.0));
-    const auto quarter_turn_bc = to_rotation<PlaneB, PlaneC>(Angle::from_degrees(90.0));
+    const auto quarter_turn_ab = make_rotation<PlaneA, PlaneB>(Angle::from_degrees(90.0));
+    const auto quarter_turn_bc = make_rotation<PlaneB, PlaneC>(Angle::from_degrees(90.0));
     const Translation<PlaneA, PlaneB> translation_ab{Vector<PlaneB>{1.0, 2.0}};
     const Translation<PlaneB, PlaneC> translation_bc{Vector<PlaneC>{10.0, 20.0}};
     const Rigid<PlaneA, PlaneB> rigid_ab{quarter_turn_ab.to_matrix(), translation_ab(Point<PlaneA>{})};

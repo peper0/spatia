@@ -1,4 +1,5 @@
 find_package(Doxygen REQUIRED OPTIONAL_COMPONENTS dot)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 find_program(SPHINX_EXECUTABLE NAMES sphinx-build)
 
 if (NOT SPHINX_EXECUTABLE)
@@ -18,17 +19,19 @@ endif ()
 
 set(SPATIA_INCLUDE_DIR "${CMAKE_CURRENT_LIST_DIR}/../include")
 set(SPATIA_SPHINX_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/html")
-# Publish Doxygen HTML alongside Sphinx. Keep the XML input to Sphinx outside the site.
+add_executable(spatia_api_examples EXCLUDE_FROM_ALL doxygen/examples.cpp)
+target_link_libraries(spatia_api_examples PRIVATE spatia::spatia)
+
 set(SPATIA_DOXYGEN_OUTPUT "${SPATIA_SPHINX_OUTPUT}/api")
 set(SPATIA_DOXYFILE "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile")
 configure_file(Doxyfile.in "${SPATIA_DOXYFILE}" @ONLY)
 
 add_custom_target(
         spatia_docs
-        COMMAND "${CMAKE_COMMAND}" -E make_directory "${SPATIA_DOXYGEN_OUTPUT}"
-        COMMAND "${DOXYGEN_EXECUTABLE}" "${SPATIA_DOXYFILE}"
+        COMMAND spatia_api_examples
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_LIST_DIR}/doxygen/build_api.py"
+                "${DOXYGEN_EXECUTABLE}" "${SPATIA_DOXYFILE}"
         COMMAND "${SPHINX_EXECUTABLE}" -b html -W --keep-going
-                -D "doxygen_xml=${CMAKE_CURRENT_BINARY_DIR}/xml"
                 -d "${CMAKE_CURRENT_BINARY_DIR}/doctrees"
                 "${CMAKE_CURRENT_LIST_DIR}" "${SPATIA_SPHINX_OUTPUT}"
         COMMENT "Building spatia documentation with Doxygen and Sphinx"

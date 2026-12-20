@@ -7,20 +7,31 @@
 
 namespace spatia {
 
-/// Semantic angle with explicit unit factories.
+/// @addtogroup angle
+/// @{
+
+/// A signed angular measure that can span multiple turns.
+///
+/// The sign is carried by the value. The operation using it determines the axis.
+/// For rotations see the @ref rotation_signs "right-hand rule".
+/// Arithmetic preserves complete turns. Normalize only when a wrapped angle is needed.
+/// @snippet{trimleft} examples.cpp angle
+///
+/// On the unit circle, positive angles run from +X toward +Y.
+/// @snippet{trimleft} examples.cpp trigonometry
 class Angle {
    public:
     /// Construct a zero angle.
     constexpr Angle() = default;
 
-    /// Store an angle in radians without wrapping.
+    /// Construct an angle from radians, preserving complete turns.
     static constexpr Angle from_radians(Scalar radians) noexcept { return Angle{radians}; }
-    /// Convert degrees to radians without wrapping.
+    /// Construct an angle from degrees, preserving complete turns.
     static constexpr Angle from_degrees(Scalar degrees) noexcept {
         return Angle{degrees * std::numbers::pi_v<Scalar> / Scalar{180}};
     }
 
-    /// Read the stored angle in radians.
+    /// Express the full angle in radians, including complete turns.
     constexpr Scalar to_radians() const noexcept { return radians_; }
     /// Express the full angle in degrees, including complete turns.
     constexpr Scalar to_degrees() const noexcept { return radians_ * Scalar{180} / std::numbers::pi_v<Scalar>; }
@@ -38,7 +49,7 @@ class Angle {
         radians_ -= other.radians_;
         return *this;
     }
-    /// Compare stored radians exactly, including full turns.
+    /// Compare angles exactly, including full turns.
     constexpr bool operator==(const Angle&) const = default;
 
    private:
@@ -47,8 +58,64 @@ class Angle {
     Scalar radians_{};
 };
 
-/// Constructs an angle from a value in degrees.
+/// Construct a signed angle in degrees, preserving complete turns and the sign.
 constexpr Angle degrees(Scalar value) noexcept;
+
+/// @name Trigonometric functions
+/// Angles are measured from +X toward +Y on the unit circle. Avoid poles where the denominator
+/// vanishes. Rounding near a pole can produce a very large finite value.
+/// @{
+
+/// Return the sine of the angle, the Y coordinate on the unit circle.
+/// @see @ref spatia::cos "cos"
+inline Scalar sin(Angle angle) noexcept;
+
+/// Return the cosine of the angle, the X coordinate on the unit circle.
+/// @see @ref spatia::sin "sin"
+inline Scalar cos(Angle angle) noexcept;
+
+/// Return the tangent @f$\sin\theta/\cos\theta@f$ for nonzero cosine.
+inline Scalar tan(Angle angle) noexcept;
+
+/// Return the cotangent @f$\cos\theta/\sin\theta@f$ for nonzero sine.
+inline Scalar cot(Angle angle) noexcept;
+
+/// Return the secant @f$1/\cos\theta@f$ for nonzero cosine.
+inline Scalar sec(Angle angle) noexcept;
+
+/// Return the cosecant @f$1/\sin\theta@f$ for nonzero sine.
+inline Scalar csc(Angle angle) noexcept;
+/// @}
+
+/// @name Inverse trigonometric functions
+/// Each function returns an Angle in its principal range. Qualify these calls with
+/// `spatia::` to distinguish them from functions returning scalar radians.
+/// @snippet{trimleft} examples.cpp inverse_trigonometry
+/// @{
+
+/// Return the angle in [−90°, 90°] with the given sine in [−1, 1].
+inline Angle asin(Scalar value) noexcept;
+
+/// Return the angle in [0°, 180°] with the given cosine in [−1, 1].
+inline Angle acos(Scalar value) noexcept;
+
+/// Return the angle in (−90°, 90°) with the given tangent.
+/// @see @ref spatia::atan2 "atan2" for a direction in any quadrant.
+inline Angle atan(Scalar value) noexcept;
+
+/// Return the signed angle from +X toward (x, y) in [−180°, 180°], positive toward +Y.
+/// Pass Y first. The origin has no defined direction.
+inline Angle atan2(Scalar y, Scalar x) noexcept;
+
+/// Return the angle in (0°, 180°) with the given cotangent.
+inline Angle acot(Scalar value) noexcept;
+
+/// Return the angle in [0°, 180°] excluding 90° with the given secant of magnitude at least one.
+inline Angle asec(Scalar value) noexcept;
+
+/// Return the angle in [−90°, 90°] excluding zero with the given cosecant of magnitude at least one.
+inline Angle acsc(Scalar value) noexcept;
+/// @}
 
 /// Sum two angles without wrapping.
 constexpr Angle operator+(Angle left, Angle right) noexcept;
@@ -56,12 +123,17 @@ constexpr Angle operator+(Angle left, Angle right) noexcept;
 constexpr Angle operator-(Angle left, Angle right) noexcept;
 /// Reverse the sense of rotation.
 constexpr Angle operator-(Angle angle) noexcept;
-/// Multiply the angle by a scalar.
+/// @name Scaling an angle (operator* and operator/)
+/// Scale the angle without wrapping the result. A negative factor reverses the sense of rotation.
+/// Multiplication accepts either operand order. Division by a nonzero scalar scales by its reciprocal.
+/// @{
 constexpr Angle operator*(Angle angle, Scalar scale) noexcept;
-/// Scale the angle by the left operand.
 constexpr Angle operator*(Scalar scale, Angle angle) noexcept;
-/// Divide the angle by a nonzero scalar.
+
 constexpr Angle operator/(Angle angle, Scalar scale) noexcept;
+/// @}
+
+/// @}
 
 // Implementation ======================================================================================================
 
@@ -82,6 +154,32 @@ inline Angle Angle::normalized_signed() const noexcept {
 }
 
 constexpr Angle degrees(Scalar value) noexcept { return Angle::from_degrees(value); }
+
+inline Scalar sin(Angle angle) noexcept { return std::sin(angle.to_radians()); }
+
+inline Scalar cos(Angle angle) noexcept { return std::cos(angle.to_radians()); }
+
+inline Scalar tan(Angle angle) noexcept { return std::tan(angle.to_radians()); }
+
+inline Scalar cot(Angle angle) noexcept { return cos(angle) / sin(angle); }
+
+inline Scalar sec(Angle angle) noexcept { return Scalar{1} / cos(angle); }
+
+inline Scalar csc(Angle angle) noexcept { return Scalar{1} / sin(angle); }
+
+inline Angle asin(Scalar value) noexcept { return Angle::from_radians(std::asin(value)); }
+
+inline Angle acos(Scalar value) noexcept { return Angle::from_radians(std::acos(value)); }
+
+inline Angle atan(Scalar value) noexcept { return Angle::from_radians(std::atan(value)); }
+
+inline Angle atan2(Scalar y, Scalar x) noexcept { return Angle::from_radians(std::atan2(y, x)); }
+
+inline Angle acot(Scalar value) noexcept { return spatia::atan2(Scalar{1}, value); }
+
+inline Angle asec(Scalar value) noexcept { return spatia::acos(Scalar{1} / value); }
+
+inline Angle acsc(Scalar value) noexcept { return spatia::asin(Scalar{1} / value); }
 
 constexpr Angle operator+(Angle left, Angle right) noexcept {
     left += right;

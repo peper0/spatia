@@ -9,9 +9,23 @@
 
 namespace spatia {
 
-/// Normalized direction in a concrete coordinate system. Construction
-/// normalizes; the coordinates are read through `to_vector()`, so the
-/// invariant cannot be broken.
+/// @addtogroup dir
+/// @{
+
+/// A direction in a named coordinate frame, represented by a unit vector.
+///
+/// @par 2D directions
+/// Two nonzero vectors pointing the same way have the same direction, regardless of length.
+/// For a signed angle from +X toward +Y, pass the frame explicitly to @ref spatia::to_dir(Angle) "to_dir".
+/// @snippet{trimleft} examples.cpp direction_2d
+///
+/// @par 3D directions
+/// Supply a vector or use @ref spatia::EulerZY with @ref spatia::to_dir(const EulerZY<System>&) "to_dir".
+/// A positive angle about Z turns +X toward +Y. A positive angle about the rotated Y axis tilts +X′ toward −Z.
+/// @snippet{trimleft} examples.cpp direction_3d
+///
+/// Equality compares unit components exactly. Allow for rounding when comparing directions
+/// computed from angles with those obtained from vectors.
 template <class System>
 class Dir {
     static_assert(dimension_v<System> > 0);
@@ -20,9 +34,9 @@ class Dir {
     /// Number of axes in the frame.
     static constexpr std::size_t dimension = dimension_v<System>;
 
-    /// Normalize raw coordinates. A zero vector throws std::invalid_argument.
+    /// Find the direction specified by raw components. A zero vector throws std::invalid_argument.
     static Dir from_vec(const Vec<dimension>& coordinates) { return dir_of(Vector<System>{coordinates}); }
-    /// Normalize a displacement. A zero vector throws std::invalid_argument.
+    /// Find the direction of travel for a displacement. A zero vector throws std::invalid_argument.
     static Dir from_vector(const Vector<System>& vector) { return dir_of(vector); }
 
     /// Compare normalized components exactly.
@@ -48,17 +62,22 @@ Dir<System> dir_of(const Vector<System>& vector);
 template <class System>
 Dir<System> dir_to(const Point<System>& point);
 
-/// Borrow the unit vector for the lifetime of the direction.
+/// Express the direction as a unit displacement. The reference is valid for the lifetime of the direction.
 template <class System>
 constexpr const Vector<System>& to_vector(const Dir<System>& direction);
 
-/// Form a displacement of signed length along the direction.
+/// @name Displacement along a direction (operator*)
+/// Multiply a direction by a signed length in either order to obtain a vector in the same frame. A negative
+/// length reverses the direction.
+/// @{
 template <class System>
 constexpr Vector<System> operator*(const Dir<System>& direction, Scalar length);
 
-/// Scale the unit vector, reversing it for negative lengths.
 template <class System>
 constexpr Vector<System> operator*(Scalar length, const Dir<System>& direction);
+/// @}
+
+/// @}
 
 // Implementation ======================================================================================================
 

@@ -20,14 +20,14 @@ struct Picture { static constexpr std::size_t dimension = 2; };
 struct Camera  { static constexpr std::size_t dimension = 3; };
 struct World   { static constexpr std::size_t dimension = 3; };
 
-const Rotation<Camera, World> camera_to_world_rotation{};
+// The Camera axes are aligned with the World axes.
+auto camera_to_world = make_rigid(Point<World>{10.0, 20.0, 30.0}, EulerZYX<Camera, World>{});
 
 auto transforms = combine(
     BiAffine<View, Picture>{Matrix<2, 2>{2.0, 0.0, 0.0, 2.0},
                             Vector<Picture>{320.0, 240.0}},
     BiPerspectiveProjection<Camera, Picture>{100.0, 100.0, 320.0, 240.0},
-    BiRigid<Camera, World>{camera_to_world_rotation.to_matrix(),
-                           Point<World>{10.0, 20.0, 30.0}});
+    to_bidirectional(camera_to_world));
 
 // View pixel -> Picture pixel -> Camera direction -> World line:
 Line<World> ray = transforms.to<Line<World>>(Point<View>{0.0, 0.0});
@@ -64,8 +64,8 @@ function that builds a local graph.
 ## Choose which edges the graph can traverse
 
 - One-directional transforms contribute only their `From -> To` edges. Use the
-  `Bi*` variants (`BiRotation`, `BiRigid`, `BiAffine`,
-  `BiTranslation`) when the graph should traverse a transform both
+  `Bi*` variants (`BiRotation`, `BiTranslation`, `BiRigid`, `BiAffine`,
+  `BiPerspectiveProjection`) when the graph should traverse a transform both
   ways.
 - Rotations move points through the graph with the same shared-origin
   assumption as an ordinary `rotation(point)` call.
@@ -78,7 +78,7 @@ Use `ab | bc` to build a transform from A to C. It has the same meaning as
 `bc * ab`. Use `value | ab` to apply a transform to a value.
 
 ```cpp
-const Translation<View, Picture> crop{Point<Picture>{100, 50}};
+const auto crop = make_translation<View>(Point<Picture>{100, 50});
 const Point<View> click{20, 10};
 auto pixel = click | crop;  // Point<Picture>{120, 60}
 ```
@@ -105,8 +105,8 @@ Dir<Camera> same_ray = click | view_to_picture | picture_to_ray;
   on the right. The callable must accept the value.
 - **Composition** with `|` or `*` requires at least one declared transform.
   Built-in transforms, adapters and types with a `Transformations` list qualify.
-  When migrating `g * f` with two plain lambdas, write `Transform{g} * f`.
-  The free function `combine(f, g)` still accepts both directly.
+  To compose two plain lambdas, wrap one of them, as in `Transform{g} * f`.
+  The function `combine(f, g)` accepts both directly.
 - **Matching** uses the intermediate type. Built-in products keep their
   specialized result types. For a custom chain, one side must expose a single
   conversion and the other must have a unique matching edge. If the choice is
@@ -116,4 +116,4 @@ Dir<Camera> same_ray = click | view_to_picture | picture_to_ray;
 
 ## Complete project
 
-[`examples/guide`](https://github.com/peper0/spatia/tree/main/examples/guide) is a standalone CMake project containing four coordinate systems, domain angle facades, direction conversions, rotations, composition, inversion, a quaternion, a rigid transform, 2D types, and commented compile-time failures.
+[`examples/guide`](https://github.com/peper0/spatia/tree/main/examples/guide) is a standalone CMake project containing five coordinate systems, domain angle facades, direction conversions, rotations, composition, inversion, a quaternion, a rigid transform, 2D types, and commented compile-time failures.

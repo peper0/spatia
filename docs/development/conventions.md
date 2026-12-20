@@ -6,9 +6,7 @@ See also [Coding style](coding_style.md).
 
 ### Transforms
 
-A **transform** is a functor with one or more `operator()` overloads. A plain
-function, a lambda, `Rotation`, `Rigid`, `PerspectiveProjection`, and the results
-of `operator*` and `combine` are all transforms. A transform with more than
+A **transform** is a functor with one or more `operator()` overloads. A transform with more than
 one overload additionally declares a `Transformations` typedef listing the
 conversion edges it provides, because those cannot be inferred from a single
 signature.
@@ -36,35 +34,59 @@ through the transformed origin instead needs `Tag<Line<To>>`.
 
 ### Naming and conversions
 
-- `Rigid` is built from a rotation `Matrix` and a `Point<To>` named
-  `from_origin_in_to`, the origin of `From` expressed in `To`.
-  Its template constructor takes `Rotation<Mid, To>` and
-  `Translation<From, Mid>`, applying the translation first and then the
-  rotation. `Mid` is deduced from the arguments; `BiRigid` accepts the same
-  pair and computes the inverse direction automatically.
-  Typed transforms compose through an intermediate system, for example
+- A constructor takes only what the transform stores, such as a `Matrix`, a
+  `Vector<To>` or the projection parameters. Free functions build transforms
+  from everything else.
+  - `make_rotation` takes an angle, a quaternion or Euler angles.
+  - `make_translation` takes the origin of `From` expressed in `To`.
+  - `make_rigid` takes the same origin and an angle, a quaternion or Euler angles.
+  - `to_bidirectional` adds the reverse direction to any of them.
+
+  The destination frame follows from the point, so `make_rigid<From>(origin, angle)`
+  is enough. The documentation of each constructor names the functions to prefer.
+- No function takes a `Rotation` and a `Translation`, because their order
+  would be implicit. Compose them through an intermediate system, for example
   `Translation<Mid, To> * Rotation<From, Mid>`. The rotation shares an origin
   with `Mid`, and the translation shares axes with `To`.
-- When a type has factory functions, they are named `from_...`
-  (`Angle::from_radians`, `Dir::from_vector`).
-- Free representation and widening conversions are named `to_...`
-  (`to_rotation`, `to_euler_zyx`, `to_vector`). Checked narrowing conversions
-  use `as_...` (`as_rigid`, `as_rotation`, `as_translation`).
 - Whenever possible a conversion is a free function, so the source type does
   not have to know every representation it can convert to. When a member
   implementation is more efficient, the same function may additionally be
   provided as a method (`Rotation::to_matrix`, `Rotation::to_quaternion`).
 
+The table describes the target API tracked in [issue #18](https://github.com/peper0/spatia/issues/18).
+Until migration, checked conversions use `as_*`, and the `try_to_*` and
+transform component helpers are planned.
+
+| Wildcard | Meaning | Examples |
+|---|---|---|
+| `make_*` | Build an object from ingredients. | `make_rotation<From, To>(angle)`, `make_rigid<From>(origin, angle)`, `make_transform<Destination, Source>(f)` |
+| `to_*` | Convert the whole object. Checked conversions throw `std::invalid_argument` on failure. | `to_matrix(rotation)`, `to_affine(rigid)`, `to_rotation(rigid)` |
+| `try_to_*` | Like `to_*` but return a `std::nullopt` on failure. | `try_to_rotation(rigid)`, `try_to_rigid(affine)` |
+| `*_of` | Extract one component regardless of the others. | `dir_of(line)`, `rotation_of(rigid)`, `translation_of(affine)` |
+
+For a rigid motion with translation beyond tolerance, `rotation_of(rigid)`
+returns the rotation component, `to_rotation(rigid)` throws, and
+`try_to_rotation(rigid)` returns `std::nullopt`.
+
+The `to_*` prefix says which representation the caller wants. Whether
+`rotation.to_matrix()` reads stored data or computes the matrix depends on
+the implementation. When the input admits several interpretations, name the
+intended one explicitly. For a general quaternion, use
+`auto m = to_matrix(make_rotation<From, To>(q));` to obtain a rotation matrix.
+Store the result by value because the temporary rotation owns the matrix.
+`EulerZYX` already describes a rotation, so `to_matrix(angles)` is unambiguous.
+
 ## Mathematical conventions and decisions
 
-This page is the precise contract for representation conversions.
+This section is the precise contract for representation conversions.
 
+### Coordinate systems
 
-`CoordinateSystem<Derived, Dimension>` is an optional facade that additionally provides `Derived::Point`, `Derived::Vector`, `Derived::Dir`, and `Derived::Line` aliases. The scalar type is not configurable.
+Any type with a static constexpr `dimension` can serve as a coordinate system. Deriving from `CoordinateSystem<Derived, Dimension>` is optional. It provides the dimension and the aliases `Derived::Point`, `Derived::Vector`, `Derived::Dir` and `Derived::Line`, and in 3D also `Derived::Plane`. The scalar type is not configurable.
 
 ### Rotation convention
 
-Rotations are active, right-handed rotations acting on column vectors. `Rotation<From, To>` stores the matrix that maps coordinates expressed in `From` to coordinates expressed in `To`. It transforms in that direction only; `inverse()` returns the opposite direction, and `BiRotation<A, B>` derives from both `Rotation<A, B>` and `Rotation<B, A>` so one object serves both directions (the same pattern exists for rigid, affine, and translation transforms).
+`Rotation<From, To>` stores the matrix that maps coordinates expressed in `From` to coordinates of the same object expressed in `To`. The matrix acts on column vectors, and its columns are the axes of `From` expressed in `To`. Read as an active rotation within `To`, the same matrix turns the axes of `To` onto the axes of `From`. It transforms in that direction only; `inverse()` returns the opposite direction, and `BiRotation<A, B>` derives from both `Rotation<A, B>` and `Rotation<B, A>` so one object serves both directions (the same pattern exists for rigid, affine, and translation transforms).
 
 The direct matrix constructor has a precondition that its argument is a proper orthonormal rotation matrix. It deliberately does not repeat that validation at runtime; conversions from Euler angles and normalized quaternions satisfy the invariant by construction.
 
@@ -84,7 +106,7 @@ R = Rz(z) * Ry(y) * Rx(x)
 extrinsic X-Y-Z, with X applied first
 ```
 
-Positive angles follow the right-hand rule. Conversion from a matrix returns:
+Positive angles follow the <a href="../api/group__angle.html#rotation_signs">right-hand rule</a>. Conversion from a matrix returns:
 
 - `y` in `[-pi/2, pi/2]`;
 - `z` and `x` in `[-pi, pi]` away from numerical boundary equivalences;
@@ -114,7 +136,7 @@ For a conventional NED system `(X north, Y east, Z down)`, positive `z` turns no
 `Quaternion` is untagged algebra. Components and constructor arguments are scalar-first `(w, x, y, z)`. Multiplication is the Hamilton product. A unit quaternion acts as:
 
 ```text
-v_rotated = q * (0, v) * conjugate(q)
+v_rotated = q * (0, v) * conjugated(q)
 ```
 
 Therefore `q_left * q_right` applies `q_right` first. Both `q` and `-q` represent the same rotation. Matrix-to-quaternion conversion normalizes the result and chooses the sign for which the first non-zero component in `(w, x, y, z)` is positive.
@@ -127,17 +149,21 @@ Therefore `q_left * q_right` applies `q_right` first. Both `q` and `-q` represen
 
 `Rotation<From, To>` assumes that the two coordinate systems share an origin. It provides ordinary `rotation(object)` calls for `Point`, `Vector`, `Dir`, `Line` and 3D `Plane`, with an optional destination tag. Use `Rigid` or `Affine` when the transformation also includes an offset between origins.
 
-`Rigid::rotation()` returns the rotation matrix. Converting the whole rigid
-transform to a `Rotation<From, To>` requires `as_rotation(rigid)`, which checks
-that its translation is zero within the supplied tolerance.
-
 ### Transform hierarchy
 
-`Rotation`, `Rigid`, `Affine`, and `Projective` are separate value types with progressively weaker invariants. There is no common base class: this avoids virtual dispatch and keeps composition results concrete.
+`Rotation` and `Translation`, then `Rigid`, `Affine` and `Projective` are separate value types with progressively weaker invariants. There is no common base class: this avoids virtual dispatch and keeps composition results concrete.
 
-Multiplying two transforms yields the narrowest kind that can represent the result, so `Rotation * Rotation` is a `Rotation` while `Translation * Rotation` is a `Rigid`. `Projective` is the closure of the family: it stores a homogeneous matrix with one extra row and column, so it also covers `PerspectiveProjection`, which is projective but not affine. Any product involving a projective operand is projective.
+Products yield the narrowest kind that can represent every combination of their operand types, so `Rotation * Rotation` is a `Rotation`, `Translation * Rotation` is a `Rigid` and `Affine * Rigid` is an `Affine`. `Projective` is the closure of the family: it stores a homogeneous matrix with one extra row and column, so it also covers `PerspectiveProjection`, which is projective but not affine. Any product involving a projective operand is projective.
 
-Going the other way is a **narrowing conversion**, and it can fail: `as_rigid(affine, tolerance)`, `as_rotation(rigid, tolerance)`, and `as_translation(rigid, tolerance)` check that the argument already satisfies the narrower invariant within `tolerance` (an absolute error on matrix entries and coordinates, `default_narrowing_tolerance` by default) and throw `std::invalid_argument` otherwise. The widening direction — `to_affine`, `to_rigid` from a rotation or translation, `to_projective` — always succeeds and takes no tolerance.
+A **narrowing conversion** checks that the whole transform satisfies the
+target invariant within an absolute tolerance on matrix entries and coordinates.
+The tolerance is `default_narrowing_tolerance` unless the caller supplies another. Widening a rotation or translation to a rigid motion,
+or a rigid motion to an affine or projective transform, always succeeds and
+takes no tolerance.
+
+`as_rigid` and `as_rotation` reject reflections, which are orthonormal but have determinant −1. A reflection
+reverses handedness, so no angle, quaternion or Euler angles can describe it, and reading the orientation
+would silently return a wrong result. Use `Affine` to convert between left-handed and right-handed frames.
 
 ### Projection direction
 

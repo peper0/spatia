@@ -13,7 +13,16 @@
 
 namespace spatia {
 
-/// Algebraic matrix without coordinate-system semantics.
+/// @addtogroup matrix
+/// @{
+
+/// A fixed-size matrix representing a linear map on column vectors.
+///
+/// @tparam Rows Number of output components.
+/// @tparam Columns Number of input components.
+///
+/// Supply the entries row by row. Access them with zero-based row and column indices.
+/// @snippet{trimleft} examples.cpp matrix
 template <std::size_t Rows, std::size_t Columns>
 class Matrix {
     static_assert(Rows > 0 && Columns > 0);
@@ -50,27 +59,57 @@ template <std::size_t Dimension>
 using SquareMatrix = Matrix<Dimension, Dimension>;
 
 /// Return the square matrix with ones on the diagonal and zeros elsewhere.
+///
+/// @f[
+/// I_3 = \begin{pmatrix}1&0&0\\0&1&0\\0&0&1\end{pmatrix},\qquad I_n x=x.
+/// @f]
+/// @see @ref spatia::SquareMatrix "SquareMatrix"
 template <std::size_t Dimension>
 constexpr SquareMatrix<Dimension> identity_matrix();
 
 /// Exchange rows and columns without changing the original matrix.
+///
+/// @f[
+/// (A^{\mathsf T})_{ij}=A_{ji}.
+/// @f]
 template <std::size_t Rows, std::size_t Columns>
 constexpr Matrix<Columns, Rows> transposed(const Matrix<Rows, Columns>& matrix);
 
-/// Multiply matrices, applying the right operand first to column vectors.
+/// @name Matrix multiplication (operator*)
+/// Multiply the left matrix by a compatible matrix or column vector. Each output entry is the dot
+/// product of a row of the left operand with a column of the right operand. In a product of mappings,
+/// the right operand acts first.
+/// @{
+/// Matrix product.
+///
+/// For an @f$m \times p@f$ matrix A and a @f$p \times n@f$ matrix B, the product has shape @f$m \times n@f$.
+/// @f[
+/// (AB)_{ij}=\sum_{k=0}^{p-1} A_{ik}B_{kj}.
+/// @f]
 template <std::size_t Rows, std::size_t Inner, std::size_t Columns>
 constexpr Matrix<Rows, Columns> operator*(const Matrix<Rows, Inner>& left, const Matrix<Inner, Columns>& right);
 
-/// Multiply by a column vector, taking one dot product per row.
+/// Matrix-vector product.
+///
+/// Here @f$n@f$ is the number of columns.
+/// @f[
+/// (Ax)_i=\sum_{j=0}^{n-1}A_{ij}x_j.
+/// @f]
 template <std::size_t Rows, std::size_t Columns>
 constexpr Vec<Rows> operator*(const Matrix<Rows, Columns>& matrix, const Vec<Columns>& vector);
 
-/// Invert a 2 by 2 matrix. Throws std::invalid_argument if the determinant magnitude is at most machine
-/// epsilon.
+/// @}
+
+/// @name Inverting a 2 × 2 or 3 × 3 matrix (inverse)
+/// Return the matrix that recovers the original coordinates from the transformed ones.
+/// A determinant of magnitude at most machine epsilon throws std::invalid_argument.
+/// @snippet{trimleft} examples.cpp solve
+/// @{
 SquareMatrix<2> inverse(const SquareMatrix<2>& matrix);
-/// Invert a 3 by 3 matrix. Throws std::invalid_argument if the determinant magnitude is at most machine
-/// epsilon.
 SquareMatrix<3> inverse(const SquareMatrix<3>& matrix);
+/// @}
+
+/// @}
 
 // Implementation ======================================================================================================
 
@@ -130,8 +169,22 @@ constexpr Vec<Rows> operator*(const Matrix<Rows, Columns>& matrix, const Vec<Col
     return result;
 }
 
+namespace detail {
+
+inline Scalar determinant(const SquareMatrix<2>& matrix) {
+    return matrix(0, 0) * matrix(1, 1) - matrix(0, 1) * matrix(1, 0);
+}
+
+inline Scalar determinant(const SquareMatrix<3>& matrix) {
+    return matrix(0, 0) * (matrix(1, 1) * matrix(2, 2) - matrix(1, 2) * matrix(2, 1)) -
+           matrix(0, 1) * (matrix(1, 0) * matrix(2, 2) - matrix(1, 2) * matrix(2, 0)) +
+           matrix(0, 2) * (matrix(1, 0) * matrix(2, 1) - matrix(1, 1) * matrix(2, 0));
+}
+
+}  // namespace detail
+
 inline SquareMatrix<2> inverse(const SquareMatrix<2>& matrix) {
-    const Scalar determinant = matrix(0, 0) * matrix(1, 1) - matrix(0, 1) * matrix(1, 0);
+    const Scalar determinant = detail::determinant(matrix);
     if (std::abs(determinant) <= std::numeric_limits<Scalar>::epsilon()) {
         throw std::invalid_argument("Cannot invert a singular matrix");
     }
@@ -140,9 +193,7 @@ inline SquareMatrix<2> inverse(const SquareMatrix<2>& matrix) {
 }
 
 inline SquareMatrix<3> inverse(const SquareMatrix<3>& matrix) {
-    const Scalar determinant = matrix(0, 0) * (matrix(1, 1) * matrix(2, 2) - matrix(1, 2) * matrix(2, 1)) -
-                               matrix(0, 1) * (matrix(1, 0) * matrix(2, 2) - matrix(1, 2) * matrix(2, 0)) +
-                               matrix(0, 2) * (matrix(1, 0) * matrix(2, 1) - matrix(1, 1) * matrix(2, 0));
+    const Scalar determinant = detail::determinant(matrix);
     if (std::abs(determinant) <= std::numeric_limits<Scalar>::epsilon()) {
         throw std::invalid_argument("Cannot invert a singular matrix");
     }

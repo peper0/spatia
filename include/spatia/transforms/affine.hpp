@@ -8,9 +8,49 @@
 
 namespace spatia {
 
-/// General linear map plus translation, mapping objects from `From` into `To`
-/// in that direction only. Use `inverse()` for the opposite direction, or
-/// `BiAffine` when a single object has to serve both directions.
+/// @addtogroup transforms
+/// @{
+
+/// A linear map followed by a translation.
+///
+/// The matrix @f$A@f$ describes the linear part. The offset @f$t@f$ is expressed in the destination frame.
+/// A negative scale reverses the corresponding axis. Directions follow the linear map and are
+/// renormalized. Plane normals follow its inverse transpose, preserving the positive half-space.
+///
+/// In homogeneous coordinates, a point has final component 1. A displacement has final component 0,
+/// so the offset affects only points.
+///
+/// @par 2D
+/// The last column is the offset in the destination frame.
+/// @f[
+/// \begin{pmatrix}x'\\y'\\1\end{pmatrix}=
+/// \begin{pmatrix}a_{00}&a_{01}&t_x\\[2pt]
+/// a_{10}&a_{11}&t_y\\[2pt]
+/// 0&0&1\end{pmatrix}
+/// \begin{pmatrix}x\\y\\1\end{pmatrix}.
+/// @f]
+///
+/// @par 3D
+/// The same rule applies in three dimensions. The entries @f$a_{ij}@f$ describe the linear map.
+/// @f[
+/// \begin{pmatrix}x'\\y'\\z'\\1\end{pmatrix}=
+/// \begin{pmatrix}a_{00}&a_{01}&a_{02}&t_x\\[2pt]
+/// a_{10}&a_{11}&a_{12}&t_y\\[2pt]
+/// a_{20}&a_{21}&a_{22}&t_z\\[2pt]
+/// 0&0&0&1\end{pmatrix}
+/// \begin{pmatrix}x\\y\\z\\1\end{pmatrix}.
+/// @f]
+///
+/// @par Example
+/// @snippet{trimleft} examples.cpp affine
+///
+/// @par Related functions
+/// - Create from another transformation with @ref spatia::to_affine "to_affine".
+/// - Convert with @ref spatia::to_projective "to_projective".
+/// - Narrow to a special case with @ref spatia::as_rigid "as_rigid", @ref spatia::as_rotation "as_rotation" and
+///   @ref spatia::as_translation "as_translation".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Affine {
     static_assert(dimension_v<From> == dimension_v<To>);
@@ -32,29 +72,30 @@ class Affine {
     /// Use the identity linear map and zero offset.
     constexpr Affine() : linear_(identity_matrix<dimension>()) {}
     /// Apply the linear matrix first, then add a displacement expressed in the destination frame.
+    /// To convert a rotation, a translation or a rigid transform, use @ref spatia::to_affine "to_affine" instead.
     constexpr Affine(Matrix<dimension, dimension> linear, Vector<To> translation)
         : linear_(linear), translation_(translation) {}
 
-    /// Borrow the linear part, excluding the offset.
+    /// Return the linear part, excluding the offset.
     constexpr const Matrix<dimension, dimension>& linear() const noexcept { return linear_; }
-    /// Borrow the offset added after the linear map.
+    /// Return the offset added after the linear map.
     constexpr const Vector<To>& translation() const noexcept { return translation_; }
 
-    /// Apply the matrix and then add the translation.
+    /// Find the position of a source point in the destination frame.
     constexpr Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const {
         return Point<To>{linear_ * point.to_vec()} + translation_;
     }
-    /// Apply only the linear part to the displacement.
+    /// Express the displacement in the destination frame, independent of the offset.
     constexpr Vector<To> operator()(const Vector<From>& vector, Tag<Vector<To>> = {}) const {
         return Vector<To>{linear_ * vector.to_vec()};
     }
-    /// Normalize the mapped direction. Throws std::invalid_argument if the matrix collapses it to zero.
+    /// Find the unit direction of the transformed ray. Throws std::invalid_argument if the matrix collapses it to zero.
     Dir<To> operator()(const Dir<From>& direction, Tag<Dir<To>> = {}) const {
         return Dir<To>::from_vector((*this)(to_vector(direction)));
     }
-    /// Map an anchor and the direction. A line collapsed to a point throws std::invalid_argument.
+    /// Find the image of the directed line. A line collapsed to a point throws std::invalid_argument.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
-    /// Map the normal by the inverse transpose. A singular linear part throws std::invalid_argument.
+    /// Map the plane and preserve its positive side. A singular linear part throws std::invalid_argument.
     Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
         requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
@@ -66,10 +107,43 @@ class Affine {
     Vector<To> translation_;
 };
 
-/// Affine transform usable in both directions: it is an
-/// `Affine<A, B>` and an `Affine<B, A>` at the same time, so
-/// the transform graph can traverse it either way. Construction inverts the
-/// linear part eagerly, so it requires an invertible transform.
+/// @}
+
+/// @addtogroup transforms
+/// @{
+
+/// An invertible affine mapping between two frames, available in both directions.
+///
+/// Let @f$a_{ij}@f$ be the entries of the forward linear map and @f$b_{ij}@f$ those of its inverse.
+/// The reverse offset is @f$u=-A^{-1}t@f$.
+///
+/// @par 2D
+/// @f[
+/// H_{A\to B}=\begin{pmatrix}a_{00}&a_{01}&t_x\\[2pt]
+/// a_{10}&a_{11}&t_y\\[2pt]
+/// 0&0&1\end{pmatrix},\qquad
+/// H_{B\to A}=\begin{pmatrix}b_{00}&b_{01}&u_x\\[2pt]
+/// b_{10}&b_{11}&u_y\\[2pt]
+/// 0&0&1\end{pmatrix}.
+/// @f]
+///
+/// @par 3D
+/// @f[
+/// H_{A\to B}=\begin{pmatrix}a_{00}&a_{01}&a_{02}&t_x\\[2pt]
+/// a_{10}&a_{11}&a_{12}&t_y\\[2pt]
+/// a_{20}&a_{21}&a_{22}&t_z\\[2pt]
+/// 0&0&0&1\end{pmatrix},\qquad
+/// H_{B\to A}=\begin{pmatrix}b_{00}&b_{01}&b_{02}&u_x\\[2pt]
+/// b_{10}&b_{11}&b_{12}&u_y\\[2pt]
+/// b_{20}&b_{21}&b_{22}&u_z\\[2pt]
+/// 0&0&0&1\end{pmatrix}.
+/// @f]
+///
+/// @par Related functions
+/// - Create with @ref spatia::to_bidirectional "to_bidirectional".
+/// - Swap the frames with @ref spatia::inverse "inverse".
+/// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
+/// @see @ref spatia::Affine for the forward mapping.
 template <class A, class B>
 class BiAffine : public Affine<A, B>, public Affine<B, A> {
    public:
@@ -90,9 +164,11 @@ class BiAffine : public Affine<A, B>, public Affine<B, A> {
     /// Map coincident frames with aligned axes in both directions.
     BiAffine() : BiAffine(Affine<A, B>{}) {}
     /// Build both mappings from an invertible linear matrix and the offset in B.
+    /// To add the reverse direction to an existing transformation, use @ref spatia::to_bidirectional "to_bidirectional"
+    /// instead.
     BiAffine(Matrix<dimension, dimension> linear, Vector<B> translation)
         : BiAffine(Affine<A, B>{linear, translation}) {}
-    /// Store the forward mapping and compute its inverse.
+    /// Make the given mapping available in both directions.
     BiAffine(Affine<A, B> forward) : Affine<A, B>(forward), Affine<B, A>(forward.inverse()) {}
 
     using Affine<A, B>::operator();
@@ -103,6 +179,8 @@ class BiAffine : public Affine<A, B>, public Affine<B, A> {
     /// Exchange the forward and reverse mappings while retaining both directions.
     BiAffine<B, A> inverse() const { return BiAffine<B, A>{static_cast<const Affine<B, A>&>(*this)}; }
 };
+
+/// @}
 
 // Implementation ======================================================================================================
 

@@ -8,14 +8,20 @@
 
 namespace spatia {
 
-/// True when the two lines are parallel (including anti-parallel) within the
-/// given angular tolerance.
+/// @addtogroup line
+/// @{
+
+/// Test whether two lines are parallel within an angular tolerance in [0, pi/2] radians.
+/// Opposite directions count as parallel.
+/// @snippet{trimleft} examples.cpp parallel
 template <class System>
 bool are_parallel(const Line<System>& left, const Line<System>& right, Angle tolerance = Angle::from_degrees(1e-6));
 
-/// Minimal distance between the two lines.
+/// Return the nonnegative shortest distance. Reversing either direction leaves the distance unchanged.
 template <class System>
 Scalar distance(const Line<System>& left, const Line<System>& right);
+
+/// @}
 
 // Implementation ======================================================================================================
 
@@ -29,7 +35,7 @@ bool are_parallel(const Line<System>& left, const Line<System>& right, Angle tol
     const auto left_direction = to_vector(dir_of(left));
     const auto right_direction = to_vector(dir_of(right));
     const auto perpendicular = left_direction - dot(left_direction, right_direction) * right_direction;
-    return norm(perpendicular) <= std::sin(tolerance.to_radians());
+    return norm(perpendicular) <= sin(tolerance);
 }
 
 template <class System>

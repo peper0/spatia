@@ -33,8 +33,165 @@ html {
   letter-spacing: -0.045em;
 }
 
-.contents {
-  font-family: system-ui, sans-serif;
-  line-height: 1.6;
-  margin-inline: clamp(0.85rem, 3vw, 2rem);
+div.contents {
+  line-height: 1.55;
+  margin: 1rem clamp(0.85rem, 2vw, 2rem);
+}
+
+div.contents .textblock > p {
+  max-width: 80ch;
+}
+
+table.markdownTable {
+  width: 100%;
+  max-width: 68rem;
+  margin: 1rem 0 1.5rem;
+}
+
+table.markdownTable th,
+table.markdownTable td {
+  border: none;
+  border-bottom: 1px solid var(--memdecl-border-color);
+  text-align: left;
+  padding: 0.75rem;
+  vertical-align: top;
+}
+
+table.markdownTable th {
+  color: var(--page-link-color);
+  background: var(--nav-background-color);
+  font-size: 1rem;
+}
+
+.contents:has(#modules) table.markdownTable td:last-child {
+  font-family: var(--font-family-monospace);
+  font-size: 0.9rem;
+}
+
+.memTemplParams, div.compoundTemplParams {
+  color: var(--memdecl-foreground-color);
+  font-family: var(--font-family-monospace);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.tparams .paramname {
+  padding-right: 0.75rem;
+}
+
+h2#header-details {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  #side-nav, #page-nav {
+    display: none !important;
+  }
+
+  #container, #doc-content {
+    margin-left: 0 !important;
+    width: 100% !important;
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
+  table.markdownTable td, table.markdownTable th {
+    padding: 0.4rem;
+    font-size: 0.9rem;
+  }
+
+  /* Only the module directory can be read without column headings. */
+  .contents:has(#modules) table.markdownTable,
+  .contents:has(#modules) table.markdownTable tbody,
+  .contents:has(#modules) table.markdownTable tr,
+  .contents:has(#modules) table.markdownTable td {
+    display: block;
+  }
+
+  .contents:has(#modules) table.markdownTable th {
+    display: none;
+  }
+
+  .contents:has(#modules) table.markdownTable td {
+    border: 0;
+    padding: 0.2rem 0;
+  }
+
+  .contents:has(#modules) table.markdownTable td:first-child {
+    border-top: 1px solid var(--memdecl-border-color);
+    padding-top: 0.8rem;
+    font-size: 1.1rem;
+  }
+
+  .contents:has(#modules) table.markdownTable td:last-child {
+    padding-bottom: 0.8rem;
+  }
+
+  table.memberdecls, .memproto, div.fragment {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    box-sizing: border-box;
+  }
+
+  table.memberdecls tbody, table.memberdecls tr, table.memberdecls td {
+    display: block;
+    width: auto;
+  }
+
+  table.memberdecls .mdescLeft {
+    display: none;
+  }
+
+  table.memberdecls tr[class^="memitem"] {
+    background: var(--memdecl-background-color);
+    padding: 0.25rem 0.5rem;
+  }
+
+  table.memberdecls tr[class^="memitem"] td {
+    display: inline;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .mdescRight {
+    padding: 0.4rem 0.5rem;
+  }
+
+  div.memitem, div.memdoc, div.memproto {
+    display: block !important;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+  }
+}
+
+p.formulaDsp {
+  overflow-x: auto;
+  padding-block: 0.4rem;
+}
+
+img.formulaDsp {
+  max-width: none;
+}
+
+.image object[type="image/svg+xml"] {
+    pointer-events: auto !important; /* Doxygen disables links inside SVG images. */
+    max-width: 100%;
+    height: auto;
+}
+
+.image:has(object[type="image/svg+xml"]) .caption {
+    max-width: 520px;
+    margin: 0.5rem auto;
+    font-weight: normal;
+}
+
+/* The transformation sections list every class, so hide the generated flat list.
+   build_api.py checks that the sections stay complete. */
+.contents:has(#unidirectional) table.memberdecls:has(#nested-classes),
+.header:has(+ .contents #unidirectional) .summary {
+    display: none;
 }

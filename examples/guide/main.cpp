@@ -93,19 +93,19 @@ int main() {
     const Dir<BodyNed> body_direction = to_dir(body_angles);
 
     const YawPitchRoll attitude = EulerZYX<BodyNed, GndNed>{degrees(20.0), degrees(3.0), degrees(-1.0)};
-    const Rotation<BodyNed, GndNed> body_to_ground = to_rotation(attitude);
+    const Rotation<BodyNed, GndNed> body_to_ground = make_rotation(attitude);
     const Dir<GndNed> transformed_direction = body_to_ground(body_direction);
     const YawPitchRoll restored_attitude = YawPitchRoll::from_transform(body_to_ground);
     const Quaternion attitude_quaternion = to_quaternion(body_to_ground);
 
     const PanTiltRoll camera_mount = EulerZYX<Camera, BodyNed>{degrees(2.0), degrees(-10.0), Angle{}};
-    const Rotation<Camera, BodyNed> camera_to_body = to_rotation(camera_mount);
+    const Rotation<Camera, BodyNed> camera_to_body = make_rotation(camera_mount);
     const Rotation<Camera, GndNed> camera_to_ground = body_to_ground * camera_to_body;
-    const Rotation<Camera, GndNed> same_composition = body_to_ground * camera_to_body;
+    const Rotation<Camera, GndNed> same_composition = camera_to_body | body_to_ground;
     const Rotation<GndNed, Camera> ground_to_camera = camera_to_ground.inverse();
 
     const Rotation<BodyNed, GndNedAtBodyOrigin> align_body{to_matrix(attitude)};
-    const Translation<GndNedAtBodyOrigin, GndNed> place_body{Point<GndNed>{100.0, 50.0, -20.0}};
+    const auto place_body = make_translation<GndNedAtBodyOrigin>(Point<GndNed>{100.0, 50.0, -20.0});
     const Rigid<BodyNed, GndNed> pose = place_body * align_body;
     const Point<GndNed> sensor_in_ground = pose(Point<BodyNed>{1.0, 0.0, 0.0});
 

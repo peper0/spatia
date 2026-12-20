@@ -53,8 +53,8 @@ static_assert(!Pipes<decltype(ab), decltype([]() {})>);
 static_assert(!Pipes<decltype(ab), decltype([](B::Point, int) {})>);
 
 TEST(PipeTest, ComposesNativeTransformsAndMatchingCallableEdges) {
-    const Translation<A, B> first{B::Point{1, 0}};
-    const Translation<B, C> second{C::Point{2, 0}};
+    const auto first = make_translation<A>(B::Point{1, 0});
+    const auto second = make_translation<B>(C::Point{2, 0});
     const A::Point p{3, 5};
     static_assert(std::same_as<decltype(first | second), Translation<A, C>>);
     EXPECT_EQ((first | second)(p).x(), 6);

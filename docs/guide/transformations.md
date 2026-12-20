@@ -2,35 +2,146 @@
 
 A transformation expresses geometry in a different coordinate system. The template arguments `<From, To>` give the input and output frames in that order. As in [Geometry](geometry.md), the examples use `<spatia/spatia.hpp>` and the `spatia` namespace.
 
-## Rotations in 2D
-
-Consider a cropped image rotated 30° about the lower-left corner of the image. In this example the two frames share that corner as their origin.
+The first sections work in 2D with a cropped image and the image it comes from. They start with a simple shift and add rotation, scale and composition. The [second part](#rotations-in-3d) covers what is different in 3D.
 
 ```cpp
 struct CroppedImage : CoordinateSystem<CroppedImage, 2> {};
 struct Image { static constexpr std::size_t dimension = 2; };
 ```
 
-Measure α from the positive X axis of `Image` to the positive X axis of `CroppedImage`.
+## Translations
+
+Suppose the axes of the two frames are aligned and the cropped image starts at (2, 3) in the image. `make_translation<From>` takes the origin of `From` expressed in `To`.
+
+```cpp
+// Translation<CroppedImage, Image>
+auto crop_to_image = make_translation<CroppedImage>(Point<Image>{2, 3});
+```
+
+Call the transformation like a function, or pipe a value into it with `|`. The result is expressed in the other frame.
+
+```cpp
+Point<CroppedImage> p_crop{5, 6};
+
+auto p_image = crop_to_image(p_crop);      // Point<Image>{7, 9}
+auto p_image_2 = p_crop | crop_to_image;   // The same point
+```
+
+A vector is a displacement, so a shift between the origins leaves its components unchanged.
+
+```cpp
+auto step = crop_to_image(Vector<CroppedImage>{1, 0}); // Vector<Image>{1, 0}
+```
+
+## Going back
+
+`inverse` returns the transformation in the opposite direction.
+
+```cpp
+auto image_to_crop = inverse(crop_to_image); // Translation<Image, CroppedImage>
+auto p_back = image_to_crop(p_image);        // Point<CroppedImage>{5, 6}
+```
+
+To handle both directions with one object, use `to_bidirectional`. The input type selects the direction.
+
+```cpp
+auto crop_image = to_bidirectional(crop_to_image); // BiTranslation<CroppedImage, Image>
+
+auto forward = crop_image(p_crop);  // Point<Image>{7, 9}
+auto reverse = crop_image(p_image); // Point<CroppedImage>{5, 6}
+```
+
+Both functions also work with the rotations, rigid transforms and affine maps described below.
+
+## Rotations in 2D
+
+Now consider a cropped image rotated 30° about the lower-left corner of the image. The two frames share that corner as their origin.
+
+Measure α from the positive X axis of Image to the positive X axis of CroppedImage.
+A positive angle turns toward +Y of Image. With +X pointing right, that turn appears counterclockwise
+if +Y points up and clockwise if +Y points down.
 
 ![CroppedImage rotated 30 degrees counterclockwise relative to Image.](images/rotation-2d.svg)
 
-`to_rotation<From, To>` takes the orientation of `From` expressed in `To`.
+`make_rotation<From, To>` takes the orientation of `From` expressed in `To`.
 
 ```cpp
-auto crop_to_image = to_rotation<CroppedImage, Image>(degrees(30));
+// Rotation<CroppedImage, Image>
+auto rotated_crop_to_image = make_rotation<CroppedImage, Image>(degrees(30));
 ```
 
 Express the unit vector along the X axis of `CroppedImage` in image coordinates.
 
 ```cpp
 Vector<CroppedImage> crop_x{1, 0};
-auto v = crop_to_image(crop_x); // Vector<Image> ≈ (0.866, 0.5)
+auto v = rotated_crop_to_image(crop_x); // Vector<Image> ≈ (0.866, 0.5)
 ```
+
+A rotation accepts points, vectors, directions and lines, and in 3D also planes. Use it for points only when the frames share an origin, as they do here.
+
+## Rotation and offset together
+
+When the cropped image is rotated and also starts away from the corner of the image, use a `Rigid` transform. `make_rigid` takes the origin of `From` expressed in `To`, followed by the orientation of `From`.
+
+```cpp
+// Rigid<CroppedImage, Image>
+auto tilted_crop_to_image = make_rigid<CroppedImage>(Point<Image>{2, 3}, degrees(90));
+
+auto corner = tilted_crop_to_image(Point<CroppedImage>{0, 0}); // Point<Image>{2, 3}
+auto pixel = tilted_crop_to_image(Point<CroppedImage>{4, 0});  // Point<Image> ≈ (2, 7)
+auto side = tilted_crop_to_image(Vector<CroppedImage>{4, 0});  // Vector<Image> ≈ (0, 4)
+```
+
+The offset changes the point coordinates and leaves the vector unaffected.
+
+## Scale
+
+Translations, rotations and rigid transforms preserve distances. An `Affine` map can also scale. It combines a matrix with an offset expressed in the destination frame.
+
+A thumbnail shows the cropped image at half the size, so each unit in `Thumbnail` spans two units in `CroppedImage`. Both frames have the same origin.
+
+```cpp
+struct Thumbnail : CoordinateSystem<Thumbnail, 2> {};
+
+Affine<Thumbnail, CroppedImage> thumbnail_to_crop{
+    Matrix<2, 2>{2, 0, 0, 2},
+    Vector<CroppedImage>{0, 0}
+};
+Point<Thumbnail> p_thumbnail{10, 20};
+auto enlarged = thumbnail_to_crop(p_thumbnail); // Point<CroppedImage>{20, 40}
+```
+
+The map doubles the length of a unit vector and leaves its direction unchanged.
+
+```cpp
+Vector<Thumbnail> unit{1, 0};
+auto scaled = thumbnail_to_crop(unit);          // Vector<CroppedImage>{2, 0}
+auto heading = thumbnail_to_crop(dir_of(unit)); // Dir<CroppedImage>{1, 0}
+```
+
+## Compose transformations
+
+Connect transformations with `|` in the order you apply them. The destination of each one must match the source of the next.
+
+```cpp
+auto thumbnail_to_image = thumbnail_to_crop | crop_to_image; // Affine<Thumbnail, Image>
+auto original = thumbnail_to_image(p_thumbnail);             // Point<Image>{22, 43}
+```
+
+The result is a single transformation. The equivalent product is `crop_to_image * thumbnail_to_crop`, with the right operand applied first.
+
+The operand types determine the type of the result.
+
+| Operands | Result |
+| --- | --- |
+| Two translations | `Translation` |
+| Two rotations | `Rotation` |
+| Other combinations of `Translation`, `Rotation` and `Rigid` | `Rigid` |
+| `Affine` with any of these types | `Affine` |
 
 ## Rotations in 3D
 
-In 3D, use `World` as the reference frame and `Body` for the moving object. Include `<numbers>` for the quaternion example.
+Use `World` as the reference frame and `Body` for the moving object. Include `<numbers>` for the quaternion example.
 
 ```cpp
 struct Body : CoordinateSystem<Body, 3> {};
@@ -41,7 +152,7 @@ A 3D orientation has three degrees of freedom. Two common ways to describe it ar
 
 ### Rotations about the coordinate axes
 
-Positive rotations follow the right-hand rule. Point your right thumb along the positive axis. Your fingers curl in the direction of rotation.
+Positive rotations follow the <a href="../api/group__angle.html#rotation_signs">right-hand rule</a>. Point your right thumb along the positive axis. Your fingers curl in the direction of rotation.
 
 ![Positive rotations about X, Y and Z.](images/rotation-axes.svg)
 
@@ -88,26 +199,23 @@ auto after_zx = body_y | z_then_x; // −X in World ≈ (-1, 0, 0)
 
 ### Euler angles
 
-`EulerZYX` uses the [intrinsic Z–Y′–X″ convention for Tait–Bryan angles](https://en.wikipedia.org/wiki/Euler_angles#Tait%E2%80%93Bryan_angles). Pass yaw, pitch and roll in that order.
+`EulerZYX` uses the [intrinsic Z–Y′–X″ convention for Tait–Bryan angles](https://en.wikipedia.org/wiki/Euler_angles#Tait%E2%80%93Bryan_angles). Start with the frames aligned. Rotate about Z, then about the rotated Y axis (Y′), then about the twice-rotated X axis (X″). The accessors `z()`, `y()` and `x()` return those angles in the same order.
 
 ```cpp
-Angle yaw   = degrees(35);
-Angle pitch = degrees(30);
-Angle roll  = degrees(40);
-
-auto body_to_world = to_rotation(EulerZYX<Body, World>{yaw, pitch, roll});
+EulerZYX<Body, World> angles{degrees(35), degrees(30), degrees(40)};
+auto body_to_world = make_rotation(angles);
 ```
 
-Applying roll, pitch and yaw in that order gives `body_to_world_2`, the same transformation as `body_to_world`.
+The matrix product is $R_z(z) R_y(y) R_x(x)$. The rightmost matrix acts first on a column vector, so the equivalent pipeline applies the X, Y and Z matrices in that order.
 
 ```cpp
 struct AfterZ  : CoordinateSystem<AfterZ, 3> {};
 struct AfterZY : CoordinateSystem<AfterZY, 3> {};
 
 auto body_to_world_2 =
-    Rotation<Body, AfterZY>{rotation_x(roll)} |
-    Rotation<AfterZY, AfterZ>{rotation_y(pitch)} |
-    Rotation<AfterZ, World>{rotation_z(yaw)};
+    Rotation<Body, AfterZY>{rotation_x(angles.x())} |
+    Rotation<AfterZY, AfterZ>{rotation_y(angles.y())} |
+    Rotation<AfterZ, World>{rotation_z(angles.z())};
 ```
 
 ### Quaternions
@@ -126,7 +234,7 @@ Quaternion q{s, 0, 0, s}; // w, x, y, z
 A quaternion carries no frame information. Here, `q` describes the orientation of `Body` in `World`.
 
 ```cpp
-auto turn = to_rotation<Body, World>(q);
+auto turn = make_rotation<Body, World>(q);
 
 Point<Body> p_body{1, 0, 0};
 auto p_world = p_body | turn; // Point<World> ≈ (0, 1, 0)
@@ -134,122 +242,51 @@ auto p_world = p_body | turn; // Point<World> ≈ (0, 1, 0)
 
 The frames share an origin. Write the coordinates of the same point in each frame as a pure quaternion with zero scalar part. For a unit quaternion q, spatia uses
 
-$$(0, \mathbf{p}_{\mathrm{World}}) = q (0, \mathbf{p}_{\mathrm{Body}}) q^{*}$$
+$$(0, \mathbf{p}_{\mathrm{World}}) = q (0, \mathbf{p}_{\mathrm{Body}}) \overline{q}$$
 
-Here $q^{*} = (w, -x, -y, -z)$ is the conjugate of $q$. Swapping $q$ and $q^{*}$ gives the inverse transformation.
+Here $\overline{q} = (w, -x, -y, -z)$ is the conjugate of $q$. Swapping $q$ and $\overline{q}$ gives the inverse transformation.
 
-$$(0, \mathbf{p}_{\mathrm{Body}}) = q^{*} (0, \mathbf{p}_{\mathrm{World}}) q$$
+$$(0, \mathbf{p}_{\mathrm{Body}}) = \overline{q} (0, \mathbf{p}_{\mathrm{World}}) q$$
 
-The equivalent calculation using the Hamilton product is
+The equivalent calculation using the <a href="../api/group__quaternion.html#hamilton_product">Hamilton product</a> is
 
 ```cpp
 Quaternion p{0, p_body.x(), p_body.y(), p_body.z()};
 auto result = q * p * conjugated(q); // ≈ (0, 0, 1, 0)
 ```
 
-`to_rotation` normalizes its input and rejects a zero or near-zero quaternion. When using the product directly, normalize the quaternion first.
+`make_rotation` normalizes its input and rejects a zero or near-zero quaternion. When using the product directly, normalize the quaternion first.
 
 Both `q` and `-q` represent the same rotation. To obtain a unit quaternion from the Euler example above, use `to_quaternion`.
 
 ```cpp
 auto attitude = to_quaternion(body_to_world);
-auto restored = to_rotation<Body, World>(attitude);
+auto restored = make_rotation<Body, World>(attitude);
 ```
 
-## Translate between aligned systems
+## Rigid transforms in 3D
 
-In a separate example, let the axes of `Body` and `World` be aligned. Place the origin of `Body` at (10, 20, 30) in `World`.
+In 3D, `make_rigid` takes the origin of `Body` in `World` and the orientation of `Body`. Here, reuse the angles from the Euler example.
 
 ```cpp
-Translation<Body, World> shift{Point<World>{10, 20, 30}};
-Point<World> sensor_in_world = shift(Point<Body>{1, 2, 3});
-Vector<World> forward = shift(Vector<Body>{1, 0, 0});
+Rigid<Body, World> pose = make_rigid(Point<World>{100, 50, -10}, angles);
+
+Point<World> sensor = pose(Point<Body>{1, 0, 0});
+Vector<World> velocity = pose(Vector<Body>{5, 0, 0});
 ```
 
-The sensor is at `(11, 22, 33)` in `World`. The forward vector keeps its components.
+The orientation can also be a quaternion. It carries no frame information, so name the source frame, as in `make_rigid<Body>(origin, attitude)`.
 
-## Reverse a translation or use both directions
-
-Use `inverse(shift)` to obtain the reverse translation. The member function
-`shift.inverse()` remains available.
-
-```cpp
-auto world_to_local = inverse(shift);  // Translation<World, Body>
-auto local = world_to_local(sensor_in_world);  // Point<Body>{1, 2, 3}
-```
-
-A one-directional translation converts both points and vectors from the
-source frame to the destination frame. To handle both directions with one
-object, use `to_bidirectional`. The input type selects the direction.
-
-```cpp
-auto frames = to_bidirectional(shift);  // BiTranslation<Body, World>
-auto world = frames(Point<Body>{1, 2, 3});  // Point<World>{11, 22, 33}
-auto body = frames(Point<World>{11, 22, 33});  // Point<Body>{1, 2, 3}
-```
-
-## Invert and compose transformations
-
-`inverse(body_to_world)` swaps the system order. Use the rotation from the Euler example to convert a vector and then recover its original coordinates.
-
-```cpp
-Rotation<World, Body> world_to_body = inverse(body_to_world);
-auto world_forward = Vector<Body>{1, 0, 0} | body_to_world;
-auto original = world_to_body(world_forward);
-```
-
-Compose transformations with `|` in the order you apply them.
+Inverting and composing work as in 2D. For example, add a camera mounted on the body.
 
 ```cpp
 struct Camera : CoordinateSystem<Camera, 3> {};
-Rotation<Camera, Body> camera_to_body = to_rotation(
-    EulerZYX<Camera, Body>{degrees(2), Angle{}, Angle{}});
 
-auto camera_to_world = camera_to_body | body_to_world;
-```
+EulerZYX<Camera, Body> camera_angles{degrees(2), Angle{}, Angle{}};
+auto camera_to_body = make_rigid(Point<Body>{0.5, 0, 0}, camera_angles);
 
-The result is a single `Rotation<Camera, World>`. The equivalent product is `body_to_world * camera_to_body`, with the right operand applied first.
-
-## Move points with a rigid transform
-
-A rotation transforms points, vectors, directions, and lines between systems with a shared origin. A rigid transform also supplies an offset between origins.
-
-```cpp
-struct WorldAtBodyOrigin : CoordinateSystem<WorldAtBodyOrigin, 3> {};
-
-Rotation<Body, WorldAtBodyOrigin> align_body{body_to_world.to_matrix()};
-Translation<WorldAtBodyOrigin, World> place_body{Point<World>{100.0, 50.0, -10.0}};
-Rigid<Body, World> pose = align_body | place_body;
-
-Point<World> sensor = pose(Point<Body>{1.0, 0.0, 0.0});
-Vector<World> velocity = pose(Vector<Body>{5.0, 0.0, 0.0});
-```
-
-The intermediate system shares `Body`'s origin and `World`'s axes, so each
-transform satisfies its contract. Translation changes the point coordinates and preserves the
-vector components. Constructing `Rigid` directly takes a rotation `Matrix` and a
-`Point<To>` giving the origin of `From` expressed in `To`.
-
-## Scale and translate in 2D
-
-In a separate 2D example, the axes of `CroppedImage` and `Image` are aligned.
-Each unit in `CroppedImage` spans two units in `Image`, and its origin lies at
-(320, 240) in the image. An `Affine` combines the scale and translation.
-
-```cpp
-Affine<CroppedImage, Image> place_crop{
-    Matrix<2, 2>{2.0, 0.0, 0.0, 2.0},
-    Vector<Image>{320.0, 240.0}
-};
-auto pixel = place_crop(Point<CroppedImage>{10, 20}); // Point<Image>{340, 280}
-```
-
-The same transformation doubles the length of a unit vector and leaves its direction unchanged.
-
-```cpp
-Vector<CroppedImage> step{1, 0};
-auto scaled = place_crop(step);          // Vector<Image>{2, 0}
-auto heading = place_crop(dir_of(step)); // Dir<Image>{1, 0}
+auto camera_to_world = camera_to_body | pose;    // Rigid<Camera, World>
+auto world_to_camera = inverse(camera_to_world); // Rigid<World, Camera>
 ```
 
 ## Reading a calibration

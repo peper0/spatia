@@ -10,18 +10,26 @@
 
 namespace spatia {
 
+/// @addtogroup testing
+/// @{
+
 /// Matches every matrix entry within the given absolute tolerance.
 template <std::size_t Rows, std::size_t Columns>
 ::testing::Matcher<const Matrix<Rows, Columns>&> matrix_near(const Matrix<Rows, Columns>& expected, Scalar tolerance);
 
-/// Matches every coordinate within the given absolute tolerance.
+/// @name Coordinate comparison (coordinates_near)
+/// Match every coordinate within the given absolute tolerance. For points and vectors the frame must also
+/// match.
+/// @{
 template <std::size_t Dimension>
 ::testing::Matcher<const Vec<Dimension>&> coordinates_near(const Vec<Dimension>& expected, Scalar tolerance);
 
-/// Matches points or vectors of the same type, including their coordinate system.
 template <class Value>
     requires requires(const Value& value) { value.to_vec(); } ::testing::Matcher<const Value&>
 coordinates_near(const Value& expected, Scalar tolerance);
+/// @}
+
+/// @}
 
 /// @cond
 // Implementation ======================================================================================================
