@@ -10,6 +10,9 @@
 
 namespace spatia {
 
+/// @addtogroup dir
+/// @{
+
 /// Return the opposite unit direction.
 template <class System>
 Dir<System> reversed(const Dir<System>& direction);
@@ -18,17 +21,41 @@ Dir<System> reversed(const Dir<System>& direction);
 template <class System>
 constexpr Scalar dot(const Dir<System>& left, const Dir<System>& right);
 
-/// Return the smaller angle between the directions, from zero to pi radians.
+/// Return the unsigned separation in [0, pi] radians. Exchanging the directions gives the same angle.
+///
+/// Perpendicular directions give a quarter turn and opposite directions give a half turn.
+/// @f[
+/// \theta=\arccos(u\cdot v).
+/// @f]
+/// @snippet{trimleft} examples.cpp separation
+/// @see @ref spatia::dot(const Dir<System>&,const Dir<System>&) "dot"
 template <class System>
 Angle angle_between(const Dir<System>& left, const Dir<System>& right);
 
-/// Rotate the positive X axis by the intrinsic Z and Y angles. Positive pitch points toward negative Z.
+/// Return the 2D direction at a signed angle from +X toward +Y.
+/// Specify the frame explicitly, for example `to_dir<Map>(degrees(30))`.
+/// @f[
+/// d=(\cos\theta,\ \sin\theta).
+/// @f]
+template <class System>
+    requires(dimension_v<System> == 2)
+Dir<System> to_dir(Angle angle);
+
+/// Rotate +X by z about Z, then by y about the rotated Y axis, using the @ref rotation_signs "right-hand rule".
+/// @f[
+/// d=(\cos z\cos y,\ \sin z\cos y,\ -\sin y).
+/// @f]
 template <class System>
 Dir<System> to_dir(const EulerZY<System>& angles);
 
-/// Recover yaw and pitch, choosing zero yaw when the horizontal projection is within machine epsilon of zero.
+/// Recover the angles about Z and the rotated Y axis using the @ref rotation_signs "right-hand rule".
+/// For direction (dx, dy, dz), `z()` is atan2(dy, dx) in [−pi, pi] and
+/// `y()` is atan2(−dz, hypot(dx, dy)) in [−pi/2, pi/2].
+/// The result has `z() = 0` when the horizontal projection is within machine epsilon of zero.
 template <class System>
 EulerZY<System> to_euler_zy(const Dir<System>& direction);
+
+/// @}
 
 // Implementation ======================================================================================================
 
@@ -49,11 +76,15 @@ Angle angle_between(const Dir<System>& left, const Dir<System>& right) {
 }
 
 template <class System>
+    requires(dimension_v<System> == 2)
+Dir<System> to_dir(Angle angle) {
+    return dir_of(Vector<System>{cos(angle), sin(angle)});
+}
+
+template <class System>
 Dir<System> to_dir(const EulerZY<System>& angles) {
-    const Scalar z = angles.z().to_radians();
-    const Scalar y = angles.y().to_radians();
-    const Scalar cos_y = std::cos(y);
-    return Dir<System>::from_vector(Vector<System>{std::cos(z) * cos_y, std::sin(z) * cos_y, -std::sin(y)});
+    const Scalar cos_y = cos(angles.y());
+    return dir_of(Vector<System>{cos(angles.z()) * cos_y, sin(angles.z()) * cos_y, -sin(angles.y())});
 }
 
 template <class System>

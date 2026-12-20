@@ -4,16 +4,20 @@ Use different representations when you need to express directions as angles, nam
 
 ## Parameterize a direction with two angles
 
-`EulerZY<System>` uses Z for azimuth-like rotation and Y for elevation-like rotation.
+`EulerZY<System>` describes a direction by a turn about Z followed by a turn about the rotated Y axis.
+A positive second angle tilts the direction toward −Z. In a north-east-down frame the two angles are
+therefore azimuth and elevation, with positive elevation pointing up.
 
 ```cpp
-EulerZY<World> look_angles{
+struct Ned : CoordinateSystem<Ned, 3> {};  // X north, Y east, Z down
+
+EulerZY<Ned> look_angles{
     degrees(45.0),
     degrees(10.0)
 };
 
-Dir<World> look = to_dir(look_angles);
-EulerZY<World> restored_angles = to_euler_zy(look);
+Dir<Ned> look = to_dir(look_angles);
+EulerZY<Ned> restored_angles = to_euler_zy(look);
 ```
 
 `Dir` stores normalized Cartesian components. This is redundant by one scalar but makes application of matrices cheap and avoids angular seams during ordinary calculations. The coordinates are read through `to_vector(direction)`, so the unit-length invariant cannot be broken.
@@ -25,7 +29,7 @@ The typed `Rotation` owns the `From -> To` relation. A quaternion is intentional
 ```cpp
 // body_to_world is the Rotation<Body, World> from the transformations chapter.
 Quaternion q = to_quaternion(body_to_world);
-Rotation<Body, World> from_q = to_rotation<Body, World>(q);
+Rotation<Body, World> from_q = make_rotation<Body, World>(q);
 EulerZYX<Body, World> restored_attitude = to_euler_zyx(from_q);
 ```
 
@@ -36,8 +40,8 @@ The explicit template arguments on quaternion-to-rotation conversion attach the 
 Applications can derive a light facade and rename neutral axes. A non-explicit base-value constructor is appropriate when it changes no signs, order, ranges, or validation.
 
 ```cpp
-class AziElev final : public EulerZY<World> {
-    using Base = EulerZY<World>;
+class AziElev final : public EulerZY<Ned> {
+    using Base = EulerZY<Ned>;
 public:
     AziElev(Base value) : Base{std::move(value)} {}
     Angle& azimuth() noexcept { return z(); }

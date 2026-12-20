@@ -14,18 +14,53 @@
 
 namespace spatia {
 
-/// Projective transform: the most general mapping of points that keeps
-/// straight lines straight. It stores a homogeneous matrix with one extra row
-/// and column, so a 3D-to-3D transform holds a 4x4 homography and a
-/// 3D-to-2D projection holds a 3x4 one. Applying it multiplies the
-/// homogeneous coordinates and divides by the resulting last coordinate.
+/// @addtogroup transforms
+/// @{
+
+/// A mapping between frames defined by a matrix acting on homogeneous coordinates.
 ///
-/// This is the closure of the other transform kinds under composition: an
-/// affine transform composed with a perspective projection is no longer
-/// affine, but it is still projective, so every such product lands here.
-/// Vectors and directions are deliberately absent: a projective transform
-/// does not act on them consistently, because the division depends on the
-/// point at which it is evaluated.
+/// The last row determines the homogeneous weight @f$w@f$. Divide each other output
+/// by @f$w@f$ to obtain the image point. A finite image requires nonzero weight.
+///
+/// The image of a displacement depends on its starting point, so map both endpoints
+/// to find the displacement in the destination frame.
+///
+/// @par 2D to 2D
+/// @f[
+/// \begin{pmatrix}q_x\\q_y\\w\end{pmatrix}=
+/// \begin{pmatrix}h_{00}&h_{01}&h_{02}\\[2pt]
+/// h_{10}&h_{11}&h_{12}\\[2pt]
+/// h_{20}&h_{21}&h_{22}\end{pmatrix}
+/// \begin{pmatrix}x\\y\\1\end{pmatrix}.
+/// @f]
+///
+/// @par 3D to 2D
+/// @f[
+/// \begin{pmatrix}q_x\\q_y\\w\end{pmatrix}=
+/// \begin{pmatrix}h_{00}&h_{01}&h_{02}&h_{03}\\[2pt]
+/// h_{10}&h_{11}&h_{12}&h_{13}\\[2pt]
+/// h_{20}&h_{21}&h_{22}&h_{23}\end{pmatrix}
+/// \begin{pmatrix}x\\y\\z\\1\end{pmatrix}.
+/// @f]
+///
+/// @par 3D to 3D
+/// @f[
+/// \begin{pmatrix}q_x\\q_y\\q_z\\w\end{pmatrix}=
+/// \begin{pmatrix}h_{00}&h_{01}&h_{02}&h_{03}\\[2pt]
+/// h_{10}&h_{11}&h_{12}&h_{13}\\[2pt]
+/// h_{20}&h_{21}&h_{22}&h_{23}\\[2pt]
+/// h_{30}&h_{31}&h_{32}&h_{33}\end{pmatrix}
+/// \begin{pmatrix}x\\y\\z\\1\end{pmatrix}.
+/// @f]
+///
+/// @par Example
+/// Use a homogeneous matrix to incorporate a perspective projection into a product of transformations.
+/// @snippet{trimleft} examples.cpp projective
+///
+/// @par Related functions
+/// - Create from another transformation with @ref spatia::to_projective "to_projective".
+/// - Reverse a mapping between frames of equal dimension with @ref spatia::inverse "inverse".
+/// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Projective {
     static_assert(dimension_v<From> >= 2 && dimension_v<To> >= 2);
@@ -48,26 +83,30 @@ class Projective {
 
     /// Set the main diagonal to one and other entries to zero. This is the identity for equal dimensions.
     constexpr Projective() : matrix_(identity_homography()) {}
-    /// Store a homogeneous matrix with the last row determining the output weight.
+    /// Define the mapping by a homogeneous matrix whose last row determines the output weight.
+    /// To convert another transformation, use @ref spatia::to_projective "to_projective" instead.
     constexpr explicit Projective(HomogeneousMatrix matrix) : matrix_(matrix) {}
 
-    /// Borrow the homogeneous matrix before perspective division.
+    /// Return the homogeneous matrix for composing this mapping with another projection.
     constexpr const HomogeneousMatrix& to_matrix() const noexcept { return matrix_; }
 
-    /// Divide by the output weight. Throws std::domain_error if its magnitude is at most machine epsilon.
+    /// Find the finite image of a point. The output weight may be positive or negative.
+    /// Throws std::domain_error if its magnitude is at most machine epsilon.
     Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const;
 
-    /// Keeping straight lines straight is what makes a transform projective,
-    /// so lines map to lines. A line through the centre of projection has no
-    /// image and is rejected.
+    /// Find the directed image of a line. A line through the projection centre has no unique image line.
+    /// The orientation runs from the image of the closest point to the source origin toward the image of
+    /// the point one unit farther along the line. Both images must be finite and distinct.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
-    /// Transform plane coefficients by the inverse transpose. Singular matrices throw std::invalid_argument and
+    /// Find the image plane with coefficients given by the inverse transpose.
+    /// Singular matrices throw std::invalid_argument and
     /// planes at infinity throw std::domain_error.
+    /// The first three transformed coefficients set the normal direction. Negating the entire
+    /// homography reverses both the normal and offset while preserving the plane as a set.
     Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
         requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
-    /// Only available when the transform maps between systems of the same
-    /// dimension, that is when the homography is square.
+    /// Reverse a projective mapping between frames of equal dimension.
     /// A singular matrix throws std::invalid_argument.
     Projective<To, From> inverse() const
         requires(from_dimension == to_dimension);
@@ -77,6 +116,8 @@ class Projective {
 
     HomogeneousMatrix matrix_;
 };
+
+/// @}
 
 // Implementation ======================================================================================================
 

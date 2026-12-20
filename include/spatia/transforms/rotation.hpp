@@ -10,10 +10,45 @@
 
 namespace spatia {
 
-/// Pure rotation mapping objects from `From` into `To`, in that direction
-/// only. Use `inverse()` for the opposite direction, or `BiRotation` when a
-/// single object has to serve both directions. Works in two dimensions (a
-/// rotation in the plane) and in three. The two systems share an origin.
+/// @addtogroup transforms
+/// @{
+
+/// A change of orientation between frames with a common origin.
+///
+/// Points and displacements rotate in the same way. The inverse uses the transpose.
+///
+/// @par 2D
+/// For a signed angle @f$\theta@f$,
+/// @f[
+/// \begin{pmatrix}x'\\y'\end{pmatrix}=
+/// \begin{pmatrix}\cos\theta&-\sin\theta\\[2pt]
+/// \sin\theta&\cos\theta\end{pmatrix}
+/// \begin{pmatrix}x\\y\end{pmatrix}.
+/// @f]
+///
+/// @par 3D
+/// For the intrinsic angles @f$z,y,x@f$ of @ref spatia::EulerZYX, write
+/// @f$c_i=\cos i@f$ and @f$s_i=\sin i@f$ for each angle.
+/// @f[
+/// R_z(z)R_y(y)R_x(x)=
+/// \begin{pmatrix}c_z c_y&c_z s_y s_x-s_z c_x&c_z s_y c_x+s_z s_x\\[2pt]
+/// s_z c_y&s_z s_y s_x+c_z c_x&s_z s_y c_x-c_z s_x\\[2pt]
+/// -s_y&c_y s_x&c_y c_x\end{pmatrix}.
+/// @f]
+/// The columns are the source axes expressed in the destination frame.
+///
+/// @par Example
+/// For planar frames a positive quarter turn maps the positive X axis to the positive Y axis.
+/// @snippet{trimleft} examples.cpp rotation
+///
+/// @par Related functions
+/// - Create with @ref spatia::make_rotation "make_rotation" or @ref spatia::as_rotation "as_rotation".
+/// - Read the orientation with @ref spatia::to_matrix "to_matrix", @ref spatia::to_quaternion "to_quaternion",
+///   @ref spatia::to_euler_zyx "to_euler_zyx" and @ref spatia::to_angle "to_angle" (2D).
+/// - Convert with @ref spatia::to_rigid "to_rigid", @ref spatia::to_affine "to_affine" and
+///   @ref spatia::to_projective "to_projective".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Rotation {
     static_assert(dimension_v<From> == dimension_v<To>);
@@ -34,12 +69,18 @@ class Rotation {
 
     /// Use the identity rotation.
     constexpr Rotation() : matrix_(identity_matrix<dimension>()) {}
-    /// Store a rotation matrix acting on column vectors. Orthogonality is assumed, not checked.
+    /// Low-level, prefer @ref spatia::make_rotation "make_rotation" unless you already have a rotation matrix.
+    ///
+    /// Stores the matrix mapping source coordinates to destination coordinates. It must be a rotation matrix, which
+    /// is not checked. These functions are usually a better choice.
+    /// - @ref spatia::make_rotation "make_rotation" takes an angle in 2D, a quaternion or Euler angles.
+    /// - @ref spatia::as_rotation "as_rotation" converts a rigid or affine transform that has no offset.
     constexpr explicit Rotation(Matrix<dimension, dimension> matrix) : matrix_(matrix) {}
 
-    /// Borrow the matrix mapping source coordinates to destination coordinates.
+    /// Return the matrix mapping source coordinates to destination coordinates.
     constexpr const Matrix<dimension, dimension>& to_matrix() const noexcept { return matrix_; }
-    /// Return the canonical unit quaternion for this 3D rotation.
+    /// Return a unit quaternion whose first nonzero component in (w, x, y, z) is positive.
+    /// @see @ref spatia::Quaternion "Quaternion" for the axis and half-angle convention.
     Quaternion to_quaternion() const
         requires(dimension == 3)
     {
@@ -58,22 +99,54 @@ class Rotation {
     Dir<To> operator()(const Dir<From>& direction, Tag<Dir<To>> = {}) const {
         return Dir<To>::from_vector((*this)(to_vector(direction)));
     }
-    /// Rotate both the line anchor and its direction.
+    /// Rotate the directed line about the shared origin.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
     /// Rotate the plane normal while preserving the signed offset.
     Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
         requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
-    /// Use the transpose to rotate back into the source frame.
+    /// Rotate back into the source frame. For one axis this negates the
+    /// angle. For a sequence, also reverse the order of the turns.
     constexpr Rotation<To, From> inverse() const { return Rotation<To, From>{transposed(matrix_)}; }
 
    private:
     Matrix<dimension, dimension> matrix_;
 };
 
-/// Rotation usable in both directions: it is a `Rotation<A, B>` and a
-/// `Rotation<B, A>` at the same time, so the transform graph can traverse it
-/// either way.
+/// @}
+
+/// @addtogroup transforms
+/// @{
+
+/// A rotation and its inverse about the common origin of two frames.
+///
+/// The reverse matrix exchanges rows and columns.
+///
+/// @par 2D
+/// Write @f$c=\cos\theta@f$ and @f$s=\sin\theta@f$.
+/// @f[
+/// R_{A\to B}=\begin{pmatrix}c&-s\\[2pt]
+/// s&c\end{pmatrix},\qquad
+/// R_{B\to A}=\begin{pmatrix}c&s\\[2pt]
+/// -s&c\end{pmatrix}.
+/// @f]
+///
+/// @par 3D
+/// @f[
+/// R_{A\to B}=\begin{pmatrix}r_{00}&r_{01}&r_{02}\\[2pt]
+/// r_{10}&r_{11}&r_{12}\\[2pt]
+/// r_{20}&r_{21}&r_{22}\end{pmatrix},\qquad
+/// R_{B\to A}=\begin{pmatrix}r_{00}&r_{10}&r_{20}\\[2pt]
+/// r_{01}&r_{11}&r_{21}\\[2pt]
+/// r_{02}&r_{12}&r_{22}\end{pmatrix}.
+/// @f]
+///
+/// @par Related functions
+/// - Create with @ref spatia::make_rotation "make_rotation" followed by
+///   @ref spatia::to_bidirectional "to_bidirectional".
+/// - Swap the frames with @ref spatia::inverse "inverse".
+/// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
+/// @see @ref spatia::Rotation for the forward mapping.
 template <class A, class B>
 class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
    public:
@@ -93,10 +166,13 @@ class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     constexpr BiRotation() = default;
-    /// Use the given rotation matrix from A to B and its transpose from B to A.
+    /// Low-level, prefer @ref spatia::make_rotation "make_rotation" with
+    /// @ref spatia::to_bidirectional "to_bidirectional".
+    ///
+    /// Stores a rotation matrix from A to B, which is not checked, and its transpose from B to A.
     constexpr explicit BiRotation(Matrix<dimension, dimension> matrix)
         : Rotation<A, B>(matrix), Rotation<B, A>(transposed(matrix)) {}
-    /// Store the forward mapping and compute its inverse.
+    /// Make the given mapping available in both directions.
     constexpr BiRotation(Rotation<A, B> forward) : Rotation<A, B>(forward), Rotation<B, A>(forward.inverse()) {}
 
     using Rotation<A, B>::operator();
@@ -107,6 +183,8 @@ class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
     /// Exchange the forward and reverse mappings while retaining both directions.
     constexpr BiRotation<B, A> inverse() const { return BiRotation<B, A>{static_cast<const Rotation<B, A>&>(*this)}; }
 };
+
+/// @}
 
 // Implementation ======================================================================================================
 

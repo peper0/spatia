@@ -14,6 +14,9 @@
 
 namespace spatia {
 
+/// @addtogroup composition
+/// @{
+
 namespace detail {
 
 // Select a unique conversion by one endpoint. Multiple matches are ambiguous
@@ -60,7 +63,7 @@ concept Chainable =
 
 }  // namespace detail
 
-/// A pair with a unique intermediate conversion.
+/// A sequence of two conversions linked by a single intermediate type.
 template <class First, class Second>
 class ComposedPair {
     using FirstSpec = detail::FirstEdge<First, Second>;
@@ -74,10 +77,10 @@ class ComposedPair {
     /// The single edge spanning both conversions.
     using Transformations = TransformList<TransformSpec<Destination, Source>>;
 
-    /// Store both conversions in execution order.
+    /// Compose the two conversions in the order they should run.
     constexpr ComposedPair(First first, Second second) : first_(std::move(first)), second_(std::move(second)) {}
 
-    /// Pass the result of the first call directly to the second.
+    /// Convert the input to the final destination through the shared intermediate type.
     constexpr Destination operator()(const Source& source, Tag<Destination> = {}) const {
         return second_(first_(source));
     }
@@ -87,8 +90,22 @@ class ComposedPair {
     Second second_;
 };
 
-/// Composes compatible conversions, following the matrix
-/// convention: `bc * ab` applies `ab` first.
+/// @name Transform composition (operator*)
+/// For mappings `ab` from A to B and `bc` from B to C, `bc * ab` maps A to C.
+/// The right operand acts first, following matrix multiplication order.
+/// For a point `x` in A, the composition rule is `(bc * ab)(x) = bc(ab(x))`.
+///
+/// The operand types determine the result. Two rotations produce a rotation.
+/// Combining a rotation with a translation produces a rigid transform.
+/// Combining an affine map with any of these produces an affine map.
+/// A product involving a projective map or a perspective projection produces a projective map.
+/// Bidirectional rotations, translations, rigid transforms and affine maps combine in the same way and retain
+/// the reverse mapping.
+///
+/// For other callables, a unique compatible intermediate type selects a @ref spatia::ComposedPair "ComposedPair".
+/// Use `ab | bc` to write the same steps in execution order, or @ref spatia::combine "combine"
+/// to keep the intermediate conversions available.
+/// @{
 template <class Second, class First>
     requires detail::Chainable<std::decay_t<First>, std::decay_t<Second>>
 constexpr ComposedPair<std::decay_t<First>, std::decay_t<Second>> operator*(Second&& bc, First&& ab) {
@@ -96,127 +113,157 @@ constexpr ComposedPair<std::decay_t<First>, std::decay_t<Second>> operator*(Seco
 }
 
 // Rotation
-/// Compose two `Rotation` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr Rotation<A, C> operator*(const Rotation<B, C>& bc, const Rotation<A, B>& ab);
 
 // Translation
-/// Compose two `Translation` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr Translation<A, C> operator*(const Translation<B, C>& bc, const Translation<A, B>& ab);
 
 // Rigid, Rotation, Translation
-/// Compose two `Rigid` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rigid<A, B>& ab);
 
-/// Apply `Rotation` then `Rigid` through frame B and return a single `Rigid` mapping.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rotation<A, B>& ab);
 
-/// Apply `Rigid` then `Rotation` through frame B and return a single `Rigid` mapping.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Rigid<A, B>& ab);
 
-/// Apply `Translation` then `Rigid` through frame B and return a single `Rigid` mapping.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Translation<A, B>& ab);
 
-/// Apply `Rigid` then `Translation` through frame B and return a single `Rigid` mapping.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rigid<A, B>& ab);
 
-/// Apply `Rotation` then `Translation` through frame B and return a single `Rigid` mapping.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rotation<A, B>& ab);
 
-/// Apply `Translation` then `Rotation` through frame B and return a single `Rigid` mapping.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Translation<A, B>& ab);
 
 // Affine
-/// Compose two `Affine` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Affine<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Rigid<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr Affine<A, C> operator*(const Rigid<B, C>& bc, const Affine<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Rotation<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr Affine<A, C> operator*(const Rotation<B, C>& bc, const Affine<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Translation<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr Affine<A, C> operator*(const Translation<B, C>& bc, const Affine<A, B>& ab);
 
 // Projective
 //
 // Projective transforms are the closure of all the kinds above under
 // composition, so any product involving one — including a perspective
 // projection, which is projective but not affine — lands here.
-/// Compose two `Projective` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Projective<A, B>& ab);
 
-/// Apply `Affine` then `Projective` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Affine<A, B>& ab);
 
-/// Apply `Rigid` then `Projective` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Rigid<A, B>& ab);
 
-/// Apply `Rotation` then `Projective` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Rotation<A, B>& ab);
 
-/// Apply `Translation` then `Projective` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Translation<A, B>& ab);
 
-/// Apply `Projective` then `Affine` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Affine<B, C>& bc, const Projective<A, B>& ab);
 
-/// Apply `Projective` then `Rigid` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Rigid<B, C>& bc, const Projective<A, B>& ab);
 
-/// Apply `Projective` then `Rotation` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Rotation<B, C>& bc, const Projective<A, B>& ab);
 
-/// Apply `Projective` then `Translation` through frame B and return a single `Projective` mapping.
 template <class A, class B, class C>
 Projective<A, C> operator*(const Translation<B, C>& bc, const Projective<A, B>& ab);
 
-/// Apply `Projective` then `PerspectiveProjection` through frame B and return a single `Projective` mapping.
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Projective<A, B>& ab);
 
-/// Apply `Affine` then `PerspectiveProjection` through frame B and return a single `Projective` mapping.
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Affine<A, B>& ab);
 
-/// Apply `Rigid` then `PerspectiveProjection` through frame B and return a single `Projective` mapping.
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Rigid<A, B>& ab);
 
-/// Apply `Rotation` then `PerspectiveProjection` through frame B and return a single `Projective` mapping.
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Rotation<A, B>& ab);
 
-/// Apply `Translation` then `PerspectiveProjection` through frame B and return a single `Projective` mapping.
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Translation<A, B>& ab);
 
 // The bidirectional overloads are needed because template argument deduction
 // against a base with two `Rotation` specializations is ambiguous.
-/// Compose two `BiRotation` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr BiRotation<A, C> operator*(const BiRotation<B, C>& bc, const BiRotation<A, B>& ab);
 
-/// Compose two `BiRigid` mappings through frame B, applying the right operand first.
 template <class A, class B, class C>
 constexpr BiRigid<A, C> operator*(const BiRigid<B, C>& bc, const BiRigid<A, B>& ab);
 
-/// Compose two `BiAffine` mappings through frame B, applying the right operand first.
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiRigid<B, C>& bc, const BiRotation<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiRotation<B, C>& bc, const BiRigid<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiRigid<B, C>& bc, const BiTranslation<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiTranslation<B, C>& bc, const BiRigid<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiTranslation<B, C>& bc, const BiRotation<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiRotation<B, C>& bc, const BiTranslation<A, B>& ab);
+
 template <class A, class B, class C>
 BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiAffine<A, B>& ab);
 
-/// Compose two `BiTranslation` mappings through frame B, applying the right operand first.
+template <class A, class B, class C>
+BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiRigid<A, B>& ab);
+
+template <class A, class B, class C>
+BiAffine<A, C> operator*(const BiRigid<B, C>& bc, const BiAffine<A, B>& ab);
+
+template <class A, class B, class C>
+BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiRotation<A, B>& ab);
+
+template <class A, class B, class C>
+BiAffine<A, C> operator*(const BiRotation<B, C>& bc, const BiAffine<A, B>& ab);
+
+template <class A, class B, class C>
+BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiTranslation<A, B>& ab);
+
+template <class A, class B, class C>
+BiAffine<A, C> operator*(const BiTranslation<B, C>& bc, const BiAffine<A, B>& ab);
+
 template <class A, class B, class C>
 constexpr BiTranslation<A, C> operator*(const BiTranslation<B, C>& bc, const BiTranslation<A, B>& ab);
+
+/// @}
+
+/// @}
 
 // Implementation ======================================================================================================
 
@@ -227,17 +274,17 @@ constexpr Rotation<A, C> operator*(const Rotation<B, C>& bc, const Rotation<A, B
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rigid<A, B>& ab) {
-    return {bc.rotation() * ab.rotation(), bc(ab.from_origin_in_to())};
+    return {bc.rotation() * ab.rotation(), bc(ab.origin_of_from_in_to())};
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rotation<A, B>& ab) {
-    return {bc.rotation() * ab.to_matrix(), bc.from_origin_in_to()};
+    return {bc.rotation() * ab.to_matrix(), bc.origin_of_from_in_to()};
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Rigid<A, B>& ab) {
-    return {bc.to_matrix() * ab.rotation(), bc(ab.from_origin_in_to())};
+    return {bc.to_matrix() * ab.rotation(), bc(ab.origin_of_from_in_to())};
 }
 
 template <class A, class B, class C>
@@ -260,7 +307,7 @@ constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Translation<A, B>& 
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rigid<A, B>& ab) {
-    return {ab.rotation(), bc(ab.from_origin_in_to())};
+    return {ab.rotation(), bc(ab.origin_of_from_in_to())};
 }
 
 template <class A, class B, class C>
@@ -271,6 +318,38 @@ constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rotation<A, B
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Translation<A, B>& ab) {
     return {bc.to_matrix(), bc(ab(Point<A>{}))};
+}
+
+// A product with an affine map widens the other operand to its affine form.
+
+template <class A, class B, class C>
+constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Rigid<A, B>& ab) {
+    return bc * to_affine(ab);
+}
+
+template <class A, class B, class C>
+constexpr Affine<A, C> operator*(const Rigid<B, C>& bc, const Affine<A, B>& ab) {
+    return to_affine(bc) * ab;
+}
+
+template <class A, class B, class C>
+constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Rotation<A, B>& ab) {
+    return bc * to_affine(ab);
+}
+
+template <class A, class B, class C>
+constexpr Affine<A, C> operator*(const Rotation<B, C>& bc, const Affine<A, B>& ab) {
+    return to_affine(bc) * ab;
+}
+
+template <class A, class B, class C>
+constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Translation<A, B>& ab) {
+    return bc * to_affine(ab);
+}
+
+template <class A, class B, class C>
+constexpr Affine<A, C> operator*(const Translation<B, C>& bc, const Affine<A, B>& ab) {
+    return to_affine(bc) * ab;
 }
 
 // Every product below reduces to multiplying the homogeneous matrices, so the
@@ -357,8 +436,68 @@ constexpr BiRigid<A, C> operator*(const BiRigid<B, C>& bc, const BiRigid<A, B>& 
 }
 
 template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiRigid<B, C>& bc, const BiRotation<A, B>& ab) {
+    return static_cast<const Rigid<B, C>&>(bc) * static_cast<const Rotation<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiRotation<B, C>& bc, const BiRigid<A, B>& ab) {
+    return static_cast<const Rotation<B, C>&>(bc) * static_cast<const Rigid<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiRigid<B, C>& bc, const BiTranslation<A, B>& ab) {
+    return static_cast<const Rigid<B, C>&>(bc) * static_cast<const Translation<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiTranslation<B, C>& bc, const BiRigid<A, B>& ab) {
+    return static_cast<const Translation<B, C>&>(bc) * static_cast<const Rigid<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiTranslation<B, C>& bc, const BiRotation<A, B>& ab) {
+    return static_cast<const Translation<B, C>&>(bc) * static_cast<const Rotation<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiRotation<B, C>& bc, const BiTranslation<A, B>& ab) {
+    return static_cast<const Rotation<B, C>&>(bc) * static_cast<const Translation<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
 BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiAffine<A, B>& ab) {
     return static_cast<const Affine<B, C>&>(bc) * static_cast<const Affine<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
+BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiRigid<A, B>& ab) {
+    return static_cast<const Affine<B, C>&>(bc) * static_cast<const Rigid<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
+BiAffine<A, C> operator*(const BiRigid<B, C>& bc, const BiAffine<A, B>& ab) {
+    return static_cast<const Rigid<B, C>&>(bc) * static_cast<const Affine<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
+BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiRotation<A, B>& ab) {
+    return static_cast<const Affine<B, C>&>(bc) * static_cast<const Rotation<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
+BiAffine<A, C> operator*(const BiRotation<B, C>& bc, const BiAffine<A, B>& ab) {
+    return static_cast<const Rotation<B, C>&>(bc) * static_cast<const Affine<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
+BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiTranslation<A, B>& ab) {
+    return static_cast<const Affine<B, C>&>(bc) * static_cast<const Translation<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
+BiAffine<A, C> operator*(const BiTranslation<B, C>& bc, const BiAffine<A, B>& ab) {
+    return static_cast<const Translation<B, C>&>(bc) * static_cast<const Affine<A, B>&>(ab);
 }
 
 template <class A, class B, class C>

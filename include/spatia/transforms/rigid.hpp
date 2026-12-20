@@ -5,14 +5,53 @@
 #include "spatia/geometry/plane.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
-#include "spatia/transforms/rotation.hpp"
-#include "spatia/transforms/translation.hpp"
 
 namespace spatia {
 
-/// Rotation followed by translation, mapping objects from `From` into `To` in
-/// that direction only. Use `inverse()` for the opposite direction, or
-/// `BiRigid` when a single object has to serve both directions.
+/// @addtogroup transforms
+/// @{
+
+/// A rigid motion consisting of a rotation followed by a translation.
+/// The offset runs from the destination origin to the source origin in destination coordinates.
+/// A reflection is not a rigid motion. Use @ref spatia::Affine "Affine" to change handedness.
+///
+/// In homogeneous coordinates, a point has final component 1. A displacement has final component 0,
+/// so the offset affects only points.
+///
+/// @par 2D
+/// The angle @f$\theta@f$ runs from the destination X axis to the source X axis. Write @f$c=\cos\theta@f$ and
+/// @f$s=\sin\theta@f$. The last column is the source origin in the destination frame.
+/// @f[
+/// \begin{pmatrix}x'\\y'\\1\end{pmatrix}=
+/// \begin{pmatrix}c&-s&t_x\\[2pt]
+/// s&c&t_y\\[2pt]
+/// 0&0&1\end{pmatrix}
+/// \begin{pmatrix}x\\y\\1\end{pmatrix}.
+/// @f]
+///
+/// @par 3D
+/// The same rule applies in three dimensions. The entries @f$r_{ij}@f$ are those of the
+/// @ref spatia::Rotation "rotation matrix".
+/// @f[
+/// \begin{pmatrix}x'\\y'\\z'\\1\end{pmatrix}=
+/// \begin{pmatrix}r_{00}&r_{01}&r_{02}&t_x\\[2pt]
+/// r_{10}&r_{11}&r_{12}&t_y\\[2pt]
+/// r_{20}&r_{21}&r_{22}&t_z\\[2pt]
+/// 0&0&0&1\end{pmatrix}
+/// \begin{pmatrix}x\\y\\z\\1\end{pmatrix}.
+/// @f]
+///
+/// @par Example
+/// @snippet{trimleft} examples.cpp rigid
+///
+/// @par Related functions
+/// - Create with @ref spatia::make_rigid "make_rigid", @ref spatia::to_rigid "to_rigid" or
+///   @ref spatia::as_rigid "as_rigid".
+/// - Convert with @ref spatia::to_affine "to_affine" and @ref spatia::to_projective "to_projective".
+/// - Narrow to a pure rotation or translation with @ref spatia::as_rotation "as_rotation" and
+///   @ref spatia::as_translation "as_translation".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Rigid {
     static_assert(dimension_v<From> == dimension_v<To>);
@@ -33,23 +72,26 @@ class Rigid {
 
     /// Use identity rotation and coincident origins.
     constexpr Rigid() : rotation_(identity_matrix<dimension>()) {}
-    /// Set the rotation matrix and the position of the source origin in the destination frame.
-    constexpr Rigid(Matrix<dimension, dimension> rotation, Point<To> from_origin_in_to)
-        : rotation_(rotation), from_origin_in_to_(from_origin_in_to) {}
+    /// Low-level, prefer @ref spatia::make_rigid "make_rigid" unless you already have a rotation matrix.
+    ///
+    /// Stores a rotation matrix, which is not checked, and the position of the source origin in the destination frame.
+    /// These functions are usually a better choice.
+    /// - @ref spatia::make_rigid "make_rigid" takes the source origin and an angle in 2D, a quaternion or Euler angles.
+    /// - @ref spatia::to_rigid "to_rigid" converts a rotation or a translation.
+    /// - @ref spatia::as_rigid "as_rigid" converts an affine transform.
+    ///
+    /// Combine a separate rotation and translation with `|` or `*`.
+    constexpr Rigid(Matrix<dimension, dimension> rotation, Point<To> origin_of_from_in_to)
+        : rotation_(rotation), origin_of_from_in_to_(origin_of_from_in_to) {}
 
-    /// Translate into the intermediate frame first, then rotate into the destination frame.
-    template <class Tmp>
-    constexpr Rigid(Rotation<Tmp, To> rotation, Translation<From, Tmp> translation)
-        : Rigid(rotation.to_matrix(), rotation(translation(Point<From>{}))) {}
-
-    /// Borrow the matrix applied to displacements.
+    /// Return the matrix applied to displacements.
     constexpr const Matrix<dimension, dimension>& rotation() const noexcept { return rotation_; }
-    /// Borrow the image of the source origin.
-    constexpr const Point<To>& from_origin_in_to() const noexcept { return from_origin_in_to_; }
+    /// Return the image of the source origin.
+    constexpr const Point<To>& origin_of_from_in_to() const noexcept { return origin_of_from_in_to_; }
 
     /// Rotate the position vector and add the mapped source origin.
     constexpr Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const {
-        return from_origin_in_to_ + (*this)(point - Point<From>{});
+        return origin_of_from_in_to_ + (*this)(point - Point<From>{});
     }
     /// Rotate the displacement without translating it.
     constexpr Vector<To> operator()(const Vector<From>& vector, Tag<Vector<To>> = {}) const {
@@ -59,28 +101,67 @@ class Rigid {
     Dir<To> operator()(const Dir<From>& direction, Tag<Dir<To>> = {}) const {
         return Dir<To>::from_vector((*this)(to_vector(direction)));
     }
-    /// Move a line anchor and rotate the line direction.
+    /// Express the directed line in the destination frame, preserving its orientation.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
-    /// Move a plane anchor and rotate its unit normal.
+    /// Express the plane in the destination frame, preserving its positive side.
     Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
         requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
-    /// Deliberately without a default tag: a direction already maps to a
-    /// `Dir` by default, so turning it into the line through the transformed
-    /// origin has to be requested explicitly.
+    /// Find the sight line through the source origin in the destination frame.
+    /// Pass a line tag to request the entire line. Without the tag the result is a direction.
+    ///
+    /// For a body pose, the forward axis passes through the body origin even when the body is translated.
+    /// @snippet{trimleft} examples.cpp sightline
     Line<To> operator()(const Dir<From>& direction, Tag<Line<To>>) const;
 
-    /// Undo the translation followed by the rotation to map back into the source frame.
+    /// Recover the pose of the destination frame in the source frame.
+    /// The reverse offset is the negated forward offset expressed in the source frame.
     constexpr Rigid<To, From> inverse() const;
 
    private:
     Matrix<dimension, dimension> rotation_;
-    Point<To> from_origin_in_to_;
+    Point<To> origin_of_from_in_to_;
 };
 
-/// Rigid transform usable in both directions: it is a `Rigid<A, B>`
-/// and a `Rigid<B, A>` at the same time, so the transform graph can
-/// traverse it either way.
+/// @}
+
+/// @addtogroup transforms
+/// @{
+
+/// A rigid motion and its inverse between two coordinate frames.
+///
+/// The reverse map subtracts the translation before rotating back.
+/// Its offset is @f$u=-R^{\mathsf T}t@f$.
+///
+/// @par 2D
+/// Write @f$c=\cos\theta@f$ and @f$s=\sin\theta@f$.
+/// @f[
+/// H_{A\to B}=\begin{pmatrix}c&-s&t_x\\[2pt]
+/// s&c&t_y\\[2pt]
+/// 0&0&1\end{pmatrix},\qquad
+/// H_{B\to A}=\begin{pmatrix}c&s&u_x\\[2pt]
+/// -s&c&u_y\\[2pt]
+/// 0&0&1\end{pmatrix}.
+/// @f]
+///
+/// @par 3D
+/// @f[
+/// H_{A\to B}=\begin{pmatrix}r_{00}&r_{01}&r_{02}&t_x\\[2pt]
+/// r_{10}&r_{11}&r_{12}&t_y\\[2pt]
+/// r_{20}&r_{21}&r_{22}&t_z\\[2pt]
+/// 0&0&0&1\end{pmatrix},\qquad
+/// H_{B\to A}=\begin{pmatrix}r_{00}&r_{10}&r_{20}&u_x\\[2pt]
+/// r_{01}&r_{11}&r_{21}&u_y\\[2pt]
+/// r_{02}&r_{12}&r_{22}&u_z\\[2pt]
+/// 0&0&0&1\end{pmatrix}.
+/// @f]
+///
+/// @par Related functions
+/// - Create with @ref spatia::make_rigid "make_rigid" followed by
+///   @ref spatia::to_bidirectional "to_bidirectional".
+/// - Swap the frames with @ref spatia::inverse "inverse".
+/// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
+/// @see @ref spatia::Rigid for the forward mapping.
 template <class A, class B>
 class BiRigid : public Rigid<A, B>, public Rigid<B, A> {
    public:
@@ -101,26 +182,26 @@ class BiRigid : public Rigid<A, B>, public Rigid<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     constexpr BiRigid() : BiRigid(Rigid<A, B>{}) {}
-    /// Set the rotation from A to B and the location of the A origin in B, deriving the reverse motion.
-    constexpr BiRigid(Matrix<dimension, dimension> rotation, Point<B> a_origin_in_b)
-        : BiRigid(Rigid<A, B>{rotation, a_origin_in_b}) {}
+    /// Low-level, prefer @ref spatia::make_rigid "make_rigid" with @ref spatia::to_bidirectional "to_bidirectional".
+    ///
+    /// Stores a rotation matrix from A to B, which is not checked, and the position of the A origin in B.
+    /// The reverse motion follows from them.
+    constexpr BiRigid(Matrix<dimension, dimension> rotation, Point<B> origin_of_a_in_b)
+        : BiRigid(Rigid<A, B>{rotation, origin_of_a_in_b}) {}
 
-    /// Compose translation then rotation and store both directions.
-    template <class Tmp>
-    constexpr BiRigid(Rotation<Tmp, B> rotation, Translation<A, Tmp> translation)
-        : BiRigid(Rigid<A, B>{rotation, translation}) {}
-
-    /// Store the forward mapping and compute its inverse.
+    /// Make the given mapping available in both directions.
     constexpr BiRigid(Rigid<A, B> forward) : Rigid<A, B>(forward), Rigid<B, A>(forward.inverse()) {}
 
     using Rigid<A, B>::operator();
     using Rigid<B, A>::operator();
     using Rigid<A, B>::rotation;
-    using Rigid<A, B>::from_origin_in_to;
+    using Rigid<A, B>::origin_of_from_in_to;
 
     /// Exchange the forward and reverse mappings while retaining both directions.
     constexpr BiRigid<B, A> inverse() const { return BiRigid<B, A>{static_cast<const Rigid<B, A>&>(*this)}; }
 };
+
+/// @}
 
 // Implementation ======================================================================================================
 
@@ -131,13 +212,13 @@ Line<To> Rigid<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) cons
 
 template <class From, class To>
 Line<To> Rigid<From, To>::operator()(const Dir<From>& direction, Tag<Line<To>>) const {
-    return line_through(from_origin_in_to_, (*this)(direction));
+    return line_through(origin_of_from_in_to_, (*this)(direction));
 }
 
 template <class From, class To>
 constexpr Rigid<To, From> Rigid<From, To>::inverse() const {
     const auto inverse_rotation = transposed(rotation_);
-    return {inverse_rotation, Point<From>{inverse_rotation * (-from_origin_in_to_.to_vec())}};
+    return {inverse_rotation, Point<From>{inverse_rotation * (-origin_of_from_in_to_.to_vec())}};
 }
 
 template <class From, class To>

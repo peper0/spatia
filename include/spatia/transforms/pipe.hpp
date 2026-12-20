@@ -40,6 +40,9 @@ inline constexpr bool is_value<Matrix<M, N>> = true;
 
 namespace spatia {
 
+/// @addtogroup composition
+/// @{
+
 /// Apply a transform, or pass a spatia value to an ordinary callable.
 template <class T, class F>
     requires(!detail::DeclaredTransform<T>) &&
@@ -49,12 +52,14 @@ constexpr decltype(auto) operator|(T&& value, F&& f) {
     return std::forward<F>(f)(std::forward<T>(value));
 }
 
-/// Compose left to right. Only consider spatia's transform products.
+/// Chain two transformations in execution order. The left operand acts first.
 template <class First, class Second>
     requires(detail::DeclaredTransform<First> || detail::DeclaredTransform<Second>) &&
             requires(First&& a, Second&& b) { spatia::operator*(std::forward<Second>(b), std::forward<First>(a)); }
 constexpr auto operator|(First&& a, Second&& b) {
     return spatia::operator*(std::forward<Second>(b), std::forward<First>(a));
 }
+
+/// @}
 
 }  // namespace spatia

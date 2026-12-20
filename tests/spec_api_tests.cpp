@@ -46,7 +46,7 @@ static_assert(std::same_as<decltype(inverse(std::declval<PerspectiveProjection<C
                            PerspectiveUnprojection<Image, Camera>>);
 
 TEST(FreeInverseTest, ReversesFramesAndPreservesBidirectionalOverloads) {
-    constexpr Translation<Image, Screen> shift{Point<Screen>{200, 100}};
+    constexpr auto shift = make_translation<Image>(Point<Screen>{200, 100});
     constexpr auto back = inverse(shift);
     static_assert(std::same_as<decltype(back), const Translation<Screen, Image>>);
     constexpr auto local = back(Point<Screen>{250, 130});
@@ -56,6 +56,112 @@ TEST(FreeInverseTest, ReversesFramesAndPreservesBidirectionalOverloads) {
     static_assert(std::same_as<decltype(both), const BiTranslation<Screen, Image>>);
     EXPECT_EQ(both(local).x(), 250);
     EXPECT_EQ(both(Point<Screen>{250, 130}).y(), 30);
+}
+
+// The product must have the expected type and match the unidirectional product in both directions.
+template <class Expected, class Bc, class Ab>
+void expect_bidirectional(const Bc& bc, const Ab& ab) {
+    const auto composed = bc * ab;
+    static_assert(std::same_as<decltype(composed), const Expected>);
+    const auto piped = ab | bc;
+    static_assert(std::same_as<decltype(piped), const Expected>);
+
+    const Point<Camera> start{1, 2, 3};
+    const Point<Ground> expected = bc(ab(start));
+    EXPECT_NEAR(norm(composed(start) - expected), 0, 1e-12);
+    EXPECT_NEAR(norm(piped(start) - expected), 0, 1e-12);
+    EXPECT_NEAR(norm(composed(expected) - start), 0, 1e-12);
+
+    const Vector<Camera> step{1, -2, 0.5};
+    EXPECT_NEAR(norm(composed(step) - bc(ab(step))), 0, 1e-12);
+    EXPECT_NEAR(norm(composed(composed(step)) - step), 0, 1e-12);
+}
+
+TEST(BidirectionalCompositionTest, CombinesRotationsTranslationsAndRigids) {
+    const BiRotation<Camera, Body> rotate_first{rotation_x(degrees(30))};
+    const auto shift_first = to_bidirectional(make_translation<Camera>(Point<Body>{4, -5, 6}));
+    const BiRigid<Camera, Body> move_first{rotation_y(degrees(40)), Point<Body>{1, 0, -2}};
+    const BiRotation<Body, Ground> rotate_second{rotation_z(degrees(70))};
+    const auto shift_second = to_bidirectional(make_translation<Body>(Point<Ground>{10, 20, 30}));
+    const BiRigid<Body, Ground> move_second{rotation_z(degrees(-25)), Point<Ground>{7, 8, 9}};
+
+    using Expected = BiRigid<Camera, Ground>;
+    expect_bidirectional<Expected>(shift_second, rotate_first);
+    expect_bidirectional<Expected>(rotate_second, shift_first);
+    expect_bidirectional<Expected>(move_second, rotate_first);
+    expect_bidirectional<Expected>(rotate_second, move_first);
+    expect_bidirectional<Expected>(move_second, shift_first);
+    expect_bidirectional<Expected>(shift_second, move_first);
+}
+
+TEST(BidirectionalCompositionTest, CombinesAffinesWithEveryNarrowerKind) {
+    const BiRotation<Camera, Body> rotate_first{rotation_x(degrees(30))};
+    const auto shift_first = to_bidirectional(make_translation<Camera>(Point<Body>{4, -5, 6}));
+    const BiRigid<Camera, Body> move_first{rotation_y(degrees(40)), Point<Body>{1, 0, -2}};
+    const BiAffine<Camera, Body> scale_first{Matrix<3, 3>{2, 1, 0, 0, 3, 0, 0, 0, -1}, Vector<Body>{3, 2, 1}};
+    const BiRotation<Body, Ground> rotate_second{rotation_z(degrees(70))};
+    const auto shift_second = to_bidirectional(make_translation<Body>(Point<Ground>{10, 20, 30}));
+    const BiRigid<Body, Ground> move_second{rotation_z(degrees(-25)), Point<Ground>{7, 8, 9}};
+    const BiAffine<Body, Ground> scale_second{Matrix<3, 3>{1, 0, 2, 0, 4, 0, 0, 0, 2}, Vector<Ground>{-1, 5, 0}};
+
+    using Expected = BiAffine<Camera, Ground>;
+    expect_bidirectional<Expected>(scale_second, rotate_first);
+    expect_bidirectional<Expected>(scale_second, shift_first);
+    expect_bidirectional<Expected>(scale_second, move_first);
+    expect_bidirectional<Expected>(rotate_second, scale_first);
+    expect_bidirectional<Expected>(shift_second, scale_first);
+    expect_bidirectional<Expected>(move_second, scale_first);
+}
+
+// Constructors accept only the stored representation. Functions handle the other types.
+static_assert(!std::constructible_from<Translation<Image, Screen>, Point<Screen>>);
+static_assert(!std::constructible_from<BiTranslation<Image, Screen>, Point<Screen>>);
+static_assert(!std::constructible_from<Rigid<Image, Screen>, Point<Screen>, Angle>);
+
+template <class From, class To, class Orientation>
+concept MakesRigid = requires(Point<To> origin, Orientation orientation) { make_rigid<From>(origin, orientation); };
+
+static_assert(MakesRigid<Image, Screen, Angle>);
+static_assert(!MakesRigid<Camera, Ground, Angle>);
+static_assert(!MakesRigid<Image, Screen, Quaternion>);
+static_assert(!MakesRigid<Image, Ground, Angle>);
+
+TEST(MakeTranslationTest, MapsSourceOriginToGivenPoint) {
+    constexpr auto image_to_screen = make_translation<Image>(Point<Screen>{8, 6});
+    static_assert(std::same_as<decltype(image_to_screen), const Translation<Image, Screen>>);
+    static_assert(image_to_screen(Point<Image>{}) == Point<Screen>{8, 6});
+    static_assert(image_to_screen(Point<Image>{10, 3}) == Point<Screen>{18, 9});
+}
+
+TEST(RigidTest, PlacesSourceOriginAndTurnsAxesByPlanarAngle) {
+    const Point<Screen> origin{8, 6};
+    const auto image_to_screen = make_rigid<Image>(origin, degrees(90));
+    static_assert(std::same_as<decltype(image_to_screen), const Rigid<Image, Screen>>);
+    EXPECT_EQ(image_to_screen(Point<Image>{}), origin);
+    EXPECT_NEAR(norm(image_to_screen(Point<Image>{10, 3}) - Point<Screen>{5, 16}), 0, 1e-12);
+
+    const auto image_screen = to_bidirectional(image_to_screen);
+    EXPECT_NEAR(norm(image_screen(Point<Image>{10, 3}) - Point<Screen>{5, 16}), 0, 1e-12);
+    EXPECT_NEAR(norm(image_screen(Point<Screen>{5, 16}) - Point<Image>{10, 3}), 0, 1e-12);
+}
+
+TEST(RigidTest, PlacesSourceFrameByQuaternionOrEulerAngles) {
+    const Point<Ground> origin{1, 2, 3};
+    const EulerZYX<Body, Ground> angles{degrees(20), degrees(-30), degrees(40)};
+    const auto orientation = make_rotation(angles);
+
+    const auto from_euler = make_rigid(origin, angles);
+    static_assert(std::same_as<decltype(from_euler), const Rigid<Body, Ground>>);
+    // Scaling the quaternion must not matter.
+    const Quaternion q = to_quaternion(orientation);
+    const auto from_quaternion = make_rigid<Body>(origin, Quaternion{2 * q.w, 2 * q.x, 2 * q.y, 2 * q.z});
+
+    const Point<Body> start{4, -5, 6};
+    const Point<Ground> expected = origin + orientation(start - Point<Body>{});
+    EXPECT_EQ(from_euler(Point<Body>{}), origin);
+    EXPECT_EQ(from_quaternion(Point<Body>{}), origin);
+    EXPECT_NEAR(norm(from_euler(start) - expected), 0, 1e-12);
+    EXPECT_NEAR(norm(from_quaternion(start) - expected), 0, 1e-12);
 }
 
 class AziElev final : public EulerZY<Ground> {
@@ -121,6 +227,50 @@ TEST(SpecAngleTest, UsesExplicitUnitsAndExplicitNormalization) {
     EXPECT_NEAR(Angle::from_degrees(270.0).normalized_signed().to_degrees(), -90.0, 1e-12);
 }
 
+TEST(SpecAngleTest, EvaluatesSineAndCosineInEitherUnit) {
+    EXPECT_NEAR(sin(degrees(-30)), -0.5, 1e-12);
+    EXPECT_NEAR(cos(degrees(420)), 0.5, 1e-12);
+    const auto angle = Angle::from_radians(std::numbers::pi / 2);
+    EXPECT_NEAR(spatia::sin(angle), 1.0, 1e-12);
+    EXPECT_NEAR(spatia::cos(angle), 0.0, 1e-12);
+}
+
+TEST(SpecAngleTest, EvaluatesTangentAndReciprocalFunctions) {
+    EXPECT_NEAR(tan(degrees(-45)), -1, 1e-12);
+    EXPECT_NEAR(cot(degrees(30)), std::sqrt(3.0), 1e-12);
+    EXPECT_NEAR(sec(degrees(120)), -2, 1e-12);
+    EXPECT_NEAR(csc(degrees(-30)), -2, 1e-12);
+}
+
+TEST(SpecAngleTest, ReturnsPrincipalAnglesAndPreservesQuadrants) {
+    EXPECT_NEAR(spatia::asin(-0.5).to_degrees(), -30, 1e-12);
+    EXPECT_NEAR(spatia::acos(-0.5).to_degrees(), 120, 1e-12);
+    EXPECT_NEAR(spatia::atan(-1).to_degrees(), -45, 1e-12);
+    EXPECT_NEAR(spatia::atan2(1, -1).to_degrees(), 135, 1e-12);
+    EXPECT_NEAR(spatia::atan2(-1, -1).to_degrees(), -135, 1e-12);
+    EXPECT_NEAR(spatia::acot(-1).to_degrees(), 135, 1e-12);
+    EXPECT_NEAR(spatia::acot(0).to_degrees(), 90, 1e-12);
+    EXPECT_NEAR(spatia::asec(-2).to_degrees(), 120, 1e-12);
+    EXPECT_NEAR(spatia::acsc(-2).to_degrees(), -30, 1e-12);
+}
+
+template <class System>
+concept HasPlanarDirection = requires(Angle angle) {
+    { to_dir<System>(angle) } -> std::same_as<Dir<System>>;
+};
+
+static_assert(HasPlanarDirection<Image>);
+static_assert(!HasPlanarDirection<Ground>);
+
+TEST(SpecDirectionTest, MeasuresPlanarAnglesFromPositiveXTowardPositiveY) {
+    EXPECT_EQ(to_dir<Image>(Angle{}), dir_of(Vector<Image>{1, 0}));
+    EXPECT_NEAR(norm(to_vector(to_dir<Image>(degrees(90))) - Vector<Image>{0, 1}), 0, 1e-12);
+    EXPECT_NEAR(norm(to_vector(to_dir<Image>(degrees(-90))) - Vector<Image>{0, -1}), 0, 1e-12);
+    const auto heading = to_dir<Image>(degrees(30));
+    EXPECT_NEAR(to_vector(heading).dx(), std::sqrt(3.0) / 2, 1e-12);
+    EXPECT_NEAR(to_vector(heading).dy(), 0.5, 1e-12);
+}
+
 TEST(SpecDirectionTest, ConvertsEulerZYAndDirWithDocumentedNedSigns) {
     const AziElev angles = EulerZY<Ground>{Angle::from_degrees(30.0), Angle::from_degrees(10.0)};
     const Dir<Ground> direction = to_dir(angles);
@@ -134,7 +284,7 @@ TEST(SpecDirectionTest, ConvertsEulerZYAndDirWithDocumentedNedSigns) {
 
 TEST(SpecRotationTest, ConvertsAppliesInvertsAndComposesRotations) {
     const YawPitchRoll angles = EulerZYX<Body, Ground>{Angle::from_degrees(90.0), Angle{}, Angle{}};
-    const auto body_to_ground = to_rotation(angles);
+    const auto body_to_ground = make_rotation(angles);
     const auto ground_vector = body_to_ground(Vector<Body>{1.0, 0.0, 0.0});
 
     EXPECT_NEAR(ground_vector.dx(), 0.0, 1e-12);
@@ -145,7 +295,7 @@ TEST(SpecRotationTest, ConvertsAppliesInvertsAndComposesRotations) {
     EXPECT_NEAR(restored_vector.dx(), 1.0, 1e-12);
     EXPECT_NEAR(restored_vector.dy(), 0.0, 1e-12);
 
-    const auto camera_to_body = to_rotation(EulerZYX<Camera, Body>{Angle::from_degrees(90.0), Angle{}, Angle{}});
+    const auto camera_to_body = make_rotation(EulerZYX<Camera, Body>{Angle::from_degrees(90.0), Angle{}, Angle{}});
     const Rotation<Camera, Ground> camera_to_ground = body_to_ground * camera_to_body;
     const auto composed = body_to_ground * camera_to_body;
     // Composing two rotations collapses into a single Rotation rather than
@@ -156,7 +306,7 @@ TEST(SpecRotationTest, ConvertsAppliesInvertsAndComposesRotations) {
     EXPECT_NEAR(composed(camera_x).dx(), -1.0, 1e-12);
 
     const Quaternion quaternion = to_quaternion(body_to_ground);
-    const auto from_quaternion = to_rotation<Body, Ground>(quaternion);
+    const auto from_quaternion = make_rotation<Body, Ground>(quaternion);
     EXPECT_NEAR(from_quaternion(Vector<Body>{1.0, 0.0, 0.0}).dy(), 1.0, 1e-12);
 
     const auto restored_angles = YawPitchRoll::from_transform(body_to_ground);

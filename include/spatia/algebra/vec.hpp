@@ -10,7 +10,13 @@
 
 namespace spatia {
 
-/// Algebraic vector without coordinate-system semantics.
+/// @addtogroup vec
+/// @{
+
+/// A fixed-size vector of scalar components with no associated coordinate frame.
+///
+/// Use a Vec for arithmetic on raw components. Use Vector when the coordinates belong to a frame.
+/// @snippet{trimleft} examples.cpp vec
 template <std::size_t Dimension>
 struct Vec {
     static_assert(Dimension > 0);
@@ -47,25 +53,39 @@ constexpr Vec<Dimension> operator-(const Vec<Dimension>& left, const Vec<Dimensi
 template <std::size_t Dimension>
 constexpr Vec<Dimension> operator-(const Vec<Dimension>& vector);
 
+/// @name Scaling a Vec (operator* and operator/)
 /// Scale every component by the same factor.
+/// Multiplication accepts either operand order. Division by a nonzero scalar scales by its reciprocal.
+/// @{
 template <std::size_t Dimension>
 constexpr Vec<Dimension> operator*(const Vec<Dimension>& vector, Scalar scale);
 
-/// Multiply the vector by a scalar on the left.
 template <std::size_t Dimension>
 constexpr Vec<Dimension> operator*(Scalar scale, const Vec<Dimension>& vector);
 
-/// Divide each component by a nonzero scalar.
 template <std::size_t Dimension>
 constexpr Vec<Dimension> operator/(const Vec<Dimension>& vector, Scalar scale);
+/// @}
 
 /// Return the Euclidean inner product.
+///
+/// @f[
+/// a\cdot b=\sum_{i=0}^{n-1}a_i b_i.
+/// @f]
+/// @see @ref spatia::norm(const Vec<Dimension>&) "norm"
 template <std::size_t Dimension>
 constexpr Scalar dot(const Vec<Dimension>& left, const Vec<Dimension>& right);
 
 /// Return the Euclidean length.
+///
+/// @f[
+/// \lVert v\rVert_2=\sqrt{v\cdot v}=\sqrt{\sum_{i=0}^{n-1}v_i^2}.
+/// @f]
+/// @see @ref spatia::dot(const Vec<Dimension>&,const Vec<Dimension>&) "dot"
 template <std::size_t Dimension>
 Scalar norm(const Vec<Dimension>& vector);
+
+/// @}
 
 // Implementation ======================================================================================================
 

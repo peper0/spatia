@@ -8,8 +8,20 @@
 
 namespace spatia {
 
-/// Two consecutive angles about the Z and Y axes of one system, used as a
-/// two-angle parameterization of a direction.
+/// @addtogroup euler
+/// @{
+
+/// A 3D direction defined by rotations about Z and then the rotated Y axis.
+///
+/// Start along +X and apply the @ref rotation_signs "right-hand rule" at each step.
+/// - `z()` is the angle about Z. A positive angle turns +X toward +Y.
+/// - `y()` is the angle about the rotated Y axis. A positive angle turns the new +X toward −Z.
+///
+/// The final +X axis gives the direction.
+///
+/// @par Example — sighting a target
+/// In a north-east-down frame, azimuth increases from north toward east and elevation increases upward.
+/// @snippet{trimleft} examples.cpp direction_zy
 template <class System>
     requires(dimension_v<System> == 3)
 class EulerZY {
@@ -19,20 +31,20 @@ class EulerZY {
 
     /// Point along positive X with both angles zero.
     constexpr EulerZY() = default;
-    /// Set yaw and pitch, in that order.
+    /// Supply the angles about Z and the rotated Y axis, in that order.
     constexpr EulerZY(Angle z, Angle y) noexcept : values_{z, y} {}
 
     /// Access a mutable angle by zero-based index in ZY order.
     constexpr Angle& operator[](std::size_t index) noexcept { return values_[index]; }
     /// Read an angle by zero-based index in ZY order.
     constexpr const Angle& operator[](std::size_t index) const noexcept { return values_[index]; }
-    /// Access the mutable yaw about Z.
+    /// Access the mutable angle about Z.
     constexpr Angle& z() noexcept { return values_[0]; }
-    /// Read the yaw about Z.
+    /// Read the angle about Z.
     constexpr const Angle& z() const noexcept { return values_[0]; }
-    /// Access the mutable pitch about the rotated Y axis.
+    /// Access the mutable angle about the rotated Y axis.
     constexpr Angle& y() noexcept { return values_[1]; }
-    /// Read the pitch about the rotated Y axis.
+    /// Read the angle about the rotated Y axis.
     constexpr const Angle& y() const noexcept { return values_[1]; }
     /// Compare both angles exactly.
     constexpr bool operator==(const EulerZY&) const = default;
@@ -41,13 +53,17 @@ class EulerZY {
     std::array<Angle, 2> values_{};
 };
 
-/// Full rotation between two systems through the intrinsic Z-Y'-X'' sequence
-/// of Tait-Bryan angles.
+/// A 3D rotation between frames defined by intrinsic rotations about Z, Y′ and X″.
 ///
-/// The dimensions are a constraint rather than a `static_assert`, so that
-/// naming `EulerZYX` for a two-dimensional system merely removes an overload
-/// from consideration instead of failing the whole translation unit. Overload
-/// sets that mix this type with plane rotations depend on that.
+/// Start with From aligned with To. Rotate the axes of From using the @ref rotation_signs "right-hand rule".
+/// - `z()` is the angle about Z. A positive angle turns +X toward +Y.
+/// - `y()` is the angle about Y′, the Y axis after the first rotation. A positive angle turns +X′ toward −Z.
+/// - `x()` is the angle about X″, the X axis after both rotations. A positive angle turns +Y′ toward +Z″.
+///
+/// @par Example — aircraft attitude
+/// In this convention, yaw sets the heading, pitch raises or lowers the nose,
+/// and roll banks the aircraft about its forward axis.
+/// @snippet{trimleft} examples.cpp attitude_angles
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 class EulerZYX {
@@ -59,24 +75,24 @@ class EulerZYX {
 
     /// Set all three angles to zero for the identity rotation.
     constexpr EulerZYX() = default;
-    /// Supply yaw, pitch and roll in intrinsic rotation order.
+    /// Supply the angles about Z, Y′ and X″ in that order.
     constexpr EulerZYX(Angle z, Angle y, Angle x) noexcept : values_{z, y, x} {}
 
     /// Access a mutable angle by zero-based index in ZYX order.
     constexpr Angle& operator[](std::size_t index) noexcept { return values_[index]; }
     /// Read an angle by zero-based index in ZYX order.
     constexpr const Angle& operator[](std::size_t index) const noexcept { return values_[index]; }
-    /// Access the mutable yaw about Z.
+    /// Access the mutable angle about Z.
     constexpr Angle& z() noexcept { return values_[0]; }
-    /// Read the yaw about Z.
+    /// Read the angle about Z.
     constexpr const Angle& z() const noexcept { return values_[0]; }
-    /// Access the mutable pitch about the rotated Y axis.
+    /// Access the mutable angle about the rotated Y axis.
     constexpr Angle& y() noexcept { return values_[1]; }
-    /// Read the pitch about the rotated Y axis.
+    /// Read the angle about the rotated Y axis.
     constexpr const Angle& y() const noexcept { return values_[1]; }
-    /// Access the mutable roll about the twice-rotated X axis.
+    /// Access the mutable angle about the twice-rotated X axis.
     constexpr Angle& x() noexcept { return values_[2]; }
-    /// Read the roll about the twice-rotated X axis.
+    /// Read the angle about the twice-rotated X axis.
     constexpr const Angle& x() const noexcept { return values_[2]; }
     /// Compare all three angles exactly, even when other triples give the same rotation.
     constexpr bool operator==(const EulerZYX&) const = default;
@@ -84,5 +100,7 @@ class EulerZYX {
    private:
     std::array<Angle, 3> values_{};
 };
+
+/// @}
 
 }  // namespace spatia

@@ -8,11 +8,14 @@
 
 namespace spatia {
 
-/// Selects the destination type of an overloaded transform call.
+/// @addtogroup composition
+/// @{
+
+/// A type tag identifying the requested result of a transformation.
 template <class T>
 struct Tag {};
 
-/// One directed conversion edge: `Destination` from `Source`.
+/// A directed conversion from `Source` to `Destination`.
 template <class Destination, class Source>
 struct TransformSpec {
     /// Type produced by the conversion.
@@ -29,9 +32,12 @@ struct Omitted {};
 template <bool Condition, class Spec>
 using If = std::conditional_t<Condition, Spec, detail::Omitted>;
 
-/// The set of edges a single callable exposes, declared as a member typedef
-/// `Transformations` on callables whose signature cannot be inferred.
+/// The set of conversions supported by one callable.
+///
+/// Declare this list as the `Transformations` member type when the signature cannot be inferred.
 template <class... Specifications>
 struct TransformList {};
+
+/// @}
 
 }  // namespace spatia

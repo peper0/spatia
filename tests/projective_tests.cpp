@@ -88,7 +88,7 @@ TEST(ProjectiveTest, PerspectiveProjectionBecomesProjectiveWhenComposed) {
 
     // Composing with a rotation or a plain projective transform also stays
     // projective.
-    const auto rotation = to_rotation(EulerZYX<OtherSpace, OtherSpace>{Angle{}, Angle{}, Angle{}});
+    const auto rotation = make_rotation(EulerZYX<OtherSpace, OtherSpace>{Angle{}, Angle{}, Angle{}});
     static_assert(std::same_as<std::remove_cvref_t<decltype(projection * rotation)>, Projective<OtherSpace, Plane>>);
     static_assert(
         std::same_as<std::remove_cvref_t<decltype(projection * to_projective(pose))>, Projective<Space, Plane>>);
@@ -117,7 +117,7 @@ TEST(NarrowingConversionTest, AcceptsTransformsThatSatisfyTheNarrowerInvariant) 
     const auto affine = to_affine(pose);
 
     const auto narrowed = as_rigid(affine);
-    EXPECT_THAT(narrowed.from_origin_in_to(), coordinates_near(Point<OtherSpace>{1.0, 2.0, 3.0}, tolerance));
+    EXPECT_THAT(narrowed.origin_of_from_in_to(), coordinates_near(Point<OtherSpace>{1.0, 2.0, 3.0}, tolerance));
 
     const Translation<Space, OtherSpace> shift{Vector<OtherSpace>{5.0, 6.0, 7.0}};
     const auto only_translation = as_translation(to_rigid(shift));
@@ -146,6 +146,39 @@ TEST(NarrowingConversionTest, RejectsTransformsThatViolateTheNarrowerInvariant) 
                                                  Vector<OtherSpace>{}};
     EXPECT_THROW(static_cast<void>(as_rigid(almost_rigid)), std::invalid_argument);
     EXPECT_NO_THROW(static_cast<void>(as_rigid(almost_rigid, 1e-5)));
+}
+
+// Reflections are orthonormal, so only the sign of the determinant tells them apart from rotations.
+TEST(NarrowingConversionTest, RejectsReflections) {
+    const Affine<Plane, Plane> flipped_y{SquareMatrix<2>{1.0, 0.0, 0.0, -1.0}, Vector<Plane>{}};
+    const Affine<Plane, Plane> swapped_xy{SquareMatrix<2>{0.0, 1.0, 1.0, 0.0}, Vector<Plane>{}};
+    for (const auto& reflection : {flipped_y, swapped_xy}) {
+        EXPECT_THROW(static_cast<void>(as_rigid(reflection)), std::invalid_argument);
+        EXPECT_THROW(static_cast<void>(as_rotation(reflection)), std::invalid_argument);
+    }
+
+    const SquareMatrix<3> flip_z{1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0};
+    const SquareMatrix<3> flip_all{-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0};
+    const SquareMatrix<3> swap_xy{0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0};
+    const auto turn = rotation_x(degrees(35)) * rotation_z(degrees(110));
+    for (const auto& matrix : {flip_z, flip_all, swap_xy, turn * flip_z}) {
+        const Affine<Space, OtherSpace> reflection{matrix, Vector<OtherSpace>{}};
+        EXPECT_THROW(static_cast<void>(as_rigid(reflection)), std::invalid_argument);
+        EXPECT_THROW(static_cast<void>(as_rotation(reflection)), std::invalid_argument);
+    }
+}
+
+// Negative or zero entries on the diagonal do not make a rotation a reflection.
+TEST(NarrowingConversionTest, AcceptsRotationsWithNegativeOrZeroDiagonalEntries) {
+    const SquareMatrix<3> half_turn{-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0};
+    const SquareMatrix<3> cycle_axes{0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0};
+    const auto turn = rotation_x(degrees(35)) * rotation_z(degrees(110));
+    for (const auto& matrix : {half_turn, cycle_axes, turn}) {
+        const Affine<Space, OtherSpace> rotation{matrix, Vector<OtherSpace>{}};
+        EXPECT_THAT(as_rotation(rotation).to_matrix(), matrix_near(matrix, tolerance));
+    }
+    const Affine<Plane, Plane> quarter_turn{SquareMatrix<2>{0.0, -1.0, 1.0, 0.0}, Vector<Plane>{}};
+    EXPECT_NO_THROW(static_cast<void>(as_rigid(quarter_turn)));
 }
 
 TEST(PerspectiveProjectionTest, TransformsTheViewingLineToWorldCoordinates) {

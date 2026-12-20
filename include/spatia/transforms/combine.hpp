@@ -11,6 +11,9 @@
 
 namespace spatia {
 
+/// @addtogroup composition
+/// @{
+
 /// Selects one overload of an ordinary function by its exact signature.
 template <class Signature>
 constexpr Signature* overload_cast(Signature* fn) noexcept {
@@ -233,11 +236,12 @@ struct PathRunner<EdgeList<Es...>> {
 template <class Destination>
 inline constexpr Tag<Destination> to{};
 
-/// The transform returned by `combine`: it provides every conversion of its
-/// operands plus every conversion reachable by chaining them.
-/// `to<Destination>()` finds a shortest path of declared edges from the
-/// argument's type to `Destination` at compile time and applies the operands
-/// along it.
+/// A graph of conversions between types, including destinations reachable through intermediate frames.
+///
+/// Use @ref spatia::combine to connect the mappings. Request a destination with
+/// to<Destination>() to follow a shortest path from the input type.
+/// A camera mounted on a robot connects robot and image coordinates. The two paths below pass through the camera frame.
+/// @snippet{trimleft} examples.cpp graph
 template <class... Transforms>
 class Composed {
     using Edges = typename detail::EdgesOfAll<std::index_sequence_for<Transforms...>, Transforms...>::Type;
@@ -318,7 +322,7 @@ class Composed {
         return Pending<Source, Storage>{std::move(source), std::forward<Graph>(graph)};
     }
 
-    /// Store the transforms by value to provide the graph edges.
+    /// Connect the supplied transformations into one graph of available conversions.
     explicit Composed(Transforms... transforms) : transforms_(std::move(transforms)...) {}
 
     /// Apply a shortest path or copy a same-type input. An unreachable destination is a compile-time error.
@@ -349,9 +353,12 @@ class Composed {
 
 /// Build a graph from any number of transforms. Each conversion remains available
 /// individually and as part of a path. Supply reverse edges explicitly or use bidirectional transforms.
+/// @see spatia::Composed for an example with two bidirectional mappings.
 template <class... Transforms>
 Composed<std::decay_t<Transforms>...> combine(Transforms&&... transforms) {
     return Composed<std::decay_t<Transforms>...>(std::forward<Transforms>(transforms)...);
 }
+
+/// @}
 
 }  // namespace spatia

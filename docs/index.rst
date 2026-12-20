@@ -15,7 +15,7 @@ and transformations can be used together.
 :doc:`Guide <guide/index>`
     Compile your first example, work with geometry and map objects between frames.
 
-:doc:`Reference <reference>`
+`Reference <api/index.html>`__
     Look up a C++ type, function or operator and its header.
 
 :doc:`Development <development/index>`

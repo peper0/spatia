@@ -52,7 +52,7 @@ TEST(PlaneTest, HandlesZeroDepthAnchorsAndRejectsDegenerateProjections) {
 
 TEST(PlaneTest, ConnectsImageLinesToWorldPlanesThroughTheGraph) {
     const BiPerspectiveProjection<Camera, Image> projection{200, 150, 100, 60};
-    const BiTranslation<Camera, World> pose{World::Point{0, 3, 0}};
+    const auto pose = to_bidirectional(make_translation<Camera>(World::Point{0, 3, 0}));
     const auto graph = combine(projection, pose);
     const auto line = line_through(World::Point{0, 3, 2}, World::Point{1, 3, 2});
     const auto image = line | graph | to<Image::Line>;
@@ -117,7 +117,7 @@ TEST(PlaneTest, MapsAPixelToTheGroundInFrontOfTheCamera) {
 }
 
 TEST(PlaneTest, TransformsPlanesThroughBidirectionalGraphs) {
-    const BiTranslation<Camera, Robot> lift{Robot::Point{0, 0, 2}};
+    const auto lift = to_bidirectional(make_translation<Camera>(Robot::Point{0, 0, 2}));
     const BiRotation<Robot, World> rotate{rotation_x(degrees(90))};
     const auto graph = combine(lift, rotate);
     const auto source = xy_plane<Camera>(1);

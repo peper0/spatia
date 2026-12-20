@@ -3,6 +3,7 @@
 #include <cmath>
 #include <limits>
 #include <numbers>
+#include <stdexcept>
 
 #include "spatia/algebra/matrix_utils.hpp"
 #include "spatia/algebra/quaternion.hpp"
@@ -18,73 +19,141 @@
 
 namespace spatia {
 
-/// Construct the 3D rotation from intrinsic yaw, pitch and roll.
+/// @addtogroup transforms
+/// @{
+
+/// @name Constructing a rotation (make_rotation)
+/// Build a rotation from the source frame to the destination frame. In 2D a positive angle turns positive X
+/// toward positive Y. In 3D supply intrinsic angles about Z, Y′ and X″, or a quaternion.
+/// Apply the @ref rotation_signs "right-hand rule" to each moving axis in 3D. In 2D with +X right and
+/// +Y down, positive turns appear clockwise.
+/// @see @ref spatia::Quaternion "Quaternion" for the scalar-first half-angle formula.
+/// @{
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-Rotation<From, To> to_rotation(const EulerZYX<From, To>& angles_of_from_in_to);
+Rotation<From, To> make_rotation(const EulerZYX<From, To>& angles_of_from_in_to);
 
-/// Normalize the quaternion and form its 3D rotation. A near-zero norm throws std::invalid_argument.
+/// Interpret the quaternion as the orientation of the source axes in the destination frame.
+///
+/// The input is first normalized to a unit quaternion @f$q@f$. A near-zero norm throws std::invalid_argument.
+/// The rotation then maps the coordinates of a vector @f$\mathbf v@f$ by the
+/// @ref hamilton_product "Hamilton product" with @f$q@f$ and its conjugate @f$\overline q@f$.
+/// @f[
+/// (0,\mathbf v_{\mathrm{To}})=q\,(0,\mathbf v_{\mathrm{From}})\,\overline q.
+/// @f]
+/// Both @f$q@f$ and @f$-q@f$ give the same rotation.
 template <class From, class To>
-Rotation<From, To> to_rotation(const Quaternion& quaternion);
+Rotation<From, To> make_rotation(const Quaternion& orientation_of_from_in_to);
 
-/// Recover intrinsic yaw, pitch and roll. At gimbal lock choose zero roll.
+template <class From, class To>
+    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
+Rotation<From, To> make_rotation(Angle angle_of_from_in_to);
+/// @}
+
+/// Place the source frame by the position of its origin in the destination frame. Both frames have aligned axes.
+/// The destination frame follows from the point, so `make_translation<Robot>(Point<World>{8, 6})` is enough.
+template <class From, class To>
+constexpr Translation<From, To> make_translation(const Point<To>& origin_of_from_in_to);
+
+/// @name Placing a frame (make_rigid)
+/// Place the source frame by the position of its origin and the orientation of its axes, both in the destination
+/// frame. The source origin always maps to the given point.
+///
+/// Give the orientation as an angle in 2D, or as a quaternion or intrinsic Euler angles in 3D.
+/// They have the same meaning as in @ref spatia::make_rotation "make_rotation".
+/// The destination frame follows from the point. Euler angles determine the source frame as well.
+/// @snippet{trimleft} examples.cpp rigid
+/// @{
+template <class From, class To>
+    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
+Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, Angle angle_of_from_in_to);
+
+/// Interpret the quaternion as the orientation of the source axes in the destination frame.
+///
+/// The input is first normalized to a unit quaternion @f$q@f$. A near-zero norm throws std::invalid_argument.
+/// A point @f$\mathbf p@f$ is rotated by @f$q@f$ and then shifted by the source origin @f$\mathbf t@f$.
+/// @f[
+/// (0,\mathbf p_{\mathrm{To}})=q\,(0,\mathbf p_{\mathrm{From}})\,\overline q+(0,\mathbf t).
+/// @f]
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const Quaternion& orientation_of_from_in_to);
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const EulerZYX<From, To>& angles_of_from_in_to);
+/// @}
+
+/// Recover the intrinsic angles about Z, Y′ and X″ using the @ref rotation_signs "right-hand rule".
+/// With zero-based matrix indices, let @f$h=\sqrt{R_{00}^2+R_{10}^2}@f$.
+/// @f[
+/// \begin{aligned}
+/// z &= \operatorname{atan2}(R_{10},R_{00}),\\[2pt]
+/// y &= \operatorname{atan2}(-R_{20},h),\\[2pt]
+/// x &= \operatorname{atan2}(R_{21},R_{22}).
+/// \end{aligned}
+/// @f]
+/// The angles `z()` and `x()` lie in [−pi, pi] and `y()` in [−pi/2, pi/2].
+/// When h is at most the square root of machine epsilon, `x()` is zero, `y()` is the signed
+/// quarter turn indicated by −R(2,0) and `z()` is atan2(−R(0,1), R(1,1)).
 template <class From, class To>
 EulerZYX<From, To> to_euler_zyx(const Rotation<From, To>& transform);
 
-/// Encode the 3D rotation as a unit quaternion with canonical sign.
+/// Encode the 3D rotation as a unit quaternion. The first nonzero component in (w, x, y, z) is positive.
+/// @see @ref spatia::Quaternion "Quaternion" for the axis and half-angle convention.
 template <class From, class To>
 Quaternion to_quaternion(const Rotation<From, To>& transform);
 
-/// Construct a planar rotation. A positive angle takes positive X toward positive Y.
-template <class From, class To>
-    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
-Rotation<From, To> to_rotation(Angle angle_of_from_in_to);
-
-/// Recover the planar angle from the first matrix column using atan2.
+/// Recover the signed angle from +X of To to +X of From, positive toward +Y of To.
+/// With zero-based indices, atan2(R(1,0), R(0,0)) returns a value in [−pi, pi].
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Angle to_angle(const Rotation<From, To>& transform);
 
-/// Borrow the rotation matrix for the lifetime of the transform.
+/// @name Rotation matrices (to_matrix)
+/// Obtain the matrix acting on column vectors. For a Rotation the result is a reference. Euler angles produce the
+/// product of the Z, Y and X rotation matrices, in that order. A quaternion is normalized first and a
+/// near-zero norm throws std::invalid_argument.
+/// @see @ref spatia::Quaternion "Quaternion" for the matrix entries and @ref spatia::EulerZYX for the axis order.
+/// @{
 template <class From, class To>
 constexpr const Matrix<dimension_v<From>, dimension_v<To>>& to_matrix(const Rotation<From, To>& transform);
 
-/// Normalize the quaternion and return its rotation matrix. A near-zero norm throws std::invalid_argument.
 Matrix<3, 3> to_matrix(const Quaternion& quaternion);
 
-/// Multiply the Z, Y and X rotation matrices in that order.
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Matrix<3, 3> to_matrix(const EulerZYX<From, To>& angles);
+/// @}
 
 // Bidirectional conversions: expose the forward and reverse mappings in one
 // object, preserving the transform kind.
 
-/// Pair a rotation with its transpose for reverse conversions.
+/// @name Bidirectional mappings (to_bidirectional)
+/// Bundle the forward and reverse mappings for use in a transform graph. An affine transform must have an
+/// invertible linear part. For perspective mappings, the reverse path recovers a direction from a pixel and a
+/// plane from an image line. It cannot recover depth.
+/// @{
 template <class From, class To>
 constexpr BiRotation<From, To> to_bidirectional(const Rotation<From, To>& transform);
 
-/// Pair a translation with its negative offset.
 template <class From, class To>
 constexpr BiTranslation<From, To> to_bidirectional(const Translation<From, To>& transform);
 
-/// Pair a rigid motion with the motion that undoes it.
 template <class From, class To>
 constexpr BiRigid<From, To> to_bidirectional(const Rigid<From, To>& transform);
 
-/// Requires an invertible linear part; construction computes its inverse.
 template <class From, class To>
 BiAffine<From, To> to_bidirectional(const Affine<From, To>& transform);
 
-/// The reverse perspective mapping recovers a direction in space.
 template <class FromSpace, class ToPlane>
 BiPerspectiveProjection<FromSpace, ToPlane> to_bidirectional(
     const PerspectiveProjection<FromSpace, ToPlane>& transform);
 
-/// Recover the forward projection and bundle it with the unprojection.
 template <class FromPlane, class ToSpace>
 BiPerspectiveProjection<ToSpace, FromPlane> to_bidirectional(
     const PerspectiveUnprojection<FromPlane, ToSpace>& transform);
+/// @}
 
 /// The default tolerance of the narrowing conversions below, expressed as an
 /// absolute error on matrix entries and translation coordinates.
@@ -93,84 +162,124 @@ inline constexpr Scalar default_narrowing_tolerance = Scalar{1e-9};
 // Widening conversions: every transform kind is a special case of the more
 // general ones, so these always succeed.
 
-/// Use the rotation matrix as the linear part and set the offset to zero.
+/// @name Affine representation (to_affine)
+/// Express the mapping as a linear part followed by an offset. A pure rotation has zero offset. A pure
+/// translation uses the identity matrix. A rigid motion supplies both parts.
+/// @{
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Rotation<From, To>& transform);
 
-/// Preserve the translation with an identity linear part.
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Translation<From, To>& transform);
 
-/// Use the rotation as the linear part and the mapped origin as the offset.
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Rigid<From, To>& transform);
+/// @}
 
-/// Preserve the rotation with coincident origins.
+/// @name Rigid representation (to_rigid)
+/// Represent the same motion as a rotation and a translation. The missing component is the identity rotation
+/// or a zero translation.
+/// @{
 template <class From, class To>
 constexpr Rigid<From, To> to_rigid(const Rotation<From, To>& transform);
 
-/// Preserve the translation with an identity rotation.
 template <class From, class To>
 constexpr Rigid<From, To> to_rigid(const Translation<From, To>& transform);
+/// @}
 
-/// Embed the linear map and offset in a homogeneous matrix with unit output weight.
+/// @name Homogeneous representation (to_projective)
+/// Embed the mapping in a homogeneous matrix. Affine and rigid motions preserve unit weight. Perspective
+/// projection uses the input Z coordinate as the weight in a 3 × 4 matrix.
+/// @{
 template <class From, class To>
 Projective<From, To> to_projective(const Affine<From, To>& transform);
 
-/// Embed the rigid motion in homogeneous coordinates.
 template <class From, class To>
 Projective<From, To> to_projective(const Rigid<From, To>& transform);
 
-/// Extend the rotation with a homogeneous axis, preserving the origin.
 template <class From, class To>
 Projective<From, To> to_projective(const Rotation<From, To>& transform);
 
-/// Place the displacement in the last column of an identity matrix.
 template <class From, class To>
 Projective<From, To> to_projective(const Translation<From, To>& transform);
 
-/// Build a 3 by 4 projection matrix whose output weight is the input Z coordinate.
 template <class FromSpace, class ToPlane>
 Projective<FromSpace, ToPlane> to_projective(const PerspectiveProjection<FromSpace, ToPlane>& transform);
+/// @}
 
 // Narrowing conversions: the general transform must already satisfy the
 // invariant of the narrower kind, up to `tolerance`, otherwise the conversion
 // throws `std::invalid_argument`.
 
-/// Keep the offset and require an orthonormal linear part within tolerance, otherwise throw
-/// std::invalid_argument.
+/// Recover a rigid motion from an affine map, retaining its offset.
+/// A linear part that is not orthonormal within tolerance throws std::invalid_argument.
+///
+/// A reflection also throws, although it preserves distances. It reverses handedness, so no angle,
+/// quaternion or Euler angles can describe it. Keep such a map as an @ref spatia::Affine "Affine".
 template <class From, class To>
 Rigid<From, To> as_rigid(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
 
-/// Require an orthonormal linear part and zero offset within tolerance, otherwise throw std::invalid_argument.
+/// @name Narrowing to a rotation (as_rotation)
+/// Recover a pure rotation about the origin. The offset must vanish within tolerance and an affine
+/// map must also have an orthonormal linear part that is not a reflection. A failed check throws
+/// std::invalid_argument.
+/// @{
 template <class From, class To>
 Rotation<From, To> as_rotation(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
 
-/// Discard the offset if each coordinate is within tolerance of zero, otherwise throw std::invalid_argument.
 template <class From, class To>
 Rotation<From, To> as_rotation(const Rigid<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
+/// @}
 
-/// Extract the offset if the linear part passes the orthonormality and identity checks, otherwise throw
-/// std::invalid_argument.
+/// @name Narrowing to a translation (as_translation)
+/// Recover a pure shift between aligned frames. The linear part must agree with the identity within
+/// tolerance. A failed check throws std::invalid_argument.
+/// @snippet{trimleft} examples.cpp narrow
+/// @{
 template <class From, class To>
 Translation<From, To> as_translation(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
 
-/// Require each rotation entry to match the identity within tolerance, otherwise throw std::invalid_argument.
 template <class From, class To>
 Translation<From, To> as_translation(const Rigid<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
+/// @}
+
+/// @}
 
 // Implementation ======================================================================================================
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-Rotation<From, To> to_rotation(const EulerZYX<From, To>& angles_of_from_in_to) {
+Rotation<From, To> make_rotation(const EulerZYX<From, To>& angles_of_from_in_to) {
     return Rotation<From, To>{rotation_z(angles_of_from_in_to.z()) * rotation_y(angles_of_from_in_to.y()) *
                               rotation_x(angles_of_from_in_to.x())};
 }
 
 template <class From, class To>
-Rotation<From, To> to_rotation(const Quaternion& quaternion) {
-    return Rotation<From, To>{detail::quaternion_rotation_matrix(quaternion)};
+Rotation<From, To> make_rotation(const Quaternion& orientation_of_from_in_to) {
+    return Rotation<From, To>{detail::quaternion_rotation_matrix(orientation_of_from_in_to)};
+}
+
+template <class From, class To>
+constexpr Translation<From, To> make_translation(const Point<To>& origin_of_from_in_to) {
+    return Translation<From, To>{origin_of_from_in_to - Point<To>{}};
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
+Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, Angle angle_of_from_in_to) {
+    return {make_rotation<From, To>(angle_of_from_in_to).to_matrix(), origin_of_from_in_to};
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const Quaternion& orientation_of_from_in_to) {
+    return {to_matrix(orientation_of_from_in_to), origin_of_from_in_to};
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const EulerZYX<From, To>& angles_of_from_in_to) {
+    return {to_matrix(angles_of_from_in_to), origin_of_from_in_to};
 }
 
 template <class From, class To>
@@ -196,9 +305,9 @@ Quaternion to_quaternion(const Rotation<From, To>& transform) {
 
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
-Rotation<From, To> to_rotation(Angle angle_of_from_in_to) {
-    const Scalar cosine = std::cos(angle_of_from_in_to.to_radians());
-    const Scalar sine = std::sin(angle_of_from_in_to.to_radians());
+Rotation<From, To> make_rotation(Angle angle_of_from_in_to) {
+    const Scalar cosine = cos(angle_of_from_in_to);
+    const Scalar sine = sin(angle_of_from_in_to);
     return Rotation<From, To>{Matrix<2, 2>{cosine, -sine, sine, cosine}};
 }
 
@@ -219,7 +328,7 @@ inline Matrix<3, 3> to_matrix(const Quaternion& quaternion) { return detail::qua
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Matrix<3, 3> to_matrix(const EulerZYX<From, To>& angles) {
-    return to_rotation(angles).to_matrix();
+    return make_rotation(angles).to_matrix();
 }
 
 template <class From, class To>
@@ -266,7 +375,7 @@ constexpr Affine<From, To> to_affine(const Translation<From, To>& transform) {
 
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Rigid<From, To>& transform) {
-    return {transform.rotation(), transform.from_origin_in_to() - Point<To>{}};
+    return {transform.rotation(), transform.origin_of_from_in_to() - Point<To>{}};
 }
 
 template <class From, class To>
@@ -362,6 +471,12 @@ Rigid<From, To> as_rigid(const Affine<From, To>& transform, Scalar tolerance) {
     if (!detail::is_orthonormal(transform.linear(), tolerance)) {
         throw std::invalid_argument("Affine transform is not rigid: its linear part is not a rotation");
     }
+    // An orthonormal matrix has determinant +1 for a rotation and -1 for a reflection. Accepting a reflection
+    // would break every later reading of the orientation without an error: the quaternion of diag(1, 1, -1)
+    // comes out as the identity, and so does the 2D angle of diag(1, -1).
+    if (detail::determinant(transform.linear()) <= Scalar{}) {
+        throw std::invalid_argument("Affine transform is not rigid: its linear part is a reflection");
+    }
     return {transform.linear(), Point<To>{} + transform.translation()};
 }
 
@@ -375,7 +490,7 @@ Rotation<From, To> as_rotation(const Affine<From, To>& transform, Scalar toleran
 
 template <class From, class To>
 Rotation<From, To> as_rotation(const Rigid<From, To>& transform, Scalar tolerance) {
-    if (!detail::is_near_zero(transform.from_origin_in_to().to_vec(), tolerance)) {
+    if (!detail::is_near_zero(transform.origin_of_from_in_to().to_vec(), tolerance)) {
         throw std::invalid_argument("Rigid transform is not a rotation: it translates the origin");
     }
     return Rotation<From, To>{transform.rotation()};
@@ -397,7 +512,7 @@ Translation<From, To> as_translation(const Rigid<From, To>& transform, Scalar to
             }
         }
     }
-    return Translation<From, To>{transform.from_origin_in_to()};
+    return make_translation<From>(transform.origin_of_from_in_to());
 }
 
 }  // namespace spatia

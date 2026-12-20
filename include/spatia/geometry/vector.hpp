@@ -9,7 +9,14 @@
 
 namespace spatia {
 
-/// Displacement expressed in a concrete coordinate system. A type of difference between two points.
+/// @addtogroup vector
+/// @{
+
+/// A displacement expressed in a named coordinate frame.
+///
+/// Subtract two points to get the displacement from start to finish. Add it to the starting point
+/// to reach the finish. Displacements in the same frame can be scaled, added or subtracted.
+/// @snippet{trimleft} examples.cpp displacement
 template <class System>
 class Vector {
     static_assert(dimension_v<System> > 0);
@@ -90,25 +97,41 @@ constexpr Vector<System> operator-(const Vector<System>& left, const Vector<Syst
 template <class System>
 constexpr Vector<System> operator-(const Vector<System>& vector);
 
-/// Scale every component by the same factor.
+/// @name Scaling a displacement (operator* and operator/)
+/// Scale the displacement in its own frame. A negative factor reverses its direction.
+/// Multiplication accepts either operand order. Division by a nonzero scalar scales by its reciprocal.
+/// @{
 template <class System>
 constexpr Vector<System> operator*(const Vector<System>& vector, Scalar scale);
 
-/// Multiply the vector by a scalar on the left.
 template <class System>
 constexpr Vector<System> operator*(Scalar scale, const Vector<System>& vector);
 
-/// Divide each component by a nonzero scalar.
 template <class System>
 constexpr Vector<System> operator/(const Vector<System>& vector, Scalar scale);
+/// @}
 
 /// Return the Euclidean inner product.
+///
+/// @f[
+/// a\cdot b=\sum_{i=0}^{n-1}a_i b_i.
+/// @f]
+/// Project a displacement onto a unit vector to find its signed component along that axis.
+/// @snippet{trimleft} examples.cpp component
+/// @see @ref spatia::norm(const Vector<System>&) "norm"
 template <class System>
 constexpr Scalar dot(const Vector<System>& left, const Vector<System>& right);
 
 /// Return the Euclidean length.
+///
+/// @f[
+/// \lVert v\rVert_2=\sqrt{v\cdot v}=\sqrt{\sum_{i=0}^{n-1}v_i^2}.
+/// @f]
+/// @see @ref spatia::dot(const Vector<System>&,const Vector<System>&) "dot"
 template <class System>
 Scalar norm(const Vector<System>& vector);
+
+/// @}
 
 // Implementation ======================================================================================================
 

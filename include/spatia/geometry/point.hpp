@@ -10,7 +10,14 @@
 
 namespace spatia {
 
-/// Position in a concrete coordinate system.
+/// @addtogroup point
+/// @{
+
+/// A position in a named coordinate frame.
+///
+/// @par Finding the midpoint
+/// Subtract the starting point from the endpoint, then add half the displacement to the starting point.
+/// @snippet{trimleft} examples.cpp point_arithmetic
 template <class System>
 class Point {
     static_assert(dimension_v<System> > 0);
@@ -84,17 +91,21 @@ class Point {
 template <class System>
 constexpr Vector<System> operator-(const Point<System>& left, const Point<System>& right);
 
-/// Translate the point by the offset.
+/// @name Translating a point (operator+)
+/// Add a displacement to a point in the same frame. Both operand orders yield the translated point.
+/// @{
 template <class System>
 constexpr Point<System> operator+(const Point<System>& point, const Vector<System>& offset);
 
-/// Add the displacement to the point.
 template <class System>
 constexpr Point<System> operator+(const Vector<System>& offset, const Point<System>& point);
+/// @}
 
 /// Translate the point by the negative offset.
 template <class System>
 constexpr Point<System> operator-(const Point<System>& point, const Vector<System>& offset);
+
+/// @}
 
 // Implementation ======================================================================================================
 

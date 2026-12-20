@@ -102,7 +102,7 @@ auto rise = end - start; // Vector<World>{0, 0, 3}
 auto up = dir_of(rise);  // Dir<World>{0, 0, 1}
 ```
 
-A `Dir` looks like a unit `Vector`, but it represents only a direction, a distinction that matters when a transformation [scales distances](transformations.md#scale-and-translate-in-2d).
+A `Dir` looks like a unit `Vector`, but it represents only a direction, a distinction that matters when a transformation [scales distances](transformations.md#scale).
 
 ### Line
 
@@ -140,6 +140,14 @@ auto deg = alpha.to_degrees(); // 30
 auto rad = alpha.to_radians(); // ≈ 0.5236
 ```
 
+Pass an angle directly to `sin` and `cos` to get the coordinates on the unit circle.
+
+```cpp
+Angle theta = degrees(30);
+Scalar x = cos(theta); // ≈ 0.866
+Scalar y = sin(theta); // ≈ 0.5
+```
+
 ### Types at a glance
 
 | Type | Meaning |
@@ -151,6 +159,7 @@ auto rad = alpha.to_radians(); // ≈ 0.5236
 | `Line<S>` | A straight line through a point, with a chosen direction. It extends infinitely both ways. |
 | `Plane<S>` | A flat surface extending infinitely in 3D, defined by a point and a normal direction. |
 | `Angle` | A measure of a turn, independent of the unit used to express it. |
+| `EulerZY<S>` | A 3D direction given by angles about Z and the rotated Y axis. |
 | `Vec<N>` | A sequence of N numbers with no frame or geometric meaning attached. |
 
 ### Algebra and geometry
@@ -363,6 +372,8 @@ All geometric inputs in an expression share the same frame.
 | --- | --- |
 | `b - a` | Displacement from point *a* to point *b*. |
 | `to_vector(dir)` | Unit vector pointing in the direction *dir*. |
+| `vector1 + vector2`, `vector1 - vector2` | Sum or difference of two displacements. |
+| `vector * scalar`, `scalar * vector`, `vector / scalar` | Scaled displacement. A negative *scalar* reverses it. |
 | `dir * scalar`, `scalar * dir` | Vector of length abs(*scalar*). A positive *scalar* preserves *dir*, a negative one reverses it, and zero gives the zero vector. |
 | `Vector<S>{components}` | Vector with components taken from the `Vec<N>` *components*. |
 | `Vector<S>{dx, dy, dz}` | 3D vector with components *dx*, *dy* and *dz*. |
@@ -393,7 +404,8 @@ or lies in it, the result is `std::nullopt`.
 | `dir_of(line)` | Direction along the *line*. |
 | `plane.normal()` | Unit normal to the *plane*. |
 | `reversed(dir)` | Direction opposite to direction *dir*. |
-| `to_dir(angles)` | Direction specified by *angles* of type `EulerZY<S>`. |
+| `to_dir<S>(angle)` | 2D direction at the signed *angle* from +X toward +Y. |
+| `to_dir(angles)` | 3D direction specified by *angles* of type `EulerZY<S>`. |
 
 ### `Line<S>`
 
@@ -419,6 +431,9 @@ or lies in it, the result is `std::nullopt`.
 | --- | --- |
 | `degrees(degree_count)` | Angle of *degree_count* degrees. |
 | `angle_between(dir1, dir2)` | Unsigned angle between directions *dir1* and *dir2*. |
+| `angle1 + angle2`, `angle1 - angle2` | Sum or signed difference, without wrapping. |
+| `angle.normalized_signed()` | The same angle wrapped to the range from −180° up to, but excluding, 180°. |
+| `angle.normalized_unsigned()` | The same angle wrapped to the range from 0° up to, but excluding, 360°. |
 
 ### `EulerZY<S>`
 
