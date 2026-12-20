@@ -102,7 +102,9 @@ constexpr Vec<Rows> operator*(const Matrix<Rows, Columns>& matrix, const Vec<Col
 
 /// @name Inverting a 2 × 2 or 3 × 3 matrix (inverse)
 /// Return the matrix that recovers the original coordinates from the transformed ones.
-/// A determinant of magnitude at most machine epsilon throws std::invalid_argument.
+/// A singular matrix throws std::invalid_argument. A matrix counts as singular when its determinant
+/// cannot be told apart from rounding error. Scaling rows or columns does not affect the decision,
+/// so a conversion to much larger units remains invertible.
 /// @snippet{trimleft} examples.cpp solve
 /// @{
 SquareMatrix<2> inverse(const SquareMatrix<2>& matrix);
@@ -181,22 +183,41 @@ inline Scalar determinant(const SquareMatrix<3>& matrix) {
            matrix(0, 2) * (matrix(1, 0) * matrix(2, 1) - matrix(1, 1) * matrix(2, 0));
 }
 
+// The determinant expansion with every term taken as positive. It scales with the rows and columns exactly
+// like the determinant, so it measures how much the terms could have cancelled out.
+inline Scalar determinant_magnitude(const SquareMatrix<2>& matrix) {
+    return std::abs(matrix(0, 0) * matrix(1, 1)) + std::abs(matrix(0, 1) * matrix(1, 0));
+}
+
+inline Scalar determinant_magnitude(const SquareMatrix<3>& matrix) {
+    return std::abs(matrix(0, 0)) * (std::abs(matrix(1, 1) * matrix(2, 2)) + std::abs(matrix(1, 2) * matrix(2, 1))) +
+           std::abs(matrix(0, 1)) * (std::abs(matrix(1, 0) * matrix(2, 2)) + std::abs(matrix(1, 2) * matrix(2, 0))) +
+           std::abs(matrix(0, 2)) * (std::abs(matrix(1, 0) * matrix(2, 1)) + std::abs(matrix(1, 1) * matrix(2, 0)));
+}
+
+// Returns the determinant or throws if the matrix is singular. A fixed threshold would depend on the units:
+// a 3D scale of 1e-6 has determinant 1e-18 and is still perfectly invertible.
+template <std::size_t Dimension>
+Scalar nonzero_determinant(const SquareMatrix<Dimension>& matrix) {
+    // Covers rounding of the entries and of the expansion itself.
+    constexpr Scalar relative_error = Scalar{4} * std::numeric_limits<Scalar>::epsilon();
+    const Scalar result = determinant(matrix);
+    if (std::abs(result) <= relative_error * determinant_magnitude(matrix)) {
+        throw std::invalid_argument("Cannot invert a singular matrix");
+    }
+    return result;
+}
+
 }  // namespace detail
 
 inline SquareMatrix<2> inverse(const SquareMatrix<2>& matrix) {
-    const Scalar determinant = detail::determinant(matrix);
-    if (std::abs(determinant) <= std::numeric_limits<Scalar>::epsilon()) {
-        throw std::invalid_argument("Cannot invert a singular matrix");
-    }
+    const Scalar determinant = detail::nonzero_determinant(matrix);
     return SquareMatrix<2>{matrix(1, 1) / determinant, -matrix(0, 1) / determinant, -matrix(1, 0) / determinant,
                            matrix(0, 0) / determinant};
 }
 
 inline SquareMatrix<3> inverse(const SquareMatrix<3>& matrix) {
-    const Scalar determinant = detail::determinant(matrix);
-    if (std::abs(determinant) <= std::numeric_limits<Scalar>::epsilon()) {
-        throw std::invalid_argument("Cannot invert a singular matrix");
-    }
+    const Scalar determinant = detail::nonzero_determinant(matrix);
     return SquareMatrix<3>{(matrix(1, 1) * matrix(2, 2) - matrix(1, 2) * matrix(2, 1)) / determinant,
                            (matrix(0, 2) * matrix(2, 1) - matrix(0, 1) * matrix(2, 2)) / determinant,
                            (matrix(0, 1) * matrix(1, 2) - matrix(0, 2) * matrix(1, 1)) / determinant,

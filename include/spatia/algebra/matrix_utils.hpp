@@ -16,7 +16,7 @@ namespace spatia {
 /// Return the matrix that undoes a square linear mapping.
 ///
 /// A singular matrix throws std::invalid_argument. A pivot of magnitude at most machine epsilon
-/// also counts as singular. The 2 × 2 and 3 × 3 overloads use the determinant threshold instead.
+/// also counts as singular. The 2 × 2 and 3 × 3 overloads use a test that does not depend on scale.
 /// @f[
 /// A^{-1}A=AA^{-1}=I_n.
 /// @f]

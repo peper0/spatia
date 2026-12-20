@@ -227,6 +227,35 @@ TEST(SpecAngleTest, UsesExplicitUnitsAndExplicitNormalization) {
     EXPECT_NEAR(Angle::from_degrees(270.0).normalized_signed().to_degrees(), -90.0, 1e-12);
 }
 
+TEST(SpecAngleTest, NormalizationNeverReturnsTheExcludedEndOfTheRange) {
+    constexpr double pi = std::numbers::pi;
+    for (const double radians : {-1e-20, -1e-16, -0.0, 2 * pi, -2 * pi, std::nextafter(2 * pi, 0.0)}) {
+        const double normalized = Angle::from_radians(radians).normalized_unsigned().to_radians();
+        EXPECT_GE(normalized, 0.0) << radians;
+        EXPECT_LT(normalized, 2 * pi) << radians;
+    }
+    for (const double radians : {pi, -pi, 3 * pi, std::nextafter(pi, 4.0), std::nextafter(-pi, -4.0)}) {
+        const double normalized = Angle::from_radians(radians).normalized_signed().to_radians();
+        EXPECT_GE(normalized, -pi) << radians;
+        EXPECT_LT(normalized, pi) << radians;
+    }
+    EXPECT_EQ(Angle::from_radians(pi).normalized_signed().to_radians(), -pi);
+    // An angle already in range keeps its value, however small.
+    EXPECT_EQ(Angle::from_radians(-1e-20).normalized_signed().to_radians(), -1e-20);
+}
+
+TEST(AngleBetweenTest, StaysAccurateNearZeroAndHalfTurn) {
+    const auto right = dir_of(Vector<Image>{1, 0});
+    for (const double radians : {1e-12, 1e-9, 1e-7, 1e-3, 1.0}) {
+        const auto turned = to_dir<Image>(Angle::from_radians(radians));
+        EXPECT_NEAR(angle_between(right, turned).to_radians() / radians, 1.0, 1e-9) << radians;
+        EXPECT_NEAR((std::numbers::pi - angle_between(reversed(right), turned).to_radians()) / radians, 1.0, 1e-3)
+            << radians;
+    }
+    EXPECT_EQ(angle_between(right, right).to_radians(), 0.0);
+    EXPECT_EQ(angle_between(right, reversed(right)).to_radians(), std::numbers::pi);
+}
+
 TEST(SpecAngleTest, EvaluatesSineAndCosineInEitherUnit) {
     EXPECT_NEAR(sin(degrees(-30)), -0.5, 1e-12);
     EXPECT_NEAR(cos(degrees(420)), 0.5, 1e-12);

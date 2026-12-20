@@ -1,6 +1,5 @@
 #pragma once
 
-#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -71,8 +70,11 @@ constexpr Scalar dot(const Dir<System>& left, const Dir<System>& right) {
 
 template <class System>
 Angle angle_between(const Dir<System>& left, const Dir<System>& right) {
-    const Scalar cosine = std::clamp(dot(left, right), Scalar{-1}, Scalar{1});
-    return Angle::from_radians(std::acos(cosine));
+    // The arccosine of the dot product loses small angles, because the cosine is flat around zero.
+    // The difference and sum of unit vectors are twice the sine and cosine of half the angle.
+    const auto difference = to_vector(left) - to_vector(right);
+    const auto sum = to_vector(left) + to_vector(right);
+    return Angle::from_radians(Scalar{2} * std::atan2(norm(difference), norm(sum)));
 }
 
 template <class System>
