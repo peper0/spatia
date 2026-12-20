@@ -97,7 +97,7 @@ class Rotation {
     }
     /// Rotate the unit direction independently of the origin.
     Dir<To> operator()(const Dir<From>& direction, Tag<Dir<To>> = {}) const {
-        return Dir<To>::from_vector((*this)(to_vector(direction)));
+        return dir_of((*this)(to_vector(direction)));
     }
     /// Rotate the directed line about the shared origin.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;

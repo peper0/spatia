@@ -101,7 +101,7 @@ TEST(PlaneTest, RejectsParallelAndContainedLines) {
 
 TEST(PlaneTest, MapsAPixelToTheGroundInFrontOfTheCamera) {
     const PerspectiveProjection<Camera, Image> project{200, 200, 100, 60};
-    const Rigid<Camera, World> pose{rotation_x(degrees(-135)), World::Point{3, 1, 2}};
+    const Rigid<Camera, World> pose{rotation_x(from_degrees(-135)), World::Point{3, 1, 2}};
     const auto direction = Image::Point{140, 20} | inverse(project);
     const auto world_line = line_through_origin(direction) | pose;
     const auto ground = xy_plane<World>();
@@ -118,13 +118,13 @@ TEST(PlaneTest, MapsAPixelToTheGroundInFrontOfTheCamera) {
 
 TEST(PlaneTest, TransformsPlanesThroughBidirectionalGraphs) {
     const auto lift = to_bidirectional(make_translation<Camera>(Robot::Point{0, 0, 2}));
-    const BiRotation<Robot, World> rotate{rotation_x(degrees(90))};
+    const BiRotation<Robot, World> rotate{rotation_x(from_degrees(90))};
     const auto graph = combine(lift, rotate);
     const auto source = xy_plane<Camera>(1);
     const auto world = source | graph | to<World::Plane>;
     EXPECT_NEAR(closest_point_to_origin(world).y(), -3, 1e-12);
     EXPECT_NEAR(graph.to<Camera::Plane>(world).offset(), 1, 1e-12);
-    const BiRigid<Camera, World> pose{rotation_x(degrees(90)), World::Point{0, 1, 2}};
+    const BiRigid<Camera, World> pose{rotation_x(from_degrees(90)), World::Point{0, 1, 2}};
     const auto transformed = source | pose;
     EXPECT_NEAR(transformed.offset(), 0, 1e-12);
     EXPECT_NEAR((transformed | pose).offset(), 1, 1e-12);

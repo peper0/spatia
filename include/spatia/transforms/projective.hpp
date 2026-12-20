@@ -164,7 +164,7 @@ Plane<To> Projective<From, To>::operator()(const Plane<From>& plane, Tag<Plane<T
     if (!(length > 0)) {
         throw std::domain_error("Projective transform maps this plane to infinity");
     }
-    return {Dir<To>::from_vec(normal), -coefficients[3] / length};
+    return {dir_of(Vector<To>{normal}), -coefficients[3] / length};
 }
 
 }  // namespace spatia

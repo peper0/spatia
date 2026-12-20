@@ -32,7 +32,7 @@ template <class System>
 Angle angle_between(const Dir<System>& left, const Dir<System>& right);
 
 /// Return the 2D direction at a signed angle from +X toward +Y.
-/// Specify the frame explicitly, for example `to_dir<Map>(degrees(30))`.
+/// Specify the frame explicitly, for example `to_dir<Map>(from_degrees(30))`.
 /// @f[
 /// d=(\cos\theta,\ \sin\theta).
 /// @f]
@@ -60,7 +60,7 @@ EulerZY<System> to_euler_zy(const Dir<System>& direction);
 
 template <class System>
 Dir<System> reversed(const Dir<System>& direction) {
-    return Dir<System>::from_vector(-to_vector(direction));
+    return dir_of(-to_vector(direction));
 }
 
 template <class System>
@@ -74,7 +74,7 @@ Angle angle_between(const Dir<System>& left, const Dir<System>& right) {
     // The difference and sum of unit vectors are twice the sine and cosine of half the angle.
     const auto difference = to_vector(left) - to_vector(right);
     const auto sum = to_vector(left) + to_vector(right);
-    return Angle::from_radians(Scalar{2} * std::atan2(norm(difference), norm(sum)));
+    return from_radians(Scalar{2} * std::atan2(norm(difference), norm(sum)));
 }
 
 template <class System>
@@ -95,7 +95,7 @@ EulerZY<System> to_euler_zy(const Dir<System>& direction) {
     const Scalar horizontal = std::hypot(unit.dx(), unit.dy());
     const Scalar z = horizontal > std::numeric_limits<Scalar>::epsilon() ? std::atan2(unit.dy(), unit.dx()) : Scalar{};
     const Scalar y = std::atan2(-unit.dz(), horizontal);
-    return {Angle::from_radians(z), Angle::from_radians(y)};
+    return {from_radians(z), from_radians(y)};
 }
 
 }  // namespace spatia

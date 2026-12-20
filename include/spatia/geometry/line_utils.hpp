@@ -15,7 +15,7 @@ namespace spatia {
 /// Opposite directions count as parallel.
 /// @snippet{trimleft} examples.cpp parallel
 template <class System>
-bool are_parallel(const Line<System>& left, const Line<System>& right, Angle tolerance = Angle::from_degrees(1e-6));
+bool are_parallel(const Line<System>& left, const Line<System>& right, Angle tolerance = from_degrees(1e-6));
 
 /// Return the nonnegative shortest distance. Reversing either direction leaves the distance unchanged.
 template <class System>

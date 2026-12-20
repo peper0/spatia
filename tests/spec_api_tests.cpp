@@ -78,12 +78,12 @@ void expect_bidirectional(const Bc& bc, const Ab& ab) {
 }
 
 TEST(BidirectionalCompositionTest, CombinesRotationsTranslationsAndRigids) {
-    const BiRotation<Camera, Body> rotate_first{rotation_x(degrees(30))};
+    const BiRotation<Camera, Body> rotate_first{rotation_x(from_degrees(30))};
     const auto shift_first = to_bidirectional(make_translation<Camera>(Point<Body>{4, -5, 6}));
-    const BiRigid<Camera, Body> move_first{rotation_y(degrees(40)), Point<Body>{1, 0, -2}};
-    const BiRotation<Body, Ground> rotate_second{rotation_z(degrees(70))};
+    const BiRigid<Camera, Body> move_first{rotation_y(from_degrees(40)), Point<Body>{1, 0, -2}};
+    const BiRotation<Body, Ground> rotate_second{rotation_z(from_degrees(70))};
     const auto shift_second = to_bidirectional(make_translation<Body>(Point<Ground>{10, 20, 30}));
-    const BiRigid<Body, Ground> move_second{rotation_z(degrees(-25)), Point<Ground>{7, 8, 9}};
+    const BiRigid<Body, Ground> move_second{rotation_z(from_degrees(-25)), Point<Ground>{7, 8, 9}};
 
     using Expected = BiRigid<Camera, Ground>;
     expect_bidirectional<Expected>(shift_second, rotate_first);
@@ -95,13 +95,13 @@ TEST(BidirectionalCompositionTest, CombinesRotationsTranslationsAndRigids) {
 }
 
 TEST(BidirectionalCompositionTest, CombinesAffinesWithEveryNarrowerKind) {
-    const BiRotation<Camera, Body> rotate_first{rotation_x(degrees(30))};
+    const BiRotation<Camera, Body> rotate_first{rotation_x(from_degrees(30))};
     const auto shift_first = to_bidirectional(make_translation<Camera>(Point<Body>{4, -5, 6}));
-    const BiRigid<Camera, Body> move_first{rotation_y(degrees(40)), Point<Body>{1, 0, -2}};
+    const BiRigid<Camera, Body> move_first{rotation_y(from_degrees(40)), Point<Body>{1, 0, -2}};
     const BiAffine<Camera, Body> scale_first{Matrix<3, 3>{2, 1, 0, 0, 3, 0, 0, 0, -1}, Vector<Body>{3, 2, 1}};
-    const BiRotation<Body, Ground> rotate_second{rotation_z(degrees(70))};
+    const BiRotation<Body, Ground> rotate_second{rotation_z(from_degrees(70))};
     const auto shift_second = to_bidirectional(make_translation<Body>(Point<Ground>{10, 20, 30}));
-    const BiRigid<Body, Ground> move_second{rotation_z(degrees(-25)), Point<Ground>{7, 8, 9}};
+    const BiRigid<Body, Ground> move_second{rotation_z(from_degrees(-25)), Point<Ground>{7, 8, 9}};
     const BiAffine<Body, Ground> scale_second{Matrix<3, 3>{1, 0, 2, 0, 4, 0, 0, 0, 2}, Vector<Ground>{-1, 5, 0}};
 
     using Expected = BiAffine<Camera, Ground>;
@@ -135,7 +135,7 @@ TEST(MakeTranslationTest, MapsSourceOriginToGivenPoint) {
 
 TEST(RigidTest, PlacesSourceOriginAndTurnsAxesByPlanarAngle) {
     const Point<Screen> origin{8, 6};
-    const auto image_to_screen = make_rigid<Image>(origin, degrees(90));
+    const auto image_to_screen = make_rigid<Image>(origin, from_degrees(90));
     static_assert(std::same_as<decltype(image_to_screen), const Rigid<Image, Screen>>);
     EXPECT_EQ(image_to_screen(Point<Image>{}), origin);
     EXPECT_NEAR(norm(image_to_screen(Point<Image>{10, 3}) - Point<Screen>{5, 16}), 0, 1e-12);
@@ -147,7 +147,7 @@ TEST(RigidTest, PlacesSourceOriginAndTurnsAxesByPlanarAngle) {
 
 TEST(RigidTest, PlacesSourceFrameByQuaternionOrEulerAngles) {
     const Point<Ground> origin{1, 2, 3};
-    const EulerZYX<Body, Ground> angles{degrees(20), degrees(-30), degrees(40)};
+    const EulerZYX<Body, Ground> angles{from_degrees(20), from_degrees(-30), from_degrees(40)};
     const auto orientation = make_rotation(angles);
 
     const auto from_euler = make_rigid(origin, angles);
@@ -220,34 +220,34 @@ TEST(SpecAlgebraTest, SeparatesRawCoordinatesFromGeometry) {
 }
 
 TEST(SpecAngleTest, UsesExplicitUnitsAndExplicitNormalization) {
-    constexpr auto half_turn = degrees(180.0);
+    constexpr auto half_turn = from_degrees(180.0);
     EXPECT_NEAR(half_turn.to_radians(), std::numbers::pi, 1e-12);
-    EXPECT_NEAR(Angle::from_radians(-0.5).to_degrees(), -90.0 / std::numbers::pi, 1e-12);
-    EXPECT_NEAR(Angle::from_degrees(450.0).normalized_unsigned().to_degrees(), 90.0, 1e-12);
-    EXPECT_NEAR(Angle::from_degrees(270.0).normalized_signed().to_degrees(), -90.0, 1e-12);
+    EXPECT_NEAR(from_radians(-0.5).to_degrees(), -90.0 / std::numbers::pi, 1e-12);
+    EXPECT_NEAR(from_degrees(450.0).normalized_unsigned().to_degrees(), 90.0, 1e-12);
+    EXPECT_NEAR(from_degrees(270.0).normalized_signed().to_degrees(), -90.0, 1e-12);
 }
 
 TEST(SpecAngleTest, NormalizationNeverReturnsTheExcludedEndOfTheRange) {
     constexpr double pi = std::numbers::pi;
     for (const double radians : {-1e-20, -1e-16, -0.0, 2 * pi, -2 * pi, std::nextafter(2 * pi, 0.0)}) {
-        const double normalized = Angle::from_radians(radians).normalized_unsigned().to_radians();
+        const double normalized = from_radians(radians).normalized_unsigned().to_radians();
         EXPECT_GE(normalized, 0.0) << radians;
         EXPECT_LT(normalized, 2 * pi) << radians;
     }
     for (const double radians : {pi, -pi, 3 * pi, std::nextafter(pi, 4.0), std::nextafter(-pi, -4.0)}) {
-        const double normalized = Angle::from_radians(radians).normalized_signed().to_radians();
+        const double normalized = from_radians(radians).normalized_signed().to_radians();
         EXPECT_GE(normalized, -pi) << radians;
         EXPECT_LT(normalized, pi) << radians;
     }
-    EXPECT_EQ(Angle::from_radians(pi).normalized_signed().to_radians(), -pi);
+    EXPECT_EQ(from_radians(pi).normalized_signed().to_radians(), -pi);
     // An angle already in range keeps its value, however small.
-    EXPECT_EQ(Angle::from_radians(-1e-20).normalized_signed().to_radians(), -1e-20);
+    EXPECT_EQ(from_radians(-1e-20).normalized_signed().to_radians(), -1e-20);
 }
 
 TEST(AngleBetweenTest, StaysAccurateNearZeroAndHalfTurn) {
     const auto right = dir_of(Vector<Image>{1, 0});
     for (const double radians : {1e-12, 1e-9, 1e-7, 1e-3, 1.0}) {
-        const auto turned = to_dir<Image>(Angle::from_radians(radians));
+        const auto turned = to_dir<Image>(from_radians(radians));
         EXPECT_NEAR(angle_between(right, turned).to_radians() / radians, 1.0, 1e-9) << radians;
         EXPECT_NEAR((std::numbers::pi - angle_between(reversed(right), turned).to_radians()) / radians, 1.0, 1e-3)
             << radians;
@@ -257,18 +257,18 @@ TEST(AngleBetweenTest, StaysAccurateNearZeroAndHalfTurn) {
 }
 
 TEST(SpecAngleTest, EvaluatesSineAndCosineInEitherUnit) {
-    EXPECT_NEAR(sin(degrees(-30)), -0.5, 1e-12);
-    EXPECT_NEAR(cos(degrees(420)), 0.5, 1e-12);
-    const auto angle = Angle::from_radians(std::numbers::pi / 2);
+    EXPECT_NEAR(sin(from_degrees(-30)), -0.5, 1e-12);
+    EXPECT_NEAR(cos(from_degrees(420)), 0.5, 1e-12);
+    const auto angle = from_radians(std::numbers::pi / 2);
     EXPECT_NEAR(spatia::sin(angle), 1.0, 1e-12);
     EXPECT_NEAR(spatia::cos(angle), 0.0, 1e-12);
 }
 
 TEST(SpecAngleTest, EvaluatesTangentAndReciprocalFunctions) {
-    EXPECT_NEAR(tan(degrees(-45)), -1, 1e-12);
-    EXPECT_NEAR(cot(degrees(30)), std::sqrt(3.0), 1e-12);
-    EXPECT_NEAR(sec(degrees(120)), -2, 1e-12);
-    EXPECT_NEAR(csc(degrees(-30)), -2, 1e-12);
+    EXPECT_NEAR(tan(from_degrees(-45)), -1, 1e-12);
+    EXPECT_NEAR(cot(from_degrees(30)), std::sqrt(3.0), 1e-12);
+    EXPECT_NEAR(sec(from_degrees(120)), -2, 1e-12);
+    EXPECT_NEAR(csc(from_degrees(-30)), -2, 1e-12);
 }
 
 TEST(SpecAngleTest, ReturnsPrincipalAnglesAndPreservesQuadrants) {
@@ -293,15 +293,15 @@ static_assert(!HasPlanarDirection<Ground>);
 
 TEST(SpecDirectionTest, MeasuresPlanarAnglesFromPositiveXTowardPositiveY) {
     EXPECT_EQ(to_dir<Image>(Angle{}), dir_of(Vector<Image>{1, 0}));
-    EXPECT_NEAR(norm(to_vector(to_dir<Image>(degrees(90))) - Vector<Image>{0, 1}), 0, 1e-12);
-    EXPECT_NEAR(norm(to_vector(to_dir<Image>(degrees(-90))) - Vector<Image>{0, -1}), 0, 1e-12);
-    const auto heading = to_dir<Image>(degrees(30));
+    EXPECT_NEAR(norm(to_vector(to_dir<Image>(from_degrees(90))) - Vector<Image>{0, 1}), 0, 1e-12);
+    EXPECT_NEAR(norm(to_vector(to_dir<Image>(from_degrees(-90))) - Vector<Image>{0, -1}), 0, 1e-12);
+    const auto heading = to_dir<Image>(from_degrees(30));
     EXPECT_NEAR(to_vector(heading).dx(), std::sqrt(3.0) / 2, 1e-12);
     EXPECT_NEAR(to_vector(heading).dy(), 0.5, 1e-12);
 }
 
 TEST(SpecDirectionTest, ConvertsEulerZYAndDirWithDocumentedNedSigns) {
-    const AziElev angles = EulerZY<Ground>{Angle::from_degrees(30.0), Angle::from_degrees(10.0)};
+    const AziElev angles = EulerZY<Ground>{from_degrees(30.0), from_degrees(10.0)};
     const Dir<Ground> direction = to_dir(angles);
     const AziElev restored = to_euler_zy(direction);
 
@@ -312,7 +312,7 @@ TEST(SpecDirectionTest, ConvertsEulerZYAndDirWithDocumentedNedSigns) {
 }
 
 TEST(SpecRotationTest, ConvertsAppliesInvertsAndComposesRotations) {
-    const YawPitchRoll angles = EulerZYX<Body, Ground>{Angle::from_degrees(90.0), Angle{}, Angle{}};
+    const YawPitchRoll angles = EulerZYX<Body, Ground>{from_degrees(90.0), Angle{}, Angle{}};
     const auto body_to_ground = make_rotation(angles);
     const auto ground_vector = body_to_ground(Vector<Body>{1.0, 0.0, 0.0});
 
@@ -324,7 +324,7 @@ TEST(SpecRotationTest, ConvertsAppliesInvertsAndComposesRotations) {
     EXPECT_NEAR(restored_vector.dx(), 1.0, 1e-12);
     EXPECT_NEAR(restored_vector.dy(), 0.0, 1e-12);
 
-    const auto camera_to_body = make_rotation(EulerZYX<Camera, Body>{Angle::from_degrees(90.0), Angle{}, Angle{}});
+    const auto camera_to_body = make_rotation(EulerZYX<Camera, Body>{from_degrees(90.0), Angle{}, Angle{}});
     const Rotation<Camera, Ground> camera_to_ground = body_to_ground * camera_to_body;
     const auto composed = body_to_ground * camera_to_body;
     // Composing two rotations collapses into a single Rotation rather than
@@ -343,7 +343,7 @@ TEST(SpecRotationTest, ConvertsAppliesInvertsAndComposesRotations) {
 }
 
 TEST(SpecTransformTest, AppliesRigidAndAffinesByGeometryKind) {
-    const Rigid<Body, Ground> rigid{rotation_z(degrees(90.0)), Point<Ground>{10.0, 20.0, 30.0}};
+    const Rigid<Body, Ground> rigid{rotation_z(from_degrees(90.0)), Point<Ground>{10.0, 20.0, 30.0}};
 
     const auto point = rigid(Point<Body>{1.0, 0.0, 0.0});
     const auto vector = rigid(Vector<Body>{1.0, 0.0, 0.0});

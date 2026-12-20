@@ -18,12 +18,15 @@ namespace spatia {
 /// @par Intersecting a line with a plane
 /// The intersection can lie beyond both points used to define the line.
 /// @snippet{trimleft} examples.cpp intersection
+///
+/// @par Related functions
+/// There is no public constructor, because the line stores its point closest to the origin.
+/// - Create with @ref spatia::line_through "line_through" or @ref spatia::line_through_origin "line_through_origin".
+/// - Read with @ref line_direction "dir_of" and
+///   @ref spatia::closest_point_to_origin(const Line<System>&) "closest_point_to_origin".
 template <class System>
 class Line {
    public:
-    /// Construct a directed infinite line through the point with the given orientation.
-    static Line through(const Point<System>& point, const Dir<System>& direction);
-
     /// Compare unit directions and closest points with a tolerance of 1e-12 scaled for point distance.
     constexpr bool operator==(const Line& other) const;
 
@@ -33,6 +36,9 @@ class Line {
 
     Point<System> closest_;
     Dir<System> direction_;
+
+    template <class S>
+    friend Line<S> line_through(const Point<S>&, const Dir<S>&);
 
     template <class S>
     friend Point<S> closest_point_to_origin(const Line<S>&);
@@ -61,19 +67,14 @@ template <class System>
 Point<System> closest_point_to_origin(const Line<System>& line);
 
 /// Return the unit direction that orients the line.
+///
+/// @anchor line_direction
 template <class System>
 Dir<System> dir_of(const Line<System>& line);
 
 /// @}
 
 // Implementation ======================================================================================================
-
-template <class System>
-Line<System> Line<System>::through(const Point<System>& point, const Dir<System>& direction) {
-    const auto from_origin = point - Point<System>{};
-    const auto closest = point - direction * dot(from_origin, to_vector(direction));
-    return Line{closest, direction};
-}
 
 template <class System>
 constexpr bool Line<System>::operator==(const Line& other) const {
@@ -92,7 +93,9 @@ constexpr bool Line<System>::operator==(const Line& other) const {
 
 template <class System>
 Line<System> line_through(const Point<System>& point, const Dir<System>& direction) {
-    return Line<System>::through(point, direction);
+    const auto from_origin = point - Point<System>{};
+    const auto closest = point - direction * dot(from_origin, to_vector(direction));
+    return Line<System>{closest, direction};
 }
 
 template <class System>

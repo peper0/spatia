@@ -175,7 +175,7 @@ Browse the <a href="annotated.html">class index</a> or
  * struct Robot : CoordinateSystem<Robot, 2> {};
  * struct World : CoordinateSystem<World, 2> {};
  *
- * auto robot_to_world = make_rotation<Robot, World>(degrees(90));
+ * auto robot_to_world = make_rotation<Robot, World>(from_degrees(90));
  * EXPECT_THAT(robot_to_world(Vector<Robot>{1, 0}), coordinates_near(Vector<World>{0, 1}, 1e-12));
  * @endcode
  */

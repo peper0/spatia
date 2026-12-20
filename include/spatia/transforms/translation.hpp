@@ -87,7 +87,7 @@ class Translation {
     }
     /// Preserve orientation in the destination frame.
     Dir<To> operator()(const Dir<From>& direction, Tag<Dir<To>> = {}) const {
-        return Dir<To>::from_vec(to_vector(direction).to_vec());
+        return dir_of(Vector<To>{to_vector(direction).to_vec()});
     }
     /// Shift the whole line without changing its orientation.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;

@@ -44,6 +44,11 @@ through the transformed origin instead needs `Tag<Line<To>>`.
 
   The destination frame follows from the point, so `make_rigid<From>(origin, angle)`
   is enough. The documentation of each constructor names the functions to prefer.
+- Types have no public static factories. When construction needs a name, use a
+  free function, such as `from_degrees`, `dir_of` or `line_through`. It infers
+  the frame from typed arguments. Raw components are given a frame explicitly,
+  as in `dir_of(Vector<Map>{components})`. A constructor that cannot check its
+  invariant stays private, and the class documentation names the functions to use.
 - No function takes a `Rotation` and a `Translation`, because their order
   would be implicit. Compose them through an intermediate system, for example
   `Translation<Mid, To> * Rotation<From, Mid>`. The rotation shares an origin
@@ -60,6 +65,7 @@ transform component helpers are planned.
 | Wildcard | Meaning | Examples |
 |---|---|---|
 | `make_*` | Build an object from ingredients. | `make_rotation<From, To>(angle)`, `make_rigid<From>(origin, angle)`, `make_transform<Destination, Source>(f)` |
+| `from_*` | Build an object from a scalar in the named unit. | `from_degrees(30)`, `from_radians(0.5)` |
 | `to_*` | Convert the whole object. Checked conversions throw `std::invalid_argument` on failure. | `to_matrix(rotation)`, `to_affine(rigid)`, `to_rotation(rigid)` |
 | `try_to_*` | Like `to_*` but return a `std::nullopt` on failure. | `try_to_rotation(rigid)`, `try_to_rigid(affine)` |
 | `*_of` | Extract one component regardless of the others. | `dir_of(line)`, `rotation_of(rigid)`, `translation_of(affine)` |
@@ -126,7 +132,7 @@ For a conventional NED system `(X north, Y east, Z down)`, positive `z` turns no
 
 ### Angle
 
-`Angle` stores radians internally, but this is not exposed through an ambiguous scalar constructor. The free function `degrees(value)` returns an `Angle` from a value in degrees; use `Angle::from_radians(value)` for radians. Arithmetic does not normalize automatically.
+`Angle` stores radians internally, but this is not exposed through an ambiguous scalar constructor. The free functions `from_degrees(value)` and `from_radians(value)` name the unit of the argument and return an `Angle`. The members `to_degrees()` and `to_radians()` convert back. Arithmetic does not normalize automatically.
 
 - `normalized_unsigned()` returns `[0, 2pi)`.
 - `normalized_signed()` returns `[-pi, pi)`.

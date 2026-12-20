@@ -289,13 +289,13 @@ EulerZYX<From, To> to_euler_zyx(const Rotation<From, To>& transform) {
     const Scalar gimbal_lock_threshold = std::sqrt(std::numeric_limits<Scalar>::epsilon());
 
     if (horizontal > gimbal_lock_threshold) {
-        return {Angle::from_radians(std::atan2(rotation(1, 0), rotation(0, 0))),
-                Angle::from_radians(std::atan2(-rotation(2, 0), horizontal)),
-                Angle::from_radians(std::atan2(rotation(2, 1), rotation(2, 2)))};
+        return {from_radians(std::atan2(rotation(1, 0), rotation(0, 0))),
+                from_radians(std::atan2(-rotation(2, 0), horizontal)),
+                from_radians(std::atan2(rotation(2, 1), rotation(2, 2)))};
     }
 
-    return {Angle::from_radians(std::atan2(-rotation(0, 1), rotation(1, 1))),
-            Angle::from_radians(std::copysign(std::numbers::pi_v<Scalar> / Scalar{2}, -rotation(2, 0))), Angle{}};
+    return {from_radians(std::atan2(-rotation(0, 1), rotation(1, 1))),
+            from_radians(std::copysign(std::numbers::pi_v<Scalar> / Scalar{2}, -rotation(2, 0))), Angle{}};
 }
 
 template <class From, class To>
@@ -315,7 +315,7 @@ template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Angle to_angle(const Rotation<From, To>& transform) {
     const auto& rotation = transform.to_matrix();
-    return Angle::from_radians(std::atan2(rotation(1, 0), rotation(0, 0)));
+    return from_radians(std::atan2(rotation(1, 0), rotation(0, 0)));
 }
 
 template <class From, class To>

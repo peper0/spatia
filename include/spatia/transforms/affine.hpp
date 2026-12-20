@@ -91,7 +91,7 @@ class Affine {
     }
     /// Find the unit direction of the transformed ray. Throws std::invalid_argument if the matrix collapses it to zero.
     Dir<To> operator()(const Dir<From>& direction, Tag<Dir<To>> = {}) const {
-        return Dir<To>::from_vector((*this)(to_vector(direction)));
+        return dir_of((*this)(to_vector(direction)));
     }
     /// Find the image of the directed line. A line collapsed to a point throws std::invalid_argument.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
@@ -201,7 +201,7 @@ Plane<To> Affine<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>>)
 {
     // Normals transform by the inverse transpose, including under shear.
     const auto normal = transposed(spatia::inverse(linear_)) * to_vector(plane.normal()).to_vec();
-    return plane_through((*this)(closest_point_to_origin(plane)), Dir<To>::from_vec(normal));
+    return plane_through((*this)(closest_point_to_origin(plane)), dir_of(Vector<To>{normal}));
 }
 
 }  // namespace spatia
