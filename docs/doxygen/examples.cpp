@@ -448,6 +448,25 @@ int main() {
     if (pipeline(4) != 4.0f) return 1;
 
     {
+        //! [optional_pipeline]
+        struct World : CoordinateSystem<World, 3> {};
+        struct Camera : CoordinateSystem<Camera, 3> {};
+        struct Image : CoordinateSystem<Image, 2> {};
+
+        auto world_to_camera = make_translation<World>(Point<Camera>{0, 0, 5});
+        PerspectiveProjection<Camera, Image> project{100, 100, 320, 240};
+        auto path = line_through(Point<World>{0, 0, 3}, Point<World>{1, 0, 2});
+
+        auto hit = intersection(path, xy_plane<World>());  // (3, 0, 0)
+        auto pixel = hit | world_to_camera | project;      // std::optional<Point<Image>>, (380, 240)
+
+        auto miss = intersection(path, plane_through(Point<World>{}, dir_of(Vector<World>{1, 0, 1})));
+        auto no_pixel = miss | world_to_camera | project;  // std::nullopt, nothing is projected
+        //! [optional_pipeline]
+        if (!pixel || norm(*pixel - Point<Image>{380, 240}) > 1e-10 || no_pixel) return 1;
+    }
+
+    {
         //! [graph]
         struct Robot : CoordinateSystem<Robot, 3> {};
         struct Camera : CoordinateSystem<Camera, 3> {};

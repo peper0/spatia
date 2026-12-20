@@ -343,6 +343,8 @@ if (auto hit = intersection(path, ground)) {
 }
 ```
 
+To keep transforming the point without checking first, [pipe the optional result](transform_graphs.md#pass-optional-values-through-a-pipeline) through the transformations.
+
 For a plane parallel to a coordinate plane, specify the missing coordinate. It defaults to zero. The normal points along the positive missing axis.
 
 ```cpp

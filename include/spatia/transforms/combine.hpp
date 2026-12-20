@@ -2,10 +2,12 @@
 
 #include <array>
 #include <cstddef>
+#include <optional>
 #include <tuple>
 #include <type_traits>
 #include <utility>
 
+#include "spatia/transforms/detail/optional.hpp"
 #include "spatia/transforms/detail/transform_traits.hpp"
 #include "spatia/transforms/transform.hpp"
 
@@ -298,6 +300,13 @@ class Composed {
         friend Destination operator|(const Pending& pending, Tag<Destination>) {
             return pending.graph.template to<Destination>(pending.source);
         }
+
+        // Deduce the optional so that a plain Pending never converts to this parameter.
+        template <class OptionalPending, class Destination>
+            requires(std::is_same_v<OptionalPending, std::optional<Pending>> && reachable<Source, Destination>)
+        friend auto operator|(const OptionalPending& pending, Tag<Destination> destination) {
+            return detail::apply_if_present(pending, [&](const Pending& present) { return present | destination; });
+        }
     };
     /// @endcond
 
@@ -320,6 +329,21 @@ class Composed {
     friend auto operator|(Source source, Graph&& graph) {
         using Storage = std::conditional_t<std::is_lvalue_reference_v<Graph>, const Composed&, Composed>;
         return Pending<Source, Storage>{std::move(source), std::forward<Graph>(graph)};
+    }
+
+    /// Convert the value in a `std::optional`, or skip the conversion when the optional is empty. The result is
+    /// optional.
+    ///
+    /// An ambiguous conversion is deferred as for a plain value. Select its destination with `to<T>` or by
+    /// initializing a `std::optional<T>`. A graph with a conversion from the optional type itself uses that instead.
+    template <class Source, class Graph>
+        requires(detail::Optional<Source> && std::is_same_v<std::remove_cvref_t<Graph>, Composed> &&
+                 !has_destination<std::remove_cvref_t<Source>>()) &&
+                requires(Source&& source, Graph&& graph) { *std::forward<Source>(source) | std::forward<Graph>(graph); }
+    friend auto operator|(Source&& source, Graph&& graph) {
+        return detail::apply_if_present(std::forward<Source>(source), [&]<class Value>(Value&& value) {
+            return std::forward<Value>(value) | std::forward<Graph>(graph);
+        });
     }
 
     /// Connect the supplied transformations into one graph of available conversions.
