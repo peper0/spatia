@@ -26,6 +26,15 @@ namespace spatia {
 ///
 /// Equality compares unit components exactly. Allow for rounding when comparing directions
 /// computed from angles with those obtained from vectors.
+///
+/// @par Related functions
+/// There is no public constructor, because every direction must have unit length.
+/// - Create from a displacement with @ref spatia::dir_of(const Vector<System>&) "dir_of". Give raw components a frame
+///   first, as in `dir_of(Vector<Map>{components})`.
+/// - Create from a position with @ref spatia::dir_to "dir_to".
+/// - Create from angles with @ref spatia::to_dir(Angle) "to_dir" (2D) or
+///   @ref spatia::to_dir(const EulerZY<System>&) "to_dir" (3D).
+/// - Read the components with @ref spatia::to_vector "to_vector".
 template <class System>
 class Dir {
     static_assert(dimension_v<System> > 0);
@@ -33,11 +42,6 @@ class Dir {
    public:
     /// Number of axes in the frame.
     static constexpr std::size_t dimension = dimension_v<System>;
-
-    /// Find the direction specified by raw components. A zero vector throws std::invalid_argument.
-    static Dir from_vec(const Vec<dimension>& coordinates) { return dir_of(Vector<System>{coordinates}); }
-    /// Find the direction of travel for a displacement. A zero vector throws std::invalid_argument.
-    static Dir from_vector(const Vector<System>& vector) { return dir_of(vector); }
 
     /// Compare normalized components exactly.
     constexpr bool operator==(const Dir&) const = default;

@@ -45,10 +45,11 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp affine
 ///
 /// @par Related functions
-/// - Create from another transformation with @ref spatia::to_affine "to_affine".
+/// - Create from another transformation with @ref spatia::to_affine "to_affine", or from a factor for each axis with
+///   @ref spatia::make_axis_scaling "make_axis_scaling".
 /// - Convert with @ref spatia::to_projective "to_projective".
-/// - Narrow to a special case with @ref spatia::as_rigid "as_rigid", @ref spatia::as_rotation "as_rotation" and
-///   @ref spatia::as_translation "as_translation".
+/// - Narrow to a special case with @ref spatia::as_similarity "as_similarity", @ref spatia::as_rigid "as_rigid",
+///   @ref spatia::as_rotation "as_rotation" and @ref spatia::as_translation "as_translation".
 /// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
@@ -91,7 +92,7 @@ class Affine {
     }
     /// Find the unit direction of the transformed ray. Throws std::invalid_argument if the matrix collapses it to zero.
     Dir<To> operator()(const Dir<From>& direction, Tag<Dir<To>> = {}) const {
-        return Dir<To>::from_vector((*this)(to_vector(direction)));
+        return dir_of((*this)(to_vector(direction)));
     }
     /// Find the image of the directed line. A line collapsed to a point throws std::invalid_argument.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
@@ -201,7 +202,7 @@ Plane<To> Affine<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>>)
 {
     // Normals transform by the inverse transpose, including under shear.
     const auto normal = transposed(spatia::inverse(linear_)) * to_vector(plane.normal()).to_vec();
-    return plane_through((*this)(closest_point_to_origin(plane)), Dir<To>::from_vec(normal));
+    return plane_through((*this)(closest_point_to_origin(plane)), dir_of(Vector<To>{normal}));
 }
 
 }  // namespace spatia

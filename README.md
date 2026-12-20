@@ -192,7 +192,7 @@ The camera sits two units above the ground and looks 45° below the horizon. Its
 struct World3D { static constexpr std::size_t dimension = 3; };
 
 // A turn of -135 degrees about the shared x-axis
-EulerZYX<Camera, World3D> camera_angles{degrees(0), degrees(0), degrees(-135)};
+EulerZYX<Camera, World3D> camera_angles{0_deg, 0_deg, -135_deg};
 auto camera_to_world = make_rigid(Point<World3D>{3, 1, 2}, camera_angles);  // Rigid<Camera, World3D>
 ```
 

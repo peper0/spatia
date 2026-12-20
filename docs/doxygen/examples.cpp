@@ -112,7 +112,7 @@ int main() {
         Dir<Map> longer_step = dir_of(Vector<Map>{6, 8});
         bool same = heading == longer_step;  // true
 
-        Dir<Map> from_angle = to_dir<Map>(degrees(30));
+        Dir<Map> from_angle = to_dir<Map>(30_deg);
         //! [direction_2d]
         if (!same || std::abs(to_vector(from_angle).dy() - 0.5) > 1e-12) return 1;
     }
@@ -125,7 +125,7 @@ int main() {
         bool same = heading == dir_of(Vector<World>{2, 4, 4});  // true
         Vector<World> offset = heading * 6;                     // (2, 4, 4)
 
-        EulerZY<World> angles{degrees(90), degrees(30)};  // Angles about Z and the rotated Y axis
+        EulerZY<World> angles{90_deg, 30_deg};  // Angles about Z and the rotated Y axis
         Dir<World> from_angles = to_dir(angles);          // (0, √3/2, -1/2) up to rounding
         //! [direction_3d]
         if (!same || offset != Vector<World>{2, 4, 4}) return 1;
@@ -197,8 +197,24 @@ int main() {
         if (hit != Point<World>{1, 2, 0}) return 1;
     }
 
+    {
+        double measured_degrees = 12.5;
+        double measured_radians = 0.25;
+        //! [angle_literals]
+        // Constants
+        Angle quarter_turn = 90_deg;
+        Angle step = -0.5_rad;
+
+        // Values computed or read at run time
+        Angle tilt = from_degrees(measured_degrees);
+        Angle heading = from_radians(measured_radians);
+        //! [angle_literals]
+        if (quarter_turn != from_degrees(90) || step != from_radians(-0.5)) return 1;
+        if (tilt != 12.5_deg || heading != 0.25_rad) return 1;
+    }
+
     //! [trigonometry]
-    Angle angle = degrees(30);
+    Angle angle = 30_deg;
     Scalar x = cos(angle);  // ≈ 0.866
     Scalar y = sin(angle);  // ≈ 0.5
     //! [trigonometry]
@@ -211,13 +227,13 @@ int main() {
     if (std::abs(azimuth.to_degrees() - 135) > 1e-12 || std::abs(tilt.to_degrees() - 30) > 1e-12) return 1;
 
     //! [shortest]
-    auto change = (degrees(10) - degrees(350)).normalized_signed();
+    auto change = (10_deg - 350_deg).normalized_signed();
     auto shortest_turn = change.to_degrees();  // +20
     //! [shortest]
     if (std::abs(shortest_turn - 20) > 1e-10) return 1;
 
     //! [angle]
-    auto turn = degrees(350) + degrees(30);
+    auto turn = 350_deg + 30_deg;
     auto bearing = turn.normalized_signed().to_degrees();  // 20
     //! [angle]
     if (std::abs(bearing - 20) > 1e-10) return 1;
@@ -227,7 +243,7 @@ int main() {
         struct Body : CoordinateSystem<Body, 3> {};
         struct World : CoordinateSystem<World, 3> {};
 
-        EulerZYX<Body, World> angles{degrees(90), degrees(0), degrees(0)};
+        EulerZYX<Body, World> angles{90_deg, 0_deg, 0_deg};
         auto body_to_world = make_rotation(angles);
         Quaternion q = to_quaternion(body_to_world);
         auto restored = make_rotation<Body, World>(q);
@@ -254,8 +270,8 @@ int main() {
         //! [direction_zy]
         struct Ned : CoordinateSystem<Ned, 3> {};  // X north, Y east, Z down
 
-        Angle azimuth = degrees(90);    // East
-        Angle elevation = degrees(30);  // Above the horizon
+        Angle azimuth = 90_deg;    // East
+        Angle elevation = 30_deg;  // Above the horizon
         EulerZY<Ned> sight{azimuth, elevation};
         Dir<Ned> target = to_dir(sight);
         //! [direction_zy]
@@ -268,9 +284,9 @@ int main() {
         struct Ned : CoordinateSystem<Ned, 3> {};            // X north, Y east, Z down
         struct Aircraft : CoordinateSystem<Aircraft, 3> {};  // X forward, Y right, Z down
 
-        Angle yaw = degrees(90);    // Heading east
-        Angle pitch = degrees(30);  // Nose up
-        Angle roll = degrees(20);   // Right wing down
+        Angle yaw = 90_deg;    // Heading east
+        Angle pitch = 30_deg;  // Nose up
+        Angle roll = 20_deg;   // Right wing down
         EulerZYX<Aircraft, Ned> attitude{yaw, pitch, roll};
         auto body_to_ned = make_rotation(attitude);
         auto nose = body_to_ned(Vector<Aircraft>{1, 0, 0});
@@ -296,7 +312,7 @@ int main() {
         struct Robot : CoordinateSystem<Robot, 2> {};
         struct World : CoordinateSystem<World, 2> {};
 
-        auto robot_to_world = make_rotation<Robot, World>(degrees(90));
+        auto robot_to_world = make_rotation<Robot, World>(90_deg);
         auto forward = robot_to_world(Vector<Robot>{1, 0});  // Approximately (0, 1)
         //! [rotation]
         if (forward.dy() < 0.999) return 1;
@@ -330,7 +346,7 @@ int main() {
         struct Robot : CoordinateSystem<Robot, 2> {};
         struct World : CoordinateSystem<World, 2> {};
 
-        auto robot_to_world = make_rigid<Robot>(Point<World>{8, 6}, degrees(90));
+        auto robot_to_world = make_rigid<Robot>(Point<World>{8, 6}, 90_deg);
         auto position = robot_to_world(Point<Robot>{10, 3});  // Approximately (5, 16)
         auto motion = robot_to_world(Vector<Robot>{1, 0});    // Approximately (0, 1)
         //! [rigid]
@@ -372,6 +388,102 @@ int main() {
         auto in_viewport = viewport_scene(in_scene);  // (4, 5)
         //! [affine]
         if (norm(in_viewport - Point<Viewport>{4, 5}) > 1e-10) return 1;
+    }
+
+    {
+        //! [scaling]
+        struct Millimetres : CoordinateSystem<Millimetres, 3> {};
+        struct Metres : CoordinateSystem<Metres, 3> {};
+
+        Scaling<Metres, Millimetres> to_millimetres{1000};     // One metre is 1000 mm
+        auto part = to_millimetres(Point<Metres>{2, 0.5, 1});  // (2000, 500, 1000)
+        auto in_metres = inverse(to_millimetres)(part);        // Approximately (2, 0.5, 1)
+        //! [scaling]
+        if (part != Point<Millimetres>{2000, 500, 1000}) return 1;
+        if (norm(in_metres - Point<Metres>{2, 0.5, 1}) > 1e-12) return 1;
+    }
+
+    {
+        //! [scaling_about_point]
+        struct Image : CoordinateSystem<Image, 2> {};
+        struct Centred : CoordinateSystem<Centred, 2> {};  // Image axes with the origin at the fixed point
+        struct Zoomed : CoordinateSystem<Zoomed, 2> {};
+
+        Point<Image> fixed{4, 3};
+        auto centred_to_image = make_translation<Centred>(fixed);
+        Similarity<Image, Zoomed> zoom =
+            inverse(centred_to_image) | Scaling<Centred, Centred>{2} | make_translation<Centred>(Point<Zoomed>{4, 3});
+        auto stays = zoom(fixed);               // (4, 3)
+        auto moves = zoom(Point<Image>{5, 3});  // (6, 3)
+        //! [scaling_about_point]
+        if (stays != Point<Zoomed>{4, 3} || moves != Point<Zoomed>{6, 3}) return 1;
+    }
+
+    {
+        //! [axis_scaling]
+        struct Grid : CoordinateSystem<Grid, 2> {};
+        struct Map : CoordinateSystem<Map, 2> {};
+
+        // Cells are 2 units wide and 5 units tall, with rows counted downward.
+        Affine<Grid, Map> grid_to_map = make_axis_scaling<Grid, Map>(Vec<2>{2, -5});
+        auto corner = grid_to_map(Point<Grid>{3, 4});  // (6, -20)
+        //! [axis_scaling]
+        if (corner != Point<Map>{6, -20}) return 1;
+    }
+
+    {
+        //! [reflection]
+        struct Object : CoordinateSystem<Object, 2> {};
+        struct Image : CoordinateSystem<Image, 2> {};
+
+        auto mirror = line_through(Point<Image>{2, 0}, Point<Image>{2, 1});  // The line x = 2
+        auto object_to_image = make_reflection<Object>(mirror);
+        auto image = object_to_image(Point<Object>{5, 7});  // (-1, 7)
+        auto object = inverse(object_to_image)(image);      // (5, 7)
+        //! [reflection]
+        if (image != Point<Image>{-1, 7} || object != Point<Object>{5, 7}) return 1;
+    }
+
+    {
+        //! [similarity]
+        struct FloorPlan : CoordinateSystem<FloorPlan, 2> {};  // Centimetres
+        struct City : CoordinateSystem<City, 2> {};            // Metres
+
+        // The plan origin lies at (100, 200) and its X axis points along +Y of the city.
+        auto plan_to_city = make_similarity<FloorPlan>(Point<City>{100, 200}, from_degrees(90), 0.01);
+        auto door = plan_to_city(Point<FloorPlan>{500, 0});  // Approximately (100, 205)
+        auto plan_city = to_bidirectional(plan_to_city);
+        auto back = plan_city(Point<City>{100, 205});  // Approximately (500, 0)
+        //! [similarity]
+        if (norm(door - Point<City>{100, 205}) > 1e-10) return 1;
+        if (norm(back - Point<FloorPlan>{500, 0}) > 1e-9) return 1;
+    }
+
+    {
+        //! [similarity_reversed]
+        struct Image : CoordinateSystem<Image, 2> {};      // X right, Y down
+        struct Upright : CoordinateSystem<Upright, 2> {};  // X right, Y up, in pixels
+        struct Map : CoordinateSystem<Map, 2> {};          // X east, Y north, in metres
+
+        auto x_axis = line_through_origin(dir_of(Vector<Upright>{1, 0}));
+        Similarity<Image, Map> image_to_map =
+            make_reflection<Image>(x_axis) | make_similarity<Upright>(Point<Map>{30, 80}, from_degrees(0), 0.5);
+        auto landmark = image_to_map(Point<Image>{10, 20});  // (35, 70)
+        //! [similarity_reversed]
+        if (norm(landmark - Point<Map>{35, 70}) > 1e-12 || !image_to_map.reverses_orientation()) return 1;
+    }
+
+    {
+        //! [biprojective]
+        struct Photo : CoordinateSystem<Photo, 2> {};
+        struct Ground : CoordinateSystem<Ground, 2> {};
+
+        // The last row makes the scale depend on the position.
+        BiProjective<Photo, Ground> photo_ground{Matrix<3, 3>{2, 0, 0, 0, 2, 0, 0, 0.5, 1}};
+        Point<Ground> on_ground = photo_ground(Point<Photo>{3, 2});  // (3, 2)
+        Point<Photo> in_photo = photo_ground(Point<Ground>{3, 2});   // (3, 2)
+        //! [biprojective]
+        if (norm(on_ground - Point<Ground>{3, 2}) > 1e-12 || norm(in_photo - Point<Photo>{3, 2}) > 1e-12) return 1;
     }
 
     {

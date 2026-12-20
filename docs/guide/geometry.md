@@ -130,7 +130,14 @@ auto floor_plane = plane_through(start, up); // Plane<World>
 An angle measures how far you turn. spatia uses a single type, `Angle`, whether you measure that turn in degrees or radians.
 
 ```cpp
-Angle alpha = degrees(30);
+Angle alpha = 30_deg;
+```
+
+Use `from_degrees` or `from_radians` when the value is not a constant.
+
+```cpp
+Angle tilt = from_degrees(measured_degrees);
+Angle heading = from_radians(measured_radians);
 ```
 
 Read the value in either unit.
@@ -143,7 +150,7 @@ auto rad = alpha.to_radians(); // ≈ 0.5236
 Pass an angle directly to `sin` and `cos` to get the coordinates on the unit circle.
 
 ```cpp
-Angle theta = degrees(30);
+Angle theta = 30_deg;
 Scalar x = cos(theta); // ≈ 0.866
 Scalar y = sin(theta); // ≈ 0.5
 ```
@@ -292,8 +299,8 @@ auto other_way = angle_between(heading, positive_x); // ≈ 53.13°
 If you already have two bearings measured from the same axis, their order matters. Subtract the starting bearing from the final bearing to get a signed change.
 
 ```cpp
-Angle before = degrees(359);
-Angle after = degrees(1);
+Angle before = 359_deg;
+Angle after = 1_deg;
 auto change = after - before; // −358°
 ```
 
@@ -400,8 +407,8 @@ or lies in it, the result is `std::nullopt`.
 
 | Expression | Result |
 | --- | --- |
-| `dir_of(vector)`, `Dir<S>::from_vector(vector)` | Direction of the *vector*, which must be nonzero. |
-| `Dir<S>::from_vec(components)` | Direction obtained by normalizing the nonzero `Vec<N>` *components*. |
+| `dir_of(vector)` | Direction of the *vector*, which must be nonzero. |
+| `dir_of(Vector<S>{components})` | Direction obtained by normalizing the nonzero `Vec<N>` *components*. |
 | `dir_to(a)` | Direction from the origin to point *a*. Throws `std::invalid_argument` at the origin. |
 | `dir_of(line)` | Direction along the *line*. |
 | `plane.normal()` | Unit normal to the *plane*. |
@@ -414,7 +421,7 @@ or lies in it, the result is `std::nullopt`.
 | Expression | Result |
 | --- | --- |
 | `line_through(a, b)` | Line through distinct points *a* and *b*, directed from *a* to *b*. |
-| `line_through(a, dir)`, `Line<S>::through(a, dir)` | Line through point *a* in the direction *dir*. |
+| `line_through(a, dir)` | Line through point *a* in the direction *dir*. |
 | `line_through_origin(dir)` | Line through the origin in the direction *dir*. |
 
 ### `Plane<S>`
@@ -431,7 +438,9 @@ or lies in it, the result is `std::nullopt`.
 
 | Expression | Result |
 | --- | --- |
-| `degrees(degree_count)` | Angle of *degree_count* degrees. |
+| `30_deg`, `0.5_rad` | Constant angle in degrees or radians. |
+| `from_degrees(degree_count)` | Angle of *degree_count* degrees. |
+| `from_radians(radian_count)` | Angle of *radian_count* radians. |
 | `angle_between(dir1, dir2)` | Unsigned angle between directions *dir1* and *dir2*. |
 | `angle1 + angle2`, `angle1 - angle2` | Sum or signed difference, without wrapping. |
 | `angle.normalized_signed()` | The same angle wrapped to the range from −180° up to, but excluding, 180°. |

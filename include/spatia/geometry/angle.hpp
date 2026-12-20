@@ -15,21 +15,30 @@ namespace spatia {
 /// The sign is carried by the value. The operation using it determines the axis.
 /// For rotations see the @ref rotation_signs "right-hand rule".
 /// Arithmetic preserves complete turns. Normalize only when a wrapped angle is needed.
+///
+/// @par Creating an angle
+/// Use literals for constants and named functions for other values.
+/// @snippet{trimleft} examples.cpp angle_literals
+///
+/// @par Complete turns
 /// @snippet{trimleft} examples.cpp angle
 ///
 /// On the unit circle, positive angles run from +X toward +Y.
 /// @snippet{trimleft} examples.cpp trigonometry
+///
+/// @par Related functions
+/// - Write a constant with a @ref angle_literals "literal", as in `90_deg` or `0.5_rad`.
+/// - Create from a computed value with @ref spatia::from_degrees "from_degrees" or
+///   @ref spatia::from_radians "from_radians".
+/// - Create from a ratio with @ref spatia::atan2 "atan2" and the other inverse trigonometric functions.
+/// - Measure with @ref spatia::angle_between "angle_between".
 class Angle {
    public:
     /// Construct a zero angle.
+    ///
+    /// For any other value use a @ref angle_literals "literal" such as `90_deg`,
+    /// @ref spatia::from_degrees "from_degrees" or @ref spatia::from_radians "from_radians", which name the unit.
     constexpr Angle() = default;
-
-    /// Construct an angle from radians, preserving complete turns.
-    static constexpr Angle from_radians(Scalar radians) noexcept { return Angle{radians}; }
-    /// Construct an angle from degrees, preserving complete turns.
-    static constexpr Angle from_degrees(Scalar degrees) noexcept {
-        return Angle{degrees * std::numbers::pi_v<Scalar> / Scalar{180}};
-    }
 
     /// Express the full angle in radians, including complete turns.
     constexpr Scalar to_radians() const noexcept { return radians_; }
@@ -56,10 +65,42 @@ class Angle {
     explicit constexpr Angle(Scalar radians) noexcept : radians_(radians) {}
 
     Scalar radians_{};
+
+    friend constexpr Angle from_radians(Scalar radians) noexcept;
 };
 
-/// Construct a signed angle in degrees, preserving complete turns and the sign.
-constexpr Angle degrees(Scalar value) noexcept;
+/// Construct a signed angle from a value in degrees, preserving complete turns.
+/// @see @ref spatia::Angle::to_degrees "Angle::to_degrees" for the reverse conversion.
+constexpr Angle from_degrees(Scalar degrees) noexcept;
+
+/// Construct a signed angle from a value in radians, preserving complete turns.
+/// @see @ref spatia::Angle::to_radians "Angle::to_radians" for the reverse conversion.
+constexpr Angle from_radians(Scalar radians) noexcept;
+
+/// Literals for angles, available through `using namespace spatia` or `using namespace spatia::literals`.
+inline namespace literals {
+
+// Without @public, Doxygen 1.9.8 carries the access of the class above into the namespace and hides the literals.
+
+/// Write a constant angle in degrees, such as `22.5_deg`, preserving complete turns.
+/// @ingroup angle
+/// @public
+constexpr Angle operator""_deg(long double degrees) noexcept;
+/// Write a constant angle in whole degrees, such as `90_deg`, preserving complete turns.
+/// @ingroup angle
+/// @public
+constexpr Angle operator""_deg(unsigned long long degrees) noexcept;
+
+/// Write a constant angle in radians, such as `0.5_rad`, preserving complete turns.
+/// @ingroup angle
+/// @public
+constexpr Angle operator""_rad(long double radians) noexcept;
+/// Write a constant angle in whole radians, such as `2_rad`, preserving complete turns.
+/// @ingroup angle
+/// @public
+constexpr Angle operator""_rad(unsigned long long radians) noexcept;
+
+}  // namespace literals
 
 /// @name Trigonometric functions
 /// Angles are measured from +X toward +Y on the unit circle. Avoid poles where the denominator
@@ -159,7 +200,25 @@ inline Angle Angle::normalized_signed() const noexcept {
     return Angle{result >= half_turn ? -half_turn : result};
 }
 
-constexpr Angle degrees(Scalar value) noexcept { return Angle::from_degrees(value); }
+constexpr Angle from_radians(Scalar radians) noexcept { return Angle{radians}; }
+
+constexpr Angle from_degrees(Scalar degrees) noexcept {
+    return from_radians(degrees * std::numbers::pi_v<Scalar> / Scalar{180});
+}
+
+inline namespace literals {
+
+constexpr Angle operator""_deg(long double degrees) noexcept { return from_degrees(static_cast<Scalar>(degrees)); }
+constexpr Angle operator""_deg(unsigned long long degrees) noexcept {
+    return from_degrees(static_cast<Scalar>(degrees));
+}
+
+constexpr Angle operator""_rad(long double radians) noexcept { return from_radians(static_cast<Scalar>(radians)); }
+constexpr Angle operator""_rad(unsigned long long radians) noexcept {
+    return from_radians(static_cast<Scalar>(radians));
+}
+
+}  // namespace literals
 
 inline Scalar sin(Angle angle) noexcept { return std::sin(angle.to_radians()); }
 
@@ -173,13 +232,13 @@ inline Scalar sec(Angle angle) noexcept { return Scalar{1} / cos(angle); }
 
 inline Scalar csc(Angle angle) noexcept { return Scalar{1} / sin(angle); }
 
-inline Angle asin(Scalar value) noexcept { return Angle::from_radians(std::asin(value)); }
+inline Angle asin(Scalar value) noexcept { return from_radians(std::asin(value)); }
 
-inline Angle acos(Scalar value) noexcept { return Angle::from_radians(std::acos(value)); }
+inline Angle acos(Scalar value) noexcept { return from_radians(std::acos(value)); }
 
-inline Angle atan(Scalar value) noexcept { return Angle::from_radians(std::atan(value)); }
+inline Angle atan(Scalar value) noexcept { return from_radians(std::atan(value)); }
 
-inline Angle atan2(Scalar y, Scalar x) noexcept { return Angle::from_radians(std::atan2(y, x)); }
+inline Angle atan2(Scalar y, Scalar x) noexcept { return from_radians(std::atan2(y, x)); }
 
 inline Angle acot(Scalar value) noexcept { return spatia::atan2(Scalar{1}, value); }
 
@@ -197,16 +256,12 @@ constexpr Angle operator-(Angle left, Angle right) noexcept {
     return left;
 }
 
-constexpr Angle operator-(Angle angle) noexcept { return Angle::from_radians(-angle.to_radians()); }
+constexpr Angle operator-(Angle angle) noexcept { return from_radians(-angle.to_radians()); }
 
-constexpr Angle operator*(Angle angle, Scalar scale) noexcept {
-    return Angle::from_radians(angle.to_radians() * scale);
-}
+constexpr Angle operator*(Angle angle, Scalar scale) noexcept { return from_radians(angle.to_radians() * scale); }
 
 constexpr Angle operator*(Scalar scale, Angle angle) noexcept { return angle * scale; }
 
-constexpr Angle operator/(Angle angle, Scalar scale) noexcept {
-    return Angle::from_radians(angle.to_radians() / scale);
-}
+constexpr Angle operator/(Angle angle, Scalar scale) noexcept { return from_radians(angle.to_radians() / scale); }
 
 }  // namespace spatia

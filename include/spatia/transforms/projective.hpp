@@ -59,7 +59,8 @@ namespace spatia {
 ///
 /// @par Related functions
 /// - Create from another transformation with @ref spatia::to_projective "to_projective".
-/// - Reverse a mapping between frames of equal dimension with @ref spatia::inverse "inverse".
+/// - Reverse a mapping between frames of equal dimension with @ref spatia::inverse "inverse" and
+///   @ref spatia::to_bidirectional "to_bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Projective {
@@ -119,6 +120,64 @@ class Projective {
 
 /// @}
 
+/// @addtogroup transforms
+/// @{
+
+/// An invertible projective mapping between frames of equal dimension, available in both directions.
+///
+/// The reverse mapping uses the inverse homogeneous matrix. A singular matrix throws std::invalid_argument on
+/// construction. Even an invertible mapping sends the points with zero homogeneous weight to infinity, and mapping
+/// such a point throws std::domain_error.
+///
+/// For a projection from 3D to 2D use @ref spatia::BiPerspectiveProjection "BiPerspectiveProjection", whose reverse
+/// recovers a direction.
+///
+/// @par Example
+/// @snippet{trimleft} examples.cpp biprojective
+///
+/// @par Related functions
+/// - Create with @ref spatia::to_projective "to_projective" followed by
+///   @ref spatia::to_bidirectional "to_bidirectional".
+/// - Swap the frames with @ref spatia::inverse "inverse".
+/// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
+/// @see @ref spatia::Projective for the forward mapping.
+template <class A, class B>
+class BiProjective : public Projective<A, B>, public Projective<B, A> {
+    static_assert(dimension_v<A> == dimension_v<B>, "Only a mapping between frames of equal dimension is invertible");
+
+   public:
+    /// Number of spatial dimensions shared by both frames.
+    static constexpr std::size_t dimension = dimension_v<A>;
+    /// Input frame of the forward mapping.
+    using FromSystem = A;
+    /// Output frame of the forward mapping.
+    using ToSystem = B;
+    /// Matrix acting on column vectors with a trailing homogeneous weight.
+    using HomogeneousMatrix = typename Projective<A, B>::HomogeneousMatrix;
+    /// Conversion edges available to the transform graph.
+    using Transformations = TransformList<TransformSpec<Point<B>, Point<A>>, TransformSpec<Point<A>, Point<B>>,
+                                          TransformSpec<Line<B>, Line<A>>, TransformSpec<Line<A>, Line<B>>,
+                                          If<dimension == 3, TransformSpec<Plane<B>, Plane<A>>>,
+                                          If<dimension == 3, TransformSpec<Plane<A>, Plane<B>>>>;
+
+    /// Map coincident frames with aligned axes in both directions.
+    constexpr BiProjective() = default;
+    /// Build both mappings from an invertible homogeneous matrix from A to B.
+    /// A singular matrix throws std::invalid_argument.
+    explicit BiProjective(HomogeneousMatrix matrix) : BiProjective(Projective<A, B>{matrix}) {}
+    /// Make the given mapping available in both directions. A singular matrix throws std::invalid_argument.
+    BiProjective(Projective<A, B> forward) : Projective<A, B>(forward), Projective<B, A>(forward.inverse()) {}
+
+    using Projective<A, B>::operator();
+    using Projective<B, A>::operator();
+    using Projective<A, B>::to_matrix;
+
+    /// Exchange the forward and reverse mappings while retaining both directions.
+    BiProjective<B, A> inverse() const { return BiProjective<B, A>{static_cast<const Projective<B, A>&>(*this)}; }
+};
+
+/// @}
+
 // Implementation ======================================================================================================
 
 template <class From, class To>
@@ -164,7 +223,7 @@ Plane<To> Projective<From, To>::operator()(const Plane<From>& plane, Tag<Plane<T
     if (!(length > 0)) {
         throw std::domain_error("Projective transform maps this plane to infinity");
     }
-    return {Dir<To>::from_vec(normal), -coefficients[3] / length};
+    return {dir_of(Vector<To>{normal}), -coefficients[3] / length};
 }
 
 }  // namespace spatia

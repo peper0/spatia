@@ -45,7 +45,8 @@ namespace spatia {
 /// @par Related functions
 /// - Create with @ref spatia::make_translation "make_translation" or
 ///   @ref spatia::as_translation "as_translation".
-/// - Convert with @ref spatia::to_rigid "to_rigid", @ref spatia::to_affine "to_affine" and
+/// - Convert with @ref spatia::to_rigid "to_rigid", @ref spatia::to_similarity "to_similarity",
+///   @ref spatia::to_affine "to_affine" and
 ///   @ref spatia::to_projective "to_projective".
 /// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
@@ -87,7 +88,7 @@ class Translation {
     }
     /// Preserve orientation in the destination frame.
     Dir<To> operator()(const Dir<From>& direction, Tag<Dir<To>> = {}) const {
-        return Dir<To>::from_vec(to_vector(direction).to_vec());
+        return dir_of(Vector<To>{to_vector(direction).to_vec()});
     }
     /// Shift the whole line without changing its orientation.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;

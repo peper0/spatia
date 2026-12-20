@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <numbers>
@@ -13,8 +14,11 @@
 #include "spatia/transforms/detail/quaternion_matrix.hpp"
 #include "spatia/transforms/perspective_projection.hpp"
 #include "spatia/transforms/projective.hpp"
+#include "spatia/transforms/reflection.hpp"
 #include "spatia/transforms/rigid.hpp"
 #include "spatia/transforms/rotation.hpp"
+#include "spatia/transforms/scaling.hpp"
+#include "spatia/transforms/similarity.hpp"
 #include "spatia/transforms/translation.hpp"
 
 namespace spatia {
@@ -84,6 +88,40 @@ template <class From, class To>
 Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const EulerZYX<From, To>& angles_of_from_in_to);
 /// @}
 
+/// @name Constructing a similarity (make_similarity)
+/// Combine the source origin and orientation expressed in the destination frame with a uniform scale. The origin and
+/// orientation have the same meaning as in @ref spatia::make_rigid "make_rigid". The scale is the length of one
+/// source unit in destination units. A scale that is not positive and finite throws std::invalid_argument.
+/// @snippet{trimleft} examples.cpp similarity
+/// @{
+template <class From, class To>
+    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
+Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to, Angle angle_of_from_in_to, Scalar scale);
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to, const Quaternion& orientation_of_from_in_to,
+                                     Scalar scale);
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to,
+                                     const EulerZYX<From, To>& angles_of_from_in_to, Scalar scale);
+/// @}
+
+/// Scale each axis by its own factor about the shared origin.
+///
+/// A negative factor reverses its axis. A zero factor flattens it, and the map then has no inverse. Such a map still
+/// transforms points and displacements. It throws std::invalid_argument for a plane, for its inverse and
+/// for a direction or a line that collapses.
+///
+/// Use @ref spatia::Scaling "Scaling" for equal factors. It preserves angles and stays a
+/// @ref spatia::Similarity "Similarity" when composed with a rotation.
+/// @snippet{trimleft} examples.cpp axis_scaling
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To>)
+constexpr Affine<From, To> make_axis_scaling(const Vec<dimension_v<From>>& factors);
+
 /// Recover the intrinsic angles about Z, Y′ and X″ using the @ref rotation_signs "right-hand rule".
 /// With zero-based matrix indices, let @f$h=\sqrt{R_{00}^2+R_{10}^2}@f$.
 /// @f[
@@ -131,8 +169,9 @@ Matrix<3, 3> to_matrix(const EulerZYX<From, To>& angles);
 
 /// @name Bidirectional mappings (to_bidirectional)
 /// Bundle the forward and reverse mappings for use in a transform graph. An affine transform must have an
-/// invertible linear part. For perspective mappings, the reverse path recovers a direction from a pixel and a
-/// plane from an image line. It cannot recover depth.
+/// invertible linear part. A projective transform must have an invertible matrix between frames of equal dimension.
+/// Otherwise the function throws std::invalid_argument. For perspective mappings, the reverse path recovers a direction
+/// from a pixel and a plane from an image line. It cannot recover depth.
 /// @{
 template <class From, class To>
 constexpr BiRotation<From, To> to_bidirectional(const Rotation<From, To>& transform);
@@ -145,6 +184,19 @@ constexpr BiRigid<From, To> to_bidirectional(const Rigid<From, To>& transform);
 
 template <class From, class To>
 BiAffine<From, To> to_bidirectional(const Affine<From, To>& transform);
+
+template <class From, class To>
+constexpr BiScaling<From, To> to_bidirectional(const Scaling<From, To>& transform);
+
+template <class From, class To>
+BiReflection<From, To> to_bidirectional(const Reflection<From, To>& transform);
+
+template <class From, class To>
+constexpr BiSimilarity<From, To> to_bidirectional(const Similarity<From, To>& transform);
+
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To>)
+BiProjective<From, To> to_bidirectional(const Projective<From, To>& transform);
 
 template <class FromSpace, class ToPlane>
 BiPerspectiveProjection<FromSpace, ToPlane> to_bidirectional(
@@ -164,7 +216,8 @@ inline constexpr Scalar default_narrowing_tolerance = Scalar{1e-9};
 
 /// @name Affine representation (to_affine)
 /// Express the mapping as a linear part followed by an offset. A pure rotation has zero offset. A pure
-/// translation uses the identity matrix. A rigid motion supplies both parts.
+/// translation uses the identity matrix. A scaling uses a multiple of it and a reflection uses @f$I-2nn^{\mathsf T}@f$.
+/// Rigid motions and similarities supply both parts.
 /// @{
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Rotation<From, To>& transform);
@@ -174,6 +227,35 @@ constexpr Affine<From, To> to_affine(const Translation<From, To>& transform);
 
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Rigid<From, To>& transform);
+
+template <class From, class To>
+constexpr Affine<From, To> to_affine(const Scaling<From, To>& transform);
+
+template <class From, class To>
+constexpr Affine<From, To> to_affine(const Reflection<From, To>& transform);
+
+template <class From, class To>
+constexpr Affine<From, To> to_affine(const Similarity<From, To>& transform);
+/// @}
+
+/// @name Similarity representation (to_similarity)
+/// Represent the same mapping as a uniform scale, an orthogonal matrix and an offset. Rotations, translations, rigid
+/// motions and reflections have unit scale.
+/// @{
+template <class From, class To>
+constexpr Similarity<From, To> to_similarity(const Rotation<From, To>& transform);
+
+template <class From, class To>
+constexpr Similarity<From, To> to_similarity(const Translation<From, To>& transform);
+
+template <class From, class To>
+constexpr Similarity<From, To> to_similarity(const Rigid<From, To>& transform);
+
+template <class From, class To>
+constexpr Similarity<From, To> to_similarity(const Scaling<From, To>& transform);
+
+template <class From, class To>
+constexpr Similarity<From, To> to_similarity(const Reflection<From, To>& transform);
 /// @}
 
 /// @name Rigid representation (to_rigid)
@@ -188,7 +270,7 @@ constexpr Rigid<From, To> to_rigid(const Translation<From, To>& transform);
 /// @}
 
 /// @name Homogeneous representation (to_projective)
-/// Embed the mapping in a homogeneous matrix. Affine and rigid motions preserve unit weight. Perspective
+/// Embed the mapping in a homogeneous matrix. Affine maps and their special cases preserve unit weight. Perspective
 /// projection uses the input Z coordinate as the weight in a 3 × 4 matrix.
 /// @{
 template <class From, class To>
@@ -203,6 +285,15 @@ Projective<From, To> to_projective(const Rotation<From, To>& transform);
 template <class From, class To>
 Projective<From, To> to_projective(const Translation<From, To>& transform);
 
+template <class From, class To>
+Projective<From, To> to_projective(const Scaling<From, To>& transform);
+
+template <class From, class To>
+Projective<From, To> to_projective(const Reflection<From, To>& transform);
+
+template <class From, class To>
+Projective<From, To> to_projective(const Similarity<From, To>& transform);
+
 template <class FromSpace, class ToPlane>
 Projective<FromSpace, ToPlane> to_projective(const PerspectiveProjection<FromSpace, ToPlane>& transform);
 /// @}
@@ -211,13 +302,26 @@ Projective<FromSpace, ToPlane> to_projective(const PerspectiveProjection<FromSpa
 // invariant of the narrower kind, up to `tolerance`, otherwise the conversion
 // throws `std::invalid_argument`.
 
-/// Recover a rigid motion from an affine map, retaining its offset.
+/// Recover a similarity from an affine map, retaining its offset.
+/// The linear part must be a nonzero multiple of an orthogonal matrix, which may include a reflection. Otherwise the
+/// function throws std::invalid_argument. The tolerance applies after dividing the linear part by the scale.
+template <class From, class To>
+Similarity<From, To> as_similarity(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
+
+/// @name Narrowing to a rigid motion (as_rigid)
+/// Recover a rigid motion from a more general map, retaining its offset.
 /// A linear part that is not orthonormal within tolerance throws std::invalid_argument.
 ///
 /// A reflection also throws, although it preserves distances. It reverses handedness, so no angle,
-/// quaternion or Euler angles can describe it. Keep such a map as an @ref spatia::Affine "Affine".
+/// quaternion or Euler angles can describe it. Keep such a map as a @ref spatia::Similarity "Similarity" or an
+/// @ref spatia::Affine "Affine".
+/// @{
 template <class From, class To>
 Rigid<From, To> as_rigid(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
+
+template <class From, class To>
+Rigid<From, To> as_rigid(const Similarity<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
+/// @}
 
 /// @name Narrowing to a rotation (as_rotation)
 /// Recover a pure rotation about the origin. The offset must vanish within tolerance and an affine
@@ -283,19 +387,49 @@ Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const EulerZYX
 }
 
 template <class From, class To>
+    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
+Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to, Angle angle_of_from_in_to, Scalar scale) {
+    return {origin_of_from_in_to, make_rotation<From, To>(angle_of_from_in_to).to_matrix(), scale};
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to, const Quaternion& orientation_of_from_in_to,
+                                     Scalar scale) {
+    return {origin_of_from_in_to, to_matrix(orientation_of_from_in_to), scale};
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to,
+                                     const EulerZYX<From, To>& angles_of_from_in_to, Scalar scale) {
+    return {origin_of_from_in_to, to_matrix(angles_of_from_in_to), scale};
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To>)
+constexpr Affine<From, To> make_axis_scaling(const Vec<dimension_v<From>>& factors) {
+    Matrix<dimension_v<From>, dimension_v<From>> linear;
+    for (std::size_t i = 0; i < dimension_v<From>; ++i) {
+        linear(i, i) = factors[i];
+    }
+    return {linear, Vector<To>{}};
+}
+
+template <class From, class To>
 EulerZYX<From, To> to_euler_zyx(const Rotation<From, To>& transform) {
     const auto& rotation = transform.to_matrix();
     const Scalar horizontal = std::hypot(rotation(0, 0), rotation(1, 0));
     const Scalar gimbal_lock_threshold = std::sqrt(std::numeric_limits<Scalar>::epsilon());
 
     if (horizontal > gimbal_lock_threshold) {
-        return {Angle::from_radians(std::atan2(rotation(1, 0), rotation(0, 0))),
-                Angle::from_radians(std::atan2(-rotation(2, 0), horizontal)),
-                Angle::from_radians(std::atan2(rotation(2, 1), rotation(2, 2)))};
+        return {from_radians(std::atan2(rotation(1, 0), rotation(0, 0))),
+                from_radians(std::atan2(-rotation(2, 0), horizontal)),
+                from_radians(std::atan2(rotation(2, 1), rotation(2, 2)))};
     }
 
-    return {Angle::from_radians(std::atan2(-rotation(0, 1), rotation(1, 1))),
-            Angle::from_radians(std::copysign(std::numbers::pi_v<Scalar> / Scalar{2}, -rotation(2, 0))), Angle{}};
+    return {from_radians(std::atan2(-rotation(0, 1), rotation(1, 1))),
+            from_radians(std::copysign(std::numbers::pi_v<Scalar> / Scalar{2}, -rotation(2, 0))), Angle{}};
 }
 
 template <class From, class To>
@@ -315,7 +449,7 @@ template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Angle to_angle(const Rotation<From, To>& transform) {
     const auto& rotation = transform.to_matrix();
-    return Angle::from_radians(std::atan2(rotation(1, 0), rotation(0, 0)));
+    return from_radians(std::atan2(rotation(1, 0), rotation(0, 0)));
 }
 
 template <class From, class To>
@@ -351,6 +485,27 @@ BiAffine<From, To> to_bidirectional(const Affine<From, To>& transform) {
     return {transform};
 }
 
+template <class From, class To>
+constexpr BiScaling<From, To> to_bidirectional(const Scaling<From, To>& transform) {
+    return {transform};
+}
+
+template <class From, class To>
+BiReflection<From, To> to_bidirectional(const Reflection<From, To>& transform) {
+    return {transform};
+}
+
+template <class From, class To>
+constexpr BiSimilarity<From, To> to_bidirectional(const Similarity<From, To>& transform) {
+    return {transform};
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To>)
+BiProjective<From, To> to_bidirectional(const Projective<From, To>& transform) {
+    return {transform};
+}
+
 template <class FromSpace, class ToPlane>
 BiPerspectiveProjection<FromSpace, ToPlane> to_bidirectional(
     const PerspectiveProjection<FromSpace, ToPlane>& transform) {
@@ -376,6 +531,74 @@ constexpr Affine<From, To> to_affine(const Translation<From, To>& transform) {
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Rigid<From, To>& transform) {
     return {transform.rotation(), transform.origin_of_from_in_to() - Point<To>{}};
+}
+
+namespace detail {
+
+template <std::size_t Dimension>
+constexpr Matrix<Dimension, Dimension> scaled(Matrix<Dimension, Dimension> matrix, Scalar factor) {
+    for (std::size_t row = 0; row < Dimension; ++row) {
+        for (std::size_t column = 0; column < Dimension; ++column) {
+            matrix(row, column) *= factor;
+        }
+    }
+    return matrix;
+}
+
+// The linear part I - 2nn^T of a reflection across a mirror with the given unit normal.
+template <std::size_t Dimension>
+constexpr Matrix<Dimension, Dimension> reflection_matrix(const Vec<Dimension>& normal) {
+    auto result = identity_matrix<Dimension>();
+    for (std::size_t row = 0; row < Dimension; ++row) {
+        for (std::size_t column = 0; column < Dimension; ++column) {
+            result(row, column) -= Scalar{2} * normal[row] * normal[column];
+        }
+    }
+    return result;
+}
+
+}  // namespace detail
+
+template <class From, class To>
+constexpr Affine<From, To> to_affine(const Scaling<From, To>& transform) {
+    return to_affine(to_similarity(transform));
+}
+
+template <class From, class To>
+constexpr Affine<From, To> to_affine(const Reflection<From, To>& transform) {
+    return to_affine(to_similarity(transform));
+}
+
+template <class From, class To>
+constexpr Affine<From, To> to_affine(const Similarity<From, To>& transform) {
+    return {detail::scaled<dimension_v<From>>(transform.orthogonal(), transform.scale()),
+            transform.origin_of_from_in_to() - Point<To>{}};
+}
+
+template <class From, class To>
+constexpr Similarity<From, To> to_similarity(const Rotation<From, To>& transform) {
+    return to_similarity(to_rigid(transform));
+}
+
+template <class From, class To>
+constexpr Similarity<From, To> to_similarity(const Translation<From, To>& transform) {
+    return to_similarity(to_rigid(transform));
+}
+
+template <class From, class To>
+constexpr Similarity<From, To> to_similarity(const Rigid<From, To>& transform) {
+    return {transform.origin_of_from_in_to(), transform.rotation(), Scalar{1}};
+}
+
+template <class From, class To>
+constexpr Similarity<From, To> to_similarity(const Scaling<From, To>& transform) {
+    return {Point<To>{}, identity_matrix<dimension_v<From>>(), transform.factor()};
+}
+
+template <class From, class To>
+constexpr Similarity<From, To> to_similarity(const Reflection<From, To>& transform) {
+    return {transform(Point<From>{}),
+            detail::reflection_matrix<dimension_v<From>>(to_vector(transform.normal()).to_vec()), Scalar{1}};
 }
 
 template <class From, class To>
@@ -428,6 +651,21 @@ Projective<From, To> to_projective(const Translation<From, To>& transform) {
     return to_projective(to_affine(transform));
 }
 
+template <class From, class To>
+Projective<From, To> to_projective(const Scaling<From, To>& transform) {
+    return to_projective(to_affine(transform));
+}
+
+template <class From, class To>
+Projective<From, To> to_projective(const Reflection<From, To>& transform) {
+    return to_projective(to_affine(transform));
+}
+
+template <class From, class To>
+Projective<From, To> to_projective(const Similarity<From, To>& transform) {
+    return to_projective(to_affine(transform));
+}
+
 template <class FromSpace, class ToPlane>
 Projective<FromSpace, ToPlane> to_projective(const PerspectiveProjection<FromSpace, ToPlane>& transform) {
     // Dividing by the third coordinate is exactly what the homogeneous
@@ -465,6 +703,33 @@ bool is_near_zero(const Vec<Dimension>& coordinates, Scalar tolerance) {
 }
 
 }  // namespace detail
+
+template <class From, class To>
+Similarity<From, To> as_similarity(const Affine<From, To>& transform, Scalar tolerance) {
+    constexpr std::size_t dimension = dimension_v<From>;
+    // Every column of sQ has length s. The largest one is zero only for a zero matrix.
+    Scalar scale{};
+    for (std::size_t column = 0; column < dimension; ++column) {
+        Vec<dimension> axis{};
+        for (std::size_t row = 0; row < dimension; ++row) {
+            axis[row] = transform.linear()(row, column);
+        }
+        scale = std::max(scale, norm(axis));
+    }
+    if (!(scale > Scalar{})) {
+        throw std::invalid_argument("Affine transform is not a similarity: its linear part is zero");
+    }
+    const auto orthogonal = detail::scaled<dimension>(transform.linear(), Scalar{1} / scale);
+    if (!detail::is_orthonormal(orthogonal, tolerance)) {
+        throw std::invalid_argument("Affine transform is not a similarity: it does not preserve angles");
+    }
+    return {Point<To>{} + transform.translation(), orthogonal, scale};
+}
+
+template <class From, class To>
+Rigid<From, To> as_rigid(const Similarity<From, To>& transform, Scalar tolerance) {
+    return as_rigid(to_affine(transform), tolerance);
+}
 
 template <class From, class To>
 Rigid<From, To> as_rigid(const Affine<From, To>& transform, Scalar tolerance) {

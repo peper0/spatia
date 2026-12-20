@@ -173,11 +173,11 @@ constexpr Vec<Rows> operator*(const Matrix<Rows, Columns>& matrix, const Vec<Col
 
 namespace detail {
 
-inline Scalar determinant(const SquareMatrix<2>& matrix) {
+constexpr Scalar determinant(const SquareMatrix<2>& matrix) {
     return matrix(0, 0) * matrix(1, 1) - matrix(0, 1) * matrix(1, 0);
 }
 
-inline Scalar determinant(const SquareMatrix<3>& matrix) {
+constexpr Scalar determinant(const SquareMatrix<3>& matrix) {
     return matrix(0, 0) * (matrix(1, 1) * matrix(2, 2) - matrix(1, 2) * matrix(2, 1)) -
            matrix(0, 1) * (matrix(1, 0) * matrix(2, 2) - matrix(1, 2) * matrix(2, 0)) +
            matrix(0, 2) * (matrix(1, 0) * matrix(2, 1) - matrix(1, 1) * matrix(2, 0));

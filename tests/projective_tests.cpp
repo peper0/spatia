@@ -27,7 +27,7 @@ struct Plane {
     static constexpr std::size_t dimension = 2;
 };
 
-Rigid<Space, OtherSpace> sample_pose() { return {rotation_z(degrees(90.0)), Point<OtherSpace>{1.0, 2.0, 3.0}}; }
+Rigid<Space, OtherSpace> sample_pose() { return {rotation_z(from_degrees(90.0)), Point<OtherSpace>{1.0, 2.0, 3.0}}; }
 
 TEST(MatrixUtilsTest, InvertsMatricesOfAnyDimension) {
     const SquareMatrix<4> matrix{2.0, 0.0, 0.0, 1.0, 0.0, 3.0, 0.0, -2.0, 0.0, 0.0, 4.0, 5.0, 0.0, 0.0, 0.0, 1.0};
@@ -168,7 +168,7 @@ TEST(NarrowingConversionTest, AcceptsTransformsThatSatisfyTheNarrowerInvariant) 
     EXPECT_THAT(only_translation.translation(), coordinates_near(shift.translation(), tolerance));
     EXPECT_THAT(as_translation(to_affine(shift)).translation(), coordinates_near(shift.translation(), tolerance));
 
-    const Rotation<Space, OtherSpace> rotation{rotation_z(degrees(90.0))};
+    const Rotation<Space, OtherSpace> rotation{rotation_z(from_degrees(90.0))};
     const auto only_rotation = as_rotation(to_rigid(rotation));
     EXPECT_THAT(only_rotation.to_matrix(), matrix_near(rotation.to_matrix(), tolerance));
     EXPECT_THAT(as_rotation(to_affine(rotation)).to_matrix(), matrix_near(rotation.to_matrix(), tolerance));
@@ -204,7 +204,7 @@ TEST(NarrowingConversionTest, RejectsReflections) {
     const SquareMatrix<3> flip_z{1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0};
     const SquareMatrix<3> flip_all{-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0};
     const SquareMatrix<3> swap_xy{0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0};
-    const auto turn = rotation_x(degrees(35)) * rotation_z(degrees(110));
+    const auto turn = rotation_x(from_degrees(35)) * rotation_z(from_degrees(110));
     for (const auto& matrix : {flip_z, flip_all, swap_xy, turn * flip_z}) {
         const Affine<Space, OtherSpace> reflection{matrix, Vector<OtherSpace>{}};
         EXPECT_THROW(static_cast<void>(as_rigid(reflection)), std::invalid_argument);
@@ -216,7 +216,7 @@ TEST(NarrowingConversionTest, RejectsReflections) {
 TEST(NarrowingConversionTest, AcceptsRotationsWithNegativeOrZeroDiagonalEntries) {
     const SquareMatrix<3> half_turn{-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0};
     const SquareMatrix<3> cycle_axes{0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0};
-    const auto turn = rotation_x(degrees(35)) * rotation_z(degrees(110));
+    const auto turn = rotation_x(from_degrees(35)) * rotation_z(from_degrees(110));
     for (const auto& matrix : {half_turn, cycle_axes, turn}) {
         const Affine<Space, OtherSpace> rotation{matrix, Vector<OtherSpace>{}};
         EXPECT_THAT(as_rotation(rotation).to_matrix(), matrix_near(matrix, tolerance));
@@ -232,7 +232,7 @@ TEST(PerspectiveProjectionTest, TransformsTheViewingLineToWorldCoordinates) {
     const auto sightline = line_through_origin(a | project | inverse(project));
     EXPECT_EQ(sightline, line_through(Point<Space>{}, b));
 
-    const Rigid<Space, OtherSpace> pose{rotation_y(degrees(30)), Point<OtherSpace>{3, 1, 2}};
+    const Rigid<Space, OtherSpace> pose{rotation_y(from_degrees(30)), Point<OtherSpace>{3, 1, 2}};
     const auto world_line = sightline | pose;
     EXPECT_EQ(world_line, line_through(pose(Point<Space>{}), pose(a)));
     EXPECT_EQ(world_line, line_through(pose(a), pose(b)));
