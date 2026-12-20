@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -15,8 +17,8 @@ namespace spatia {
 
 /// Return the matrix that undoes a square linear mapping.
 ///
-/// A singular matrix throws std::invalid_argument. A pivot of magnitude at most machine epsilon
-/// also counts as singular. The 2 × 2 and 3 × 3 overloads use a test that does not depend on scale.
+/// A matrix that is singular up to rounding throws std::invalid_argument. The test does not depend on the
+/// scale of the matrix.
 /// @f[
 /// A^{-1}A=AA^{-1}=I_n.
 /// @f]
@@ -57,6 +59,32 @@ SquareMatrix<Dimension> inverse(const SquareMatrix<Dimension>& matrix) {
     SquareMatrix<Dimension> working = matrix;
     SquareMatrix<Dimension> result = identity_matrix<Dimension>();
 
+    // Bring every row to a similar magnitude, so that the test for zero pivots does not depend on the units of the
+    // rows. Powers of two leave the digits unchanged.
+    for (std::size_t row = 0; row < Dimension; ++row) {
+        Scalar largest{};
+        for (std::size_t column = 0; column < Dimension; ++column) {
+            largest = std::max(largest, std::abs(working(row, column)));
+        }
+        if (!(largest > Scalar{})) {
+            throw std::invalid_argument("Cannot invert a singular matrix");
+        }
+        const int exponent = -std::ilogb(largest);
+        for (std::size_t column = 0; column < Dimension; ++column) {
+            working(row, column) = std::scalbn(working(row, column), exponent);
+            result(row, column) = std::scalbn(result(row, column), exponent);
+        }
+    }
+
+    // A pivot this small compared to its original column is only rounding residue.
+    constexpr Scalar relative_error = Scalar{4} * Scalar{Dimension} * std::numeric_limits<Scalar>::epsilon();
+    std::array<Scalar, Dimension> smallest_pivot{};
+    for (std::size_t column = 0; column < Dimension; ++column) {
+        for (std::size_t row = 0; row < Dimension; ++row) {
+            smallest_pivot[column] = std::max(smallest_pivot[column], relative_error * std::abs(working(row, column)));
+        }
+    }
+
     for (std::size_t column = 0; column < Dimension; ++column) {
         std::size_t pivot = column;
         for (std::size_t row = column + 1; row < Dimension; ++row) {
@@ -64,7 +92,7 @@ SquareMatrix<Dimension> inverse(const SquareMatrix<Dimension>& matrix) {
                 pivot = row;
             }
         }
-        if (std::abs(working(pivot, column)) <= std::numeric_limits<Scalar>::epsilon()) {
+        if (!(std::abs(working(pivot, column)) > smallest_pivot[column])) {
             throw std::invalid_argument("Cannot invert a singular matrix");
         }
         if (pivot != column) {

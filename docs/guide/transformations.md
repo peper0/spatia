@@ -51,7 +51,7 @@ auto forward = crop_image(p_crop);  // Point<Image>{7, 9}
 auto reverse = crop_image(p_image); // Point<CroppedImage>{5, 6}
 ```
 
-Both functions also work with the rotations, rigid transforms and affine maps described below.
+Both functions also work with the rotations, rigid transforms, scalings, reflections, similarities and affine maps described below.
 
 ## Rotations in 2D
 
@@ -96,17 +96,14 @@ The offset changes the point coordinates and leaves the vector unaffected.
 
 ## Scale
 
-Translations, rotations and rigid transforms preserve distances. An `Affine` map can also scale. It combines a matrix with an offset expressed in the destination frame.
+Translations, rotations and rigid transforms preserve distances. A `Scaling` changes the units. Its factor is the length of one `From` unit measured in `To` units.
 
 A thumbnail shows the cropped image at half the size, so each unit in `Thumbnail` spans two units in `CroppedImage`. Both frames have the same origin.
 
 ```cpp
 struct Thumbnail : CoordinateSystem<Thumbnail, 2> {};
 
-Affine<Thumbnail, CroppedImage> thumbnail_to_crop{
-    Matrix<2, 2>{2, 0, 0, 2},
-    Vector<CroppedImage>{0, 0}
-};
+Scaling<Thumbnail, CroppedImage> thumbnail_to_crop{2};
 Point<Thumbnail> p_thumbnail{10, 20};
 auto enlarged = thumbnail_to_crop(p_thumbnail); // Point<CroppedImage>{20, 40}
 ```
@@ -119,12 +116,67 @@ auto scaled = thumbnail_to_crop(unit);          // Vector<CroppedImage>{2, 0}
 auto heading = thumbnail_to_crop(dir_of(unit)); // Dir<CroppedImage>{1, 0}
 ```
 
+The factor must be positive, so a scaling always has an inverse. A `Scaling` keeps the origin in place. To scale about another point, compose it with translations.
+
+When the frames also differ in orientation and origin, use a `Similarity`. `make_similarity` takes the same arguments as `make_rigid`, followed by the scale.
+
+```cpp
+// Similarity<Thumbnail, Image>
+auto tilted_thumbnail_to_image = make_similarity<Thumbnail>(Point<Image>{2, 3}, from_degrees(90), 2);
+
+auto tilted = tilted_thumbnail_to_image(Point<Thumbnail>{4, 0}); // Point<Image> ≈ (2, 11)
+```
+
+### A different factor for each axis
+
+`make_axis_scaling` takes one factor per axis and returns an `Affine` map, which combines any matrix with an offset expressed in the destination frame.
+
+```cpp
+struct Stretched : CoordinateSystem<Stretched, 2> {};
+
+// Affine<Stretched, CroppedImage>
+auto stretched_to_crop = make_axis_scaling<Stretched, CroppedImage>(Vec<2>{2, 3});
+auto wide = stretched_to_crop(Point<Stretched>{10, 20}); // Point<CroppedImage>{20, 60}
+```
+
+Here a negative factor reverses its axis. A zero factor flattens the axis. The result still maps points and vectors, but `inverse` and `to_bidirectional` throw `std::invalid_argument`.
+
+## Reflections
+
+`make_reflection<From>` takes the mirror, which is a line in 2D and a plane in 3D. The mirror can lie anywhere. Points on it have the same coordinates in both frames.
+
+```cpp
+struct Mirrored : CoordinateSystem<Mirrored, 2> {};
+
+auto mirror = line_through(Point<Image>{2, 0}, Point<Image>{2, 1}); // The line x = 2
+
+// Reflection<Mirrored, Image>
+auto mirrored_to_image = make_reflection<Mirrored>(mirror);
+auto reflected = mirrored_to_image(Point<Mirrored>{5, 7}); // Point<Image>{-1, 7}
+```
+
+The same formula undoes a reflection, so its inverse uses the same mirror and swaps the frames.
+
+## Projective maps
+
+A `Projective` map is defined by a homogeneous matrix, for example a homography between a photo and the ground. If the matrix is invertible and both frames have the same dimension, `to_bidirectional` returns a `BiProjective`. A singular matrix throws `std::invalid_argument`.
+
+```cpp
+struct Ground : CoordinateSystem<Ground, 2> {};
+
+auto image_ground = to_bidirectional(
+    Projective<Image, Ground>{Matrix<3, 3>{2, 0, 0, 0, 2, 0, 0, 0.5, 1}});
+
+auto on_ground = image_ground(Point<Image>{3, 2});  // Point<Ground>{3, 2}
+auto in_image = image_ground(Point<Ground>{3, 2});  // Point<Image>{3, 2}
+```
+
 ## Compose transformations
 
 Connect transformations with `|` in the order you apply them. The destination of each one must match the source of the next.
 
 ```cpp
-auto thumbnail_to_image = thumbnail_to_crop | crop_to_image; // Affine<Thumbnail, Image>
+auto thumbnail_to_image = thumbnail_to_crop | crop_to_image; // Similarity<Thumbnail, Image>
 auto original = thumbnail_to_image(p_thumbnail);             // Point<Image>{22, 43}
 ```
 
@@ -137,7 +189,11 @@ The operand types determine the type of the result.
 | Two translations | `Translation` |
 | Two rotations | `Rotation` |
 | Other combinations of `Translation`, `Rotation` and `Rigid` | `Rigid` |
+| Two scalings | `Scaling` |
+| Two reflections | `Rigid` |
+| Other combinations of the types above and `Similarity` | `Similarity` |
 | `Affine` with any of these types | `Affine` |
+| `Projective` or `PerspectiveProjection` with any of these types | `Projective` |
 
 ## Rotations in 3D
 

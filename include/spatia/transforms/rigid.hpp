@@ -13,7 +13,8 @@ namespace spatia {
 
 /// A rigid motion consisting of a rotation followed by a translation.
 /// The offset runs from the destination origin to the source origin in destination coordinates.
-/// A reflection is not a rigid motion. Use @ref spatia::Affine "Affine" to change handedness.
+/// A reflection is not a rigid motion. Use @ref spatia::Reflection "Reflection" or
+/// @ref spatia::Similarity "Similarity" to change handedness.
 ///
 /// In homogeneous coordinates, a point has final component 1. A displacement has final component 0,
 /// so the offset affects only points.
@@ -47,7 +48,8 @@ namespace spatia {
 /// @par Related functions
 /// - Create with @ref spatia::make_rigid "make_rigid", @ref spatia::to_rigid "to_rigid" or
 ///   @ref spatia::as_rigid "as_rigid".
-/// - Convert with @ref spatia::to_affine "to_affine" and @ref spatia::to_projective "to_projective".
+/// - Convert with @ref spatia::to_similarity "to_similarity", @ref spatia::to_affine "to_affine" and
+///   @ref spatia::to_projective "to_projective".
 /// - Narrow to a pure rotation or translation with @ref spatia::as_rotation "as_rotation" and
 ///   @ref spatia::as_translation "as_translation".
 /// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".

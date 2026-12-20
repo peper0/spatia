@@ -316,7 +316,7 @@ class Composed {
         requires(std::is_same_v<std::remove_cvref_t<Graph>, Composed> &&
                  !std::is_volatile_v<std::remove_reference_t<Graph>> && has_destination<Source>() &&
                  unique_destination<Source>() == node_count &&
-                 (std::is_lvalue_reference_v<Graph> || std::is_constructible_v<Composed, Graph&&>))
+                 (std::is_lvalue_reference_v<Graph> || std::is_constructible_v<Composed, Graph>))
     friend auto operator|(Source source, Graph&& graph) {
         using Storage = std::conditional_t<std::is_lvalue_reference_v<Graph>, const Composed&, Composed>;
         return Pending<Source, Storage>{std::move(source), std::forward<Graph>(graph)};

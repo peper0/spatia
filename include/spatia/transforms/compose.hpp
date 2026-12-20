@@ -7,8 +7,11 @@
 #include "spatia/transforms/detail/transform_traits.hpp"
 #include "spatia/transforms/perspective_projection.hpp"
 #include "spatia/transforms/projective.hpp"
+#include "spatia/transforms/reflection.hpp"
 #include "spatia/transforms/rigid.hpp"
 #include "spatia/transforms/rotation.hpp"
+#include "spatia/transforms/scaling.hpp"
+#include "spatia/transforms/similarity.hpp"
 #include "spatia/transforms/transform.hpp"
 #include "spatia/transforms/translation.hpp"
 
@@ -61,6 +64,137 @@ concept Chainable =
     (DeclaredTransform<A> || DeclaredTransform<B>) && (SingleConversionTransform<A> || SingleConversionTransform<B>) &&
     CallableEdge<A, FirstEdge<A, B>> && CallableEdge<B, SecondEdge<A, B>>;
 
+// Mixed products of scalings, reflections, similarities and bidirectional projective maps follow one rule, so a
+// generic overload serves all of them. The result is the smallest of these families that contains both operands.
+enum class Family { none, similarity, affine, projective };
+
+struct ProductTraits {
+    Family family = Family::none;
+    bool bidirectional = false;
+    // Products of two such kinds have their own overloads.
+    bool listed = false;
+};
+
+template <template <class, class> class Kind>
+inline constexpr ProductTraits product_traits{};
+template <>
+inline constexpr ProductTraits product_traits<Rotation>{Family::similarity, false, true};
+template <>
+inline constexpr ProductTraits product_traits<Translation>{Family::similarity, false, true};
+template <>
+inline constexpr ProductTraits product_traits<Rigid>{Family::similarity, false, true};
+template <>
+inline constexpr ProductTraits product_traits<Affine>{Family::affine, false, true};
+template <>
+inline constexpr ProductTraits product_traits<Projective>{Family::projective, false, true};
+template <>
+inline constexpr ProductTraits product_traits<PerspectiveProjection>{Family::projective, false, true};
+template <>
+inline constexpr ProductTraits product_traits<Scaling>{Family::similarity, false, false};
+template <>
+inline constexpr ProductTraits product_traits<Reflection>{Family::similarity, false, false};
+template <>
+inline constexpr ProductTraits product_traits<Similarity>{Family::similarity, false, false};
+template <>
+inline constexpr ProductTraits product_traits<BiRotation>{Family::similarity, true, true};
+template <>
+inline constexpr ProductTraits product_traits<BiTranslation>{Family::similarity, true, true};
+template <>
+inline constexpr ProductTraits product_traits<BiRigid>{Family::similarity, true, true};
+template <>
+inline constexpr ProductTraits product_traits<BiAffine>{Family::affine, true, true};
+template <>
+inline constexpr ProductTraits product_traits<BiScaling>{Family::similarity, true, false};
+template <>
+inline constexpr ProductTraits product_traits<BiReflection>{Family::similarity, true, false};
+template <>
+inline constexpr ProductTraits product_traits<BiSimilarity>{Family::similarity, true, false};
+template <>
+inline constexpr ProductTraits product_traits<BiProjective>{Family::projective, true, false};
+
+template <template <class, class> class Left, template <class, class> class Right>
+inline constexpr bool is_same_kind = false;
+template <template <class, class> class Kind>
+inline constexpr bool is_same_kind<Kind, Kind> = true;
+
+// The family of a mixed product, or none when the generic overloads do not apply.
+template <template <class, class> class Second, template <class, class> class First>
+constexpr Family mixed_product(bool bidirectional) {
+    constexpr ProductTraits second = product_traits<Second>;
+    constexpr ProductTraits first = product_traits<First>;
+    if (second.family == Family::none || first.family == Family::none || second.bidirectional != bidirectional ||
+        first.bidirectional != bidirectional || (second.listed && first.listed) || is_same_kind<Second, First>) {
+        return Family::none;
+    }
+    return second.family > first.family ? second.family : first.family;
+}
+
+template <template <class, class> class Second, template <class, class> class First, Family Result>
+concept MixedProduct = mixed_product<Second, First>(false) == Result;
+
+template <template <class, class> class Second, template <class, class> class First, Family Result>
+concept BiMixedProduct = mixed_product<Second, First>(true) == Result;
+
+// The forward half of a bidirectional transform.
+template <class A, class B>
+constexpr const Rotation<A, B>& forward_of(const BiRotation<A, B>& transform) {
+    return transform;
+}
+template <class A, class B>
+constexpr const Translation<A, B>& forward_of(const BiTranslation<A, B>& transform) {
+    return transform;
+}
+template <class A, class B>
+constexpr const Rigid<A, B>& forward_of(const BiRigid<A, B>& transform) {
+    return transform;
+}
+template <class A, class B>
+constexpr const Affine<A, B>& forward_of(const BiAffine<A, B>& transform) {
+    return transform;
+}
+template <class A, class B>
+constexpr const Scaling<A, B>& forward_of(const BiScaling<A, B>& transform) {
+    return transform;
+}
+template <class A, class B>
+constexpr const Reflection<A, B>& forward_of(const BiReflection<A, B>& transform) {
+    return transform;
+}
+template <class A, class B>
+constexpr const Similarity<A, B>& forward_of(const BiSimilarity<A, B>& transform) {
+    return transform;
+}
+template <class A, class B>
+constexpr const Projective<A, B>& forward_of(const BiProjective<A, B>& transform) {
+    return transform;
+}
+
+// Widening that also accepts a transform already in the target family.
+template <class A, class B>
+constexpr const Similarity<A, B>& widen_to_similarity(const Similarity<A, B>& transform) {
+    return transform;
+}
+template <class T>
+constexpr auto widen_to_similarity(const T& transform) {
+    return to_similarity(transform);
+}
+template <class A, class B>
+constexpr const Affine<A, B>& widen_to_affine(const Affine<A, B>& transform) {
+    return transform;
+}
+template <class T>
+constexpr auto widen_to_affine(const T& transform) {
+    return to_affine(transform);
+}
+template <class A, class B>
+constexpr const Projective<A, B>& widen_to_projective(const Projective<A, B>& transform) {
+    return transform;
+}
+template <class T>
+constexpr auto widen_to_projective(const T& transform) {
+    return to_projective(transform);
+}
+
 }  // namespace detail
 
 /// A sequence of two conversions linked by a single intermediate type.
@@ -97,10 +231,12 @@ class ComposedPair {
 ///
 /// The operand types determine the result. Two rotations produce a rotation.
 /// Combining a rotation with a translation produces a rigid transform.
+/// Two scalings produce a scaling and two reflections produce a rigid transform.
+/// Any other combination of these kinds and similarities produces a similarity.
 /// Combining an affine map with any of these produces an affine map.
 /// A product involving a projective map or a perspective projection produces a projective map.
-/// Bidirectional rotations, translations, rigid transforms and affine maps combine in the same way and retain
-/// the reverse mapping.
+/// Bidirectional transforms other than @ref spatia::BiPerspectiveProjection "BiPerspectiveProjection" combine in the
+/// same way and retain the reverse mapping.
 ///
 /// For other callables, a unique compatible intermediate type selects a @ref spatia::ComposedPair "ComposedPair".
 /// Use `ab | bc` to write the same steps in execution order, or @ref spatia::combine "combine"
@@ -260,6 +396,53 @@ BiAffine<A, C> operator*(const BiTranslation<B, C>& bc, const BiAffine<A, B>& ab
 
 template <class A, class B, class C>
 constexpr BiTranslation<A, C> operator*(const BiTranslation<B, C>& bc, const BiTranslation<A, B>& ab);
+
+// Scaling, Reflection, Similarity and BiProjective
+template <class A, class B, class C>
+constexpr Scaling<A, C> operator*(const Scaling<B, C>& bc, const Scaling<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr Rigid<A, C> operator*(const Reflection<B, C>& bc, const Reflection<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr Similarity<A, C> operator*(const Similarity<B, C>& bc, const Similarity<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr BiScaling<A, C> operator*(const BiScaling<B, C>& bc, const BiScaling<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiReflection<B, C>& bc, const BiReflection<A, B>& ab);
+
+template <class A, class B, class C>
+constexpr BiSimilarity<A, C> operator*(const BiSimilarity<B, C>& bc, const BiSimilarity<A, B>& ab);
+
+template <class A, class B, class C>
+BiProjective<A, C> operator*(const BiProjective<B, C>& bc, const BiProjective<A, B>& ab);
+
+// Mixed products involving any of the kinds above
+template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
+    requires detail::MixedProduct<Second, First, detail::Family::similarity>
+constexpr Similarity<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab);
+
+template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
+    requires detail::MixedProduct<Second, First, detail::Family::affine>
+constexpr Affine<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab);
+
+template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
+    requires detail::MixedProduct<Second, First, detail::Family::projective>
+Projective<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab);
+
+template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
+    requires detail::BiMixedProduct<Second, First, detail::Family::similarity>
+constexpr BiSimilarity<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab);
+
+template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
+    requires detail::BiMixedProduct<Second, First, detail::Family::affine>
+BiAffine<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab);
+
+template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
+    requires detail::BiMixedProduct<Second, First, detail::Family::projective>
+BiProjective<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab);
 
 /// @}
 
@@ -503,6 +686,79 @@ BiAffine<A, C> operator*(const BiTranslation<B, C>& bc, const BiAffine<A, B>& ab
 template <class A, class B, class C>
 constexpr BiTranslation<A, C> operator*(const BiTranslation<B, C>& bc, const BiTranslation<A, B>& ab) {
     return static_cast<const Translation<B, C>&>(bc) * static_cast<const Translation<A, B>&>(ab);
+}
+
+template <class A, class B, class C>
+constexpr Scaling<A, C> operator*(const Scaling<B, C>& bc, const Scaling<A, B>& ab) {
+    return Scaling<A, C>{bc.factor() * ab.factor()};
+}
+
+// Two reflections restore the handedness: a rotation about the intersection of the mirrors, or a translation when
+// they are parallel.
+template <class A, class B, class C>
+constexpr Rigid<A, C> operator*(const Reflection<B, C>& bc, const Reflection<A, B>& ab) {
+    return {to_similarity(bc).orthogonal() * to_similarity(ab).orthogonal(), bc(ab(Point<A>{}))};
+}
+
+template <class A, class B, class C>
+constexpr Similarity<A, C> operator*(const Similarity<B, C>& bc, const Similarity<A, B>& ab) {
+    return {bc(ab.origin_of_from_in_to()), bc.orthogonal() * ab.orthogonal(), bc.scale() * ab.scale()};
+}
+
+template <class A, class B, class C>
+constexpr BiScaling<A, C> operator*(const BiScaling<B, C>& bc, const BiScaling<A, B>& ab) {
+    return detail::forward_of(bc) * detail::forward_of(ab);
+}
+
+template <class A, class B, class C>
+constexpr BiRigid<A, C> operator*(const BiReflection<B, C>& bc, const BiReflection<A, B>& ab) {
+    return detail::forward_of(bc) * detail::forward_of(ab);
+}
+
+template <class A, class B, class C>
+constexpr BiSimilarity<A, C> operator*(const BiSimilarity<B, C>& bc, const BiSimilarity<A, B>& ab) {
+    return detail::forward_of(bc) * detail::forward_of(ab);
+}
+
+template <class A, class B, class C>
+BiProjective<A, C> operator*(const BiProjective<B, C>& bc, const BiProjective<A, B>& ab) {
+    return detail::forward_of(bc) * detail::forward_of(ab);
+}
+
+template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
+    requires detail::MixedProduct<Second, First, detail::Family::similarity>
+constexpr Similarity<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab) {
+    return detail::widen_to_similarity(bc) * detail::widen_to_similarity(ab);
+}
+
+template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
+    requires detail::MixedProduct<Second, First, detail::Family::affine>
+constexpr Affine<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab) {
+    return detail::widen_to_affine(bc) * detail::widen_to_affine(ab);
+}
+
+template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
+    requires detail::MixedProduct<Second, First, detail::Family::projective>
+Projective<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab) {
+    return detail::widen_to_projective(bc) * detail::widen_to_projective(ab);
+}
+
+template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
+    requires detail::BiMixedProduct<Second, First, detail::Family::similarity>
+constexpr BiSimilarity<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab) {
+    return detail::forward_of(bc) * detail::forward_of(ab);
+}
+
+template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
+    requires detail::BiMixedProduct<Second, First, detail::Family::affine>
+BiAffine<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab) {
+    return detail::forward_of(bc) * detail::forward_of(ab);
+}
+
+template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
+    requires detail::BiMixedProduct<Second, First, detail::Family::projective>
+BiProjective<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab) {
+    return detail::forward_of(bc) * detail::forward_of(ab);
 }
 
 }  // namespace spatia

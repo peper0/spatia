@@ -45,7 +45,8 @@ namespace spatia {
 /// - Create with @ref spatia::make_rotation "make_rotation" or @ref spatia::as_rotation "as_rotation".
 /// - Read the orientation with @ref spatia::to_matrix "to_matrix", @ref spatia::to_quaternion "to_quaternion",
 ///   @ref spatia::to_euler_zyx "to_euler_zyx" and @ref spatia::to_angle "to_angle" (2D).
-/// - Convert with @ref spatia::to_rigid "to_rigid", @ref spatia::to_affine "to_affine" and
+/// - Convert with @ref spatia::to_rigid "to_rigid", @ref spatia::to_similarity "to_similarity",
+///   @ref spatia::to_affine "to_affine" and
 ///   @ref spatia::to_projective "to_projective".
 /// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".

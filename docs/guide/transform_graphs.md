@@ -64,7 +64,8 @@ function that builds a local graph.
 ## Choose which edges the graph can traverse
 
 - One-directional transforms contribute only their `From -> To` edges. Use the
-  `Bi*` variants (`BiRotation`, `BiTranslation`, `BiRigid`, `BiAffine`,
+  `Bi*` variants (`BiRotation`, `BiTranslation`, `BiRigid`, `BiScaling`,
+  `BiReflection`, `BiSimilarity`, `BiAffine`, `BiProjective`,
   `BiPerspectiveProjection`) when the graph should traverse a transform both
   ways.
 - Rotations move points through the graph with the same shared-origin

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="610" viewBox="0 0 720 610">
   <title>Subset and inverse relations between transformation matrices</title>
-  <desc>Rotation and Translation are subsets of Rigid, Rigid and the planned Scaling are subsets of the planned Similarity, Similarity is a subset of Affine, and Affine and PerspectiveProjection are subsets of Projective. Rotation, Translation, Scaling, Rigid, Similarity, Affine and Projective each have an inverse of the same kind. PerspectiveProjection and PerspectiveUnprojection are inverses of each other.</desc>
+  <desc>Rotation and Translation are subsets of Rigid, Rigid, Scaling and Reflection are subsets of Similarity, Similarity is a subset of Affine, and Affine and PerspectiveProjection are subsets of Projective. Rotation, Translation, Scaling, Reflection, Rigid, Similarity, Affine and Projective each have an inverse of the same kind. PerspectiveProjection and PerspectiveUnprojection are inverses of each other.</desc>
   <rect width="720" height="610" rx="14" fill="#f7fafc"/>
   <defs>
     <marker id="subset" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11"
@@ -19,6 +19,7 @@
     <path d="M330 460L255 402"/>
     <path d="M220 350V292"/>
     <path d="M385 350L275 292"/>
+    <path d="M560 350L295 278"/>
     <path d="M220 240V182"/>
     <path d="M240 130L315 72"/>
     <path d="M550 130L445 72"/>
@@ -34,7 +35,8 @@
     <path d="M145 144C103 132 103 180 143 168"/>
     <path d="M145 254C103 242 103 290 143 278"/>
     <path d="M145 364C103 352 103 400 143 388"/>
-    <path d="M480 364C522 352 522 400 482 388"/>
+    <path d="M393 402C381 444 429 444 417 404"/>
+    <path d="M573 402C561 444 609 444 597 404"/>
     <path d="M83 512C71 554 119 554 107 514"/>
     <path d="M333 512C321 554 369 554 357 514"/>
   </g>
@@ -43,24 +45,21 @@
     <g fill="#ffffff" stroke="#293e54" stroke-width="2">
       <rect x="265" y="20" width="190" height="52" rx="8"/>
       <rect x="145" y="130" width="150" height="52" rx="8"/>
+      <rect x="145" y="240" width="150" height="52" rx="8"/>
       <rect x="145" y="350" width="150" height="52" rx="8"/>
+      <rect x="330" y="350" width="150" height="52" rx="8"/>
+      <rect x="510" y="350" width="150" height="52" rx="8"/>
       <rect x="20" y="460" width="150" height="52" rx="8"/>
       <rect x="270" y="460" width="150" height="52" rx="8"/>
       <rect x="440" y="130" width="240" height="52" rx="8"/>
       <rect x="440" y="240" width="240" height="52" rx="8"/>
     </g>
-    <!-- Planned types have no API page yet. -->
-    <g fill="#eef1f4" stroke="#6b7885" stroke-width="2" stroke-dasharray="3 4">
-      <rect x="145" y="240" width="150" height="52" rx="8"/>
-      <rect x="330" y="350" width="150" height="52" rx="8"/>
-    </g>
-    <g font-size="17" font-weight="bold" fill="#56636f">
-      <text x="220" y="262">Similarity</text>
-      <text x="405" y="372">Scaling</text>
-    </g>
     <g font-size="17" font-weight="bold" fill="#086c61">
       <a href="classspatia_1_1Projective.html" target="_parent"><text x="360" y="42">Projective</text></a>
       <a href="classspatia_1_1Affine.html" target="_parent"><text x="220" y="152">Affine</text></a>
+      <a href="classspatia_1_1Similarity.html" target="_parent"><text x="220" y="262">Similarity</text></a>
+      <a href="classspatia_1_1Scaling.html" target="_parent"><text x="405" y="372">Scaling</text></a>
+      <a href="classspatia_1_1Reflection.html" target="_parent"><text x="585" y="372">Reflection</text></a>
       <a href="classspatia_1_1Rigid.html" target="_parent"><text x="220" y="372">Rigid</text></a>
       <a href="classspatia_1_1Rotation.html" target="_parent"><text x="95" y="482">Rotation</text></a>
       <a href="classspatia_1_1Translation.html" target="_parent"><text x="345" y="482">Translation</text></a>
@@ -70,8 +69,9 @@
     <g font-size="13" fill="#293e54">
       <text x="360" y="62">homogeneous matrix H</text>
       <text x="220" y="172">linear A, offset t</text>
-      <text x="220" y="282">A = sR, offset t</text>
+      <text x="220" y="282">A = sQ, offset t</text>
       <text x="405" y="392">A = sI, t = 0</text>
+      <text x="585" y="392">A = I − 2nnᵀ, t = 2dn</text>
       <text x="220" y="392">A = R, offset t</text>
       <text x="95" y="502">A = R, t = 0</text>
       <text x="345" y="502">A = I, offset t</text>
@@ -91,8 +91,5 @@
     <path d="M285 582H335" stroke="#bc460b" stroke-width="2.5" stroke-dasharray="6 4"
           marker-start="url(#inverse)" marker-end="url(#inverse)"/>
     <text x="345" y="587">is the inverse of</text>
-    <rect x="500" y="571" width="44" height="22" rx="5" fill="#eef1f4" stroke="#6b7885"
-          stroke-width="2" stroke-dasharray="3 4"/>
-    <text x="554" y="587">planned</text>
   </g>
 </svg>
