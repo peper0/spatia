@@ -40,6 +40,50 @@ TEST(MatrixUtilsTest, InvertsMatricesOfAnyDimension) {
     EXPECT_THROW(static_cast<void>(inverse(singular)), std::invalid_argument);
 }
 
+template <std::size_t Dimension>
+SquareMatrix<Dimension> scaled(SquareMatrix<Dimension> matrix, Scalar scale) {
+    for (std::size_t row = 0; row < Dimension; ++row) {
+        for (std::size_t column = 0; column < Dimension; ++column) {
+            matrix(row, column) *= scale;
+        }
+    }
+    return matrix;
+}
+
+// Whether a matrix can be inverted must not depend on the units of either frame.
+TEST(MatrixTest, InvertsMatricesOfAnyScale) {
+    const SquareMatrix<2> shear{2.0, 1.0, 0.5, 3.0};
+    const SquareMatrix<3> general{2.0, 1.0, 0.0, 0.5, 3.0, -1.0, 1.0, 0.0, 4.0};
+    for (const double scale : {1e-30, 1e-8, 1e-6, 1.0, 1e9, 1e30}) {
+        EXPECT_THAT(scaled(shear, scale) * inverse(scaled(shear, scale)), matrix_near(identity_matrix<2>(), tolerance))
+            << scale;
+        EXPECT_THAT(scaled(general, scale) * inverse(scaled(general, scale)),
+                    matrix_near(identity_matrix<3>(), tolerance))
+            << scale;
+    }
+    const SquareMatrix<3> uneven{1e-9, 0.0, 0.0, 0.0, 1e-9, 0.0, 0.0, 0.0, 1.0};
+    EXPECT_THAT(uneven * inverse(uneven), matrix_near(identity_matrix<3>(), tolerance));
+}
+
+TEST(MatrixTest, RejectsSingularMatricesOfAnyScale) {
+    const SquareMatrix<2> flat{0.1, 0.3, 0.2, 0.6};
+    const SquareMatrix<3> dependent_rows{0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9};
+    for (const double scale : {1e-6, 1.0, 1e9}) {
+        EXPECT_THROW(static_cast<void>(inverse(scaled(flat, scale))), std::invalid_argument) << scale;
+        EXPECT_THROW(static_cast<void>(inverse(scaled(dependent_rows, scale))), std::invalid_argument) << scale;
+    }
+    EXPECT_THROW(static_cast<void>(inverse(SquareMatrix<2>{})), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(inverse(SquareMatrix<3>{})), std::invalid_argument);
+}
+
+TEST(AffineTest, ReversesMillimetresToKilometres) {
+    const Affine<Space, OtherSpace> to_kilometres{SquareMatrix<3>{1e-6, 0.0, 0.0, 0.0, 1e-6, 0.0, 0.0, 0.0, 1e-6},
+                                                  Vector<OtherSpace>{1.0, 2.0, 3.0}};
+    const auto both_ways = to_bidirectional(to_kilometres);
+    const Point<Space> millimetres{4e6, 5e6, 6e6};
+    EXPECT_THAT(both_ways(both_ways(millimetres)), coordinates_near(millimetres, 1e-6));
+}
+
 TEST(ProjectiveTest, AgreesWithTheAffineTransformItWidens) {
     const Affine<Space, OtherSpace> affine{SquareMatrix<3>{2.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 4.0},
                                            Vector<OtherSpace>{1.0, 2.0, 3.0}};

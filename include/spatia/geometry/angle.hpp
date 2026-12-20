@@ -143,14 +143,20 @@ inline Angle Angle::normalized_unsigned() const noexcept {
     Scalar result = std::fmod(radians_, full_turn);
     if (result < Scalar{}) {
         result += full_turn;
+        // A tiny negative angle rounds up to the full turn itself, which is outside the range.
+        if (result >= full_turn) {
+            result = Scalar{};
+        }
     }
     return Angle{result};
 }
 
 /// Returns the angle normalized to [-pi, pi).
 inline Angle Angle::normalized_signed() const noexcept {
-    const Scalar shifted = (Angle{radians_ + std::numbers::pi_v<Scalar>}.normalized_unsigned()).to_radians();
-    return Angle{shifted - std::numbers::pi_v<Scalar>};
+    constexpr Scalar half_turn = std::numbers::pi_v<Scalar>;
+    // The remainder is exact and lies in [-pi, pi]. Only the upper end needs moving.
+    const Scalar result = std::remainder(radians_, Scalar{2} * half_turn);
+    return Angle{result >= half_turn ? -half_turn : result};
 }
 
 constexpr Angle degrees(Scalar value) noexcept { return Angle::from_degrees(value); }
