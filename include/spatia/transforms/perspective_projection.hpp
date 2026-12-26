@@ -8,6 +8,7 @@
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
 #include "spatia/geometry/point.hpp"
+#include "spatia/transforms/detail/transform_access.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
 
@@ -41,6 +42,7 @@ class PerspectiveUnprojection;
 /// @snippet{trimleft} examples.cpp projection
 ///
 /// @par Related functions
+/// - Create with @ref spatia::make_perspective_projection "make_perspective_projection".
 /// - Convert with @ref spatia::to_projective "to_projective".
 /// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
@@ -56,12 +58,6 @@ class PerspectiveProjection {
     /// Conversion edges available to the transform graph.
     using Transformations = TransformList<TransformSpec<Point<To>, Point<From>>, TransformSpec<Point<To>, Dir<From>>,
                                           TransformSpec<Line<To>, Line<From>>>;
-
-    /// `scale_x` and `scale_y` are the projection distances measured in the
-    /// units of `To`; `center_x` and `center_y` locate the projection
-    /// axis on the plane.
-    /// A zero scale on either axis throws std::invalid_argument.
-    PerspectiveProjection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y);
 
     // The destination tag defaults, so each conversion is a single overload
     // that both plain calls and the transform graph can use.
@@ -94,6 +90,10 @@ class PerspectiveProjection {
     PerspectiveUnprojection<To, From> inverse() const;
 
    private:
+    friend struct detail::TransformAccess;
+
+    PerspectiveProjection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y);
+
     Point<To> project(Scalar x, Scalar y, Scalar z) const;
 
     Scalar scale_x_;
@@ -117,6 +117,7 @@ class PerspectiveProjection {
 /// @snippet{trimleft} examples.cpp unproject
 ///
 /// @par Related functions
+/// - Create with @ref spatia::make_perspective_unprojection "make_perspective_unprojection".
 /// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
 /// - Connect with other mappings using @ref spatia::combine "combine".
 template <class FromPlane, class ToSpace>
@@ -131,10 +132,6 @@ class PerspectiveUnprojection {
     /// Conversion edges available to the transform graph.
     using Transformations =
         TransformList<TransformSpec<Dir<ToSpace>, Point<FromPlane>>, TransformSpec<Plane<ToSpace>, Line<FromPlane>>>;
-
-    /// Use the forward projection scales and centre. A zero scale throws std::invalid_argument.
-    /// To reverse an existing projection, use @ref spatia::inverse "inverse" instead.
-    PerspectiveUnprojection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y);
 
     /// Recover the unit viewing direction with positive Z through the image point.
     /// The original depth sign cannot be recovered.
@@ -159,6 +156,10 @@ class PerspectiveUnprojection {
     PerspectiveProjection<ToSpace, FromPlane> inverse() const;
 
    private:
+    friend struct detail::TransformAccess;
+
+    PerspectiveUnprojection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y);
+
     Scalar scale_x_;
     Scalar scale_y_;
     Scalar center_x_;
@@ -216,13 +217,6 @@ class BiPerspectiveProjection : public PerspectiveProjection<Space, Image>,
                       TransformSpec<Dir<Space>, Point<Image>>, TransformSpec<Line<Image>, Line<Space>>,
                       TransformSpec<Plane<Space>, Line<Image>>>;
 
-    /// Share nonzero scales and a common image centre between projection and unprojection.
-    /// To add the reverse direction to an existing projection, use @ref spatia::to_bidirectional "to_bidirectional"
-    /// instead.
-    BiPerspectiveProjection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y)
-        : PerspectiveProjection<Space, Image>(scale_x, scale_y, center_x, center_y),
-          PerspectiveUnprojection<Image, Space>(scale_x, scale_y, center_x, center_y) {}
-
     using PerspectiveProjection<Space, Image>::operator();
     using PerspectiveUnprojection<Image, Space>::operator();
     using PerspectiveProjection<Space, Image>::scale_x;
@@ -232,6 +226,12 @@ class BiPerspectiveProjection : public PerspectiveProjection<Space, Image>,
 
     /// Disabled because reversing projection recovers directions, not original 3D points.
     BiPerspectiveProjection<Image, Space> inverse() const = delete;
+
+   private:
+    friend struct detail::TransformAccess;
+
+    explicit BiPerspectiveProjection(PerspectiveProjection<Space, Image> forward)
+        : PerspectiveProjection<Space, Image>(forward), PerspectiveUnprojection<Image, Space>(forward.inverse()) {}
 };
 
 /// @}
@@ -279,7 +279,8 @@ Line<To> PerspectiveProjection<From, To>::operator()(const Line<From>& line, Tag
 
 template <class FromSpace, class ToPlane>
 PerspectiveUnprojection<ToPlane, FromSpace> PerspectiveProjection<FromSpace, ToPlane>::inverse() const {
-    return {scale_x_, scale_y_, center_x_, center_y_};
+    return detail::TransformAccess::make<PerspectiveUnprojection<ToPlane, FromSpace>>(scale_x_, scale_y_, center_x_,
+                                                                                      center_y_);
 }
 
 template <class FromPlane, class ToSpace>
@@ -320,7 +321,8 @@ Plane<ToSpace> PerspectiveUnprojection<FromPlane, ToSpace>::operator()(const Lin
 
 template <class FromPlane, class ToSpace>
 PerspectiveProjection<ToSpace, FromPlane> PerspectiveUnprojection<FromPlane, ToSpace>::inverse() const {
-    return {scale_x_, scale_y_, center_x_, center_y_};
+    return detail::TransformAccess::make<PerspectiveProjection<ToSpace, FromPlane>>(scale_x_, scale_y_, center_x_,
+                                                                                    center_y_);
 }
 
 }  // namespace spatia

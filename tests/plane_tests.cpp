@@ -29,7 +29,7 @@ static_assert(detail::SpecCount<detail::specs_of<BiAffine<Image, Screen>>>::valu
 static_assert(detail::SpecCount<detail::specs_of<BiAffine<Camera, World>>>::value == 10);
 
 TEST(PlaneTest, ProjectsDirectedLinesAndRecoversTheirViewingPlane) {
-    const PerspectiveProjection<Camera, Image> project{200, 150, 100, 60};
+    const auto project = make_perspective_projection<Camera, Image>(200, 150, 100, 60);
     const Camera::Point a{1, 2, 4}, b{3, -1, 6};
     const auto image = line_through(a, b) | project;
     EXPECT_EQ(image, line_through(project(a), project(b)));
@@ -42,7 +42,7 @@ TEST(PlaneTest, ProjectsDirectedLinesAndRecoversTheirViewingPlane) {
 }
 
 TEST(PlaneTest, HandlesZeroDepthAnchorsAndRejectsDegenerateProjections) {
-    const PerspectiveProjection<Camera, Image> project{200, 150, 100, 60};
+    const auto project = make_perspective_projection<Camera, Image>(200, 150, 100, 60);
     const Camera::Point p{1, 0, 0};
     EXPECT_EQ(project(line_through(p, Camera::Point{1, 0, 1})),
               line_through(Image::Point{300, 60}, Image::Point{100, 60}));
@@ -51,7 +51,7 @@ TEST(PlaneTest, HandlesZeroDepthAnchorsAndRejectsDegenerateProjections) {
 }
 
 TEST(PlaneTest, ConnectsImageLinesToWorldPlanesThroughTheGraph) {
-    const BiPerspectiveProjection<Camera, Image> projection{200, 150, 100, 60};
+    const auto projection = to_bidirectional(make_perspective_projection<Camera, Image>(200, 150, 100, 60));
     const auto pose = to_bidirectional(make_translation<Camera>(World::Point{0, 3, 0}));
     const auto graph = combine(projection, pose);
     const auto line = line_through(World::Point{0, 3, 2}, World::Point{1, 3, 2});
@@ -100,8 +100,9 @@ TEST(PlaneTest, RejectsParallelAndContainedLines) {
 }
 
 TEST(PlaneTest, MapsAPixelToTheGroundInFrontOfTheCamera) {
-    const PerspectiveProjection<Camera, Image> project{200, 200, 100, 60};
-    const Rigid<Camera, World> pose{rotation_x(from_degrees(-135)), World::Point{3, 1, 2}};
+    const auto project = make_perspective_projection<Camera, Image>(200, 200, 100, 60);
+    const auto pose =
+        make_rigid(World::Point{3, 1, 2}, make_rotation<Camera, World>(rotation_x(from_degrees(-135)), checked));
     const auto direction = Image::Point{140, 20} | inverse(project);
     const auto world_line = line_through_origin(direction) | pose;
     const auto ground = xy_plane<World>();
@@ -118,32 +119,34 @@ TEST(PlaneTest, MapsAPixelToTheGroundInFrontOfTheCamera) {
 
 TEST(PlaneTest, TransformsPlanesThroughBidirectionalGraphs) {
     const auto lift = to_bidirectional(make_translation<Camera>(Robot::Point{0, 0, 2}));
-    const BiRotation<Robot, World> rotate{rotation_x(from_degrees(90))};
+    const auto rotate = to_bidirectional(make_rotation<Robot, World>(rotation_x(from_degrees(90)), checked));
     const auto graph = combine(lift, rotate);
     const auto source = xy_plane<Camera>(1);
     const auto world = source | graph | to<World::Plane>;
     EXPECT_NEAR(closest_point_to_origin(world).y(), -3, 1e-12);
     EXPECT_NEAR(graph.to<Camera::Plane>(world).offset(), 1, 1e-12);
-    const BiRigid<Camera, World> pose{rotation_x(from_degrees(90)), World::Point{0, 1, 2}};
+    const auto pose = to_bidirectional(
+        make_rigid(World::Point{0, 1, 2}, make_rotation<Camera, World>(rotation_x(from_degrees(90)), checked)));
     const auto transformed = source | pose;
     EXPECT_NEAR(transformed.offset(), 0, 1e-12);
     EXPECT_NEAR((transformed | pose).offset(), 1, 1e-12);
 }
 
 TEST(PlaneTest, UsesInverseTransposeForShear) {
-    const BiAffine<Camera, World> shear{Matrix<3, 3>{1, 0, 0, 0, 1, 0, 2, 0, 1}, World::Vector{0, 0, 3}};
+    const auto shear =
+        to_bidirectional(make_affine<Camera>(World::Point{0, 0, 3}, Matrix<3, 3>{1, 0, 0, 0, 1, 0, 2, 0, 1}));
     const auto plane = xy_plane<Camera>(1) | shear;
     const auto vertical = line_through(World::Point{2, 0, 0}, World::Point{2, 0, 1});
     const auto hit = intersection(plane, vertical);
     ASSERT_TRUE(hit);
     EXPECT_NEAR(hit->z(), 8, 1e-12);
     EXPECT_NEAR((plane | shear).offset(), 1, 1e-12);
-    const Affine<Camera, World> singular{Matrix<3, 3>{}, World::Vector{}};
+    const auto singular = make_affine<Camera>(World::Point{}, Matrix<3, 3>{});
     EXPECT_THROW(singular(xy_plane<Camera>()), std::invalid_argument);
 }
 
 TEST(PlaneTest, MapsProjectivePlanesAndRejectsInfinity) {
-    const Projective<Camera, World> transform{Matrix<4, 4>{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1}};
+    const auto transform = make_projective<Camera, World>(Matrix<4, 4>{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1});
     const auto plane = xy_plane<Camera>(3) | transform;
     EXPECT_NEAR(closest_point_to_origin(plane).z(), 0.75, 1e-12);
     EXPECT_NEAR((plane | inverse(transform)).offset(), 3, 1e-12);

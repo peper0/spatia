@@ -2,6 +2,7 @@
 
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
+#include "spatia/transforms/detail/transform_access.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
 
@@ -67,13 +68,6 @@ class Translation {
 
     /// Use a zero offset between aligned frames.
     constexpr Translation() = default;
-    /// Low-level, prefer @ref spatia::make_translation "make_translation".
-    ///
-    /// Stores the offset from the destination origin to the source origin in destination coordinates.
-    /// These functions are usually a better choice.
-    /// - @ref spatia::make_translation "make_translation" takes the position of the source origin.
-    /// - @ref spatia::as_translation "as_translation" converts a rigid or affine transform that keeps the axes.
-    constexpr explicit Translation(Vector<To> translation) : translation_(translation) {}
 
     /// Return the offset added to point coordinates.
     constexpr const Vector<To>& translation() const noexcept { return translation_; }
@@ -98,10 +92,14 @@ class Translation {
 
     /// Map back by subtracting the offset.
     constexpr Translation<To, From> inverse() const {
-        return Translation<To, From>{Vector<From>{-translation_.to_vec()}};
+        return detail::TransformAccess::make<Translation<To, From>>(Vector<From>{-translation_.to_vec()});
     }
 
    private:
+    friend struct detail::TransformAccess;
+
+    constexpr explicit Translation(Vector<To> translation) : translation_(translation) {}
+
     Vector<To> translation_;
 };
 
@@ -159,14 +157,6 @@ class BiTranslation : public Translation<A, B>, public Translation<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     constexpr BiTranslation() : BiTranslation(Translation<A, B>{}) {}
-    /// Low-level, prefer @ref spatia::make_translation "make_translation" with
-    /// @ref spatia::to_bidirectional "to_bidirectional".
-    ///
-    /// Stores an offset from A to B and its negative for the return path.
-    constexpr explicit BiTranslation(Vector<B> translation) : BiTranslation(Translation<A, B>{translation}) {}
-    /// Make the given mapping available in both directions.
-    constexpr BiTranslation(Translation<A, B> forward)
-        : Translation<A, B>(forward), Translation<B, A>(forward.inverse()) {}
 
     using Translation<A, B>::operator();
     using Translation<B, A>::operator();
@@ -174,8 +164,14 @@ class BiTranslation : public Translation<A, B>, public Translation<B, A> {
 
     /// Exchange the forward and reverse mappings while retaining both directions.
     constexpr BiTranslation<B, A> inverse() const {
-        return BiTranslation<B, A>{static_cast<const Translation<B, A>&>(*this)};
+        return detail::TransformAccess::make<BiTranslation<B, A>>(static_cast<const Translation<B, A>&>(*this));
     }
+
+   private:
+    friend struct detail::TransformAccess;
+
+    constexpr BiTranslation(Translation<A, B> forward)
+        : Translation<A, B>(forward), Translation<B, A>(forward.inverse()) {}
 };
 
 /// @}

@@ -3,6 +3,7 @@
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
+#include "spatia/transforms/detail/transform_access.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
 
@@ -74,17 +75,6 @@ class Rigid {
 
     /// Use identity rotation and coincident origins.
     constexpr Rigid() : rotation_(identity_matrix<dimension>()) {}
-    /// Low-level, prefer @ref spatia::make_rigid "make_rigid" unless you already have a rotation matrix.
-    ///
-    /// Stores a rotation matrix, which is not checked, and the position of the source origin in the destination frame.
-    /// These functions are usually a better choice.
-    /// - @ref spatia::make_rigid "make_rigid" takes the source origin and an angle in 2D, a quaternion or Euler angles.
-    /// - @ref spatia::to_rigid "to_rigid" converts a rotation or a translation.
-    /// - @ref spatia::as_rigid "as_rigid" converts an affine transform.
-    ///
-    /// Combine a separate rotation and translation with `|` or `*`.
-    constexpr Rigid(Matrix<dimension, dimension> rotation, Point<To> origin_of_from_in_to)
-        : rotation_(rotation), origin_of_from_in_to_(origin_of_from_in_to) {}
 
     /// Return the matrix applied to displacements.
     constexpr const Matrix<dimension, dimension>& rotation() const noexcept { return rotation_; }
@@ -121,6 +111,11 @@ class Rigid {
     constexpr Rigid<To, From> inverse() const;
 
    private:
+    friend struct detail::TransformAccess;
+
+    constexpr Rigid(Matrix<dimension, dimension> rotation, Point<To> origin_of_from_in_to)
+        : rotation_(rotation), origin_of_from_in_to_(origin_of_from_in_to) {}
+
     Matrix<dimension, dimension> rotation_;
     Point<To> origin_of_from_in_to_;
 };
@@ -184,15 +179,6 @@ class BiRigid : public Rigid<A, B>, public Rigid<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     constexpr BiRigid() : BiRigid(Rigid<A, B>{}) {}
-    /// Low-level, prefer @ref spatia::make_rigid "make_rigid" with @ref spatia::to_bidirectional "to_bidirectional".
-    ///
-    /// Stores a rotation matrix from A to B, which is not checked, and the position of the A origin in B.
-    /// The reverse motion follows from them.
-    constexpr BiRigid(Matrix<dimension, dimension> rotation, Point<B> origin_of_a_in_b)
-        : BiRigid(Rigid<A, B>{rotation, origin_of_a_in_b}) {}
-
-    /// Make the given mapping available in both directions.
-    constexpr BiRigid(Rigid<A, B> forward) : Rigid<A, B>(forward), Rigid<B, A>(forward.inverse()) {}
 
     using Rigid<A, B>::operator();
     using Rigid<B, A>::operator();
@@ -200,7 +186,14 @@ class BiRigid : public Rigid<A, B>, public Rigid<B, A> {
     using Rigid<A, B>::origin_of_from_in_to;
 
     /// Exchange the forward and reverse mappings while retaining both directions.
-    constexpr BiRigid<B, A> inverse() const { return BiRigid<B, A>{static_cast<const Rigid<B, A>&>(*this)}; }
+    constexpr BiRigid<B, A> inverse() const {
+        return detail::TransformAccess::make<BiRigid<B, A>>(static_cast<const Rigid<B, A>&>(*this));
+    }
+
+   private:
+    friend struct detail::TransformAccess;
+
+    constexpr BiRigid(Rigid<A, B> forward) : Rigid<A, B>(forward), Rigid<B, A>(forward.inverse()) {}
 };
 
 /// @}
@@ -220,7 +213,8 @@ Line<To> Rigid<From, To>::operator()(const Dir<From>& direction, Tag<Line<To>>) 
 template <class From, class To>
 constexpr Rigid<To, From> Rigid<From, To>::inverse() const {
     const auto inverse_rotation = transposed(rotation_);
-    return {inverse_rotation, Point<From>{inverse_rotation * (-origin_of_from_in_to_.to_vec())}};
+    return detail::TransformAccess::make<Rigid<To, From>>(
+        inverse_rotation, Point<From>{inverse_rotation * (-origin_of_from_in_to_.to_vec())});
 }
 
 template <class From, class To>

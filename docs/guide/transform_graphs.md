@@ -24,9 +24,8 @@ struct World   { static constexpr std::size_t dimension = 3; };
 auto camera_to_world = make_rigid(Point<World>{10.0, 20.0, 30.0}, EulerZYX<Camera, World>{});
 
 auto transforms = combine(
-    BiAffine<View, Picture>{Matrix<2, 2>{2.0, 0.0, 0.0, 2.0},
-                            Vector<Picture>{320.0, 240.0}},
-    BiPerspectiveProjection<Camera, Picture>{100.0, 100.0, 320.0, 240.0},
+    to_bidirectional(make_affine<View>(Point<Picture>{320.0, 240.0}, Matrix<2, 2>{2.0, 0.0, 0.0, 2.0})),
+    to_bidirectional(make_perspective_projection<Camera, Picture>(100.0, 100.0, 320.0, 240.0)),
     to_bidirectional(camera_to_world));
 
 // View pixel -> Picture pixel -> Camera direction -> World line:
@@ -89,7 +88,7 @@ composition. The adapter stores the callable by value and infers the source
 and destination from its signature.
 
 ```cpp
-const PerspectiveUnprojection<Picture, Camera> projection{100.0, 100.0, 320.0, 240.0};
+const auto projection = make_perspective_unprojection<Picture, Camera>(100.0, 100.0, 320.0, 240.0);
 const auto view_to_picture = [](const Point<View>& p) {
     return Point<Picture>{p.x() * 2.0, p.y() * 2.0};
 };
@@ -121,7 +120,7 @@ Dir<Camera> same_ray = click | view_to_picture | picture_to_ray;
 
 ```cpp
 auto world_to_camera = inverse(camera_to_world);
-PerspectiveProjection<Camera, Picture> project{100.0, 100.0, 320.0, 240.0};
+auto project = make_perspective_projection<Camera, Picture>(100.0, 100.0, 320.0, 240.0);
 
 auto path = line_through(Point<World>{10, 20, 45}, Point<World>{11, 20, 44});
 auto wall = xy_plane<World>(40);  // z = 40

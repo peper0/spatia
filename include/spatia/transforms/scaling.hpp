@@ -5,6 +5,7 @@
 
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
+#include "spatia/transforms/detail/transform_access.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
 
@@ -45,6 +46,7 @@ constexpr Scalar positive_scale(Scalar factor) {
 /// @snippet{trimleft} examples.cpp scaling_about_point
 ///
 /// @par Related functions
+/// - Create with @ref spatia::make_scaling "make_scaling".
 /// - Convert with @ref spatia::to_similarity "to_similarity", @ref spatia::to_affine "to_affine" and
 ///   @ref spatia::to_projective "to_projective".
 /// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
@@ -69,9 +71,6 @@ class Scaling {
 
     /// Use equal units in both frames.
     constexpr Scaling() = default;
-    /// Set the length of one source unit in destination units.
-    /// A factor that is not positive and finite throws std::invalid_argument.
-    constexpr explicit Scaling(Scalar factor) : factor_(detail::positive_scale(factor)) {}
 
     /// Return the length of one source unit in destination units.
     constexpr Scalar factor() const noexcept { return factor_; }
@@ -95,9 +94,15 @@ class Scaling {
         requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
     /// Convert back with the reciprocal factor. Throws std::invalid_argument if the reciprocal overflows.
-    constexpr Scaling<To, From> inverse() const { return Scaling<To, From>{Scalar{1} / factor_}; }
+    constexpr Scaling<To, From> inverse() const {
+        return detail::TransformAccess::make<Scaling<To, From>>(Scalar{1} / factor_);
+    }
 
    private:
+    friend struct detail::TransformAccess;
+
+    constexpr explicit Scaling(Scalar factor) : factor_(detail::positive_scale(factor)) {}
+
     Scalar factor_{1};
 };
 
@@ -137,17 +142,20 @@ class BiScaling : public Scaling<A, B>, public Scaling<B, A> {
 
     /// Use equal units in both frames.
     constexpr BiScaling() = default;
-    /// Set the length of one unit of A in units of B.
-    constexpr explicit BiScaling(Scalar factor) : BiScaling(Scaling<A, B>{factor}) {}
-    /// Make the given mapping available in both directions.
-    constexpr BiScaling(Scaling<A, B> forward) : Scaling<A, B>(forward), Scaling<B, A>(forward.inverse()) {}
 
     using Scaling<A, B>::operator();
     using Scaling<B, A>::operator();
     using Scaling<A, B>::factor;
 
     /// Exchange the forward and reverse mappings while retaining both directions.
-    constexpr BiScaling<B, A> inverse() const { return BiScaling<B, A>{static_cast<const Scaling<B, A>&>(*this)}; }
+    constexpr BiScaling<B, A> inverse() const {
+        return detail::TransformAccess::make<BiScaling<B, A>>(static_cast<const Scaling<B, A>&>(*this));
+    }
+
+   private:
+    friend struct detail::TransformAccess;
+
+    constexpr BiScaling(Scaling<A, B> forward) : Scaling<A, B>(forward), Scaling<B, A>(forward.inverse()) {}
 };
 
 /// @}

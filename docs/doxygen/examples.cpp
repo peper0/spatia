@@ -125,8 +125,8 @@ int main() {
         bool same = heading == dir_of(Vector<World>{2, 4, 4});  // true
         Vector<World> offset = heading * 6;                     // (2, 4, 4)
 
-        EulerZY<World> angles{90_deg, 30_deg};  // Angles about Z and the rotated Y axis
-        Dir<World> from_angles = to_dir(angles);          // (0, √3/2, -1/2) up to rounding
+        EulerZY<World> angles{90_deg, 30_deg};    // Angles about Z and the rotated Y axis
+        Dir<World> from_angles = to_dir(angles);  // (0, √3/2, -1/2) up to rounding
         //! [direction_3d]
         if (!same || offset != Vector<World>{2, 4, 4}) return 1;
         if (norm(to_vector(from_angles) - Vector<World>{0, std::sqrt(3.0) / 2, -0.5}) > 1e-12) return 1;
@@ -382,7 +382,7 @@ int main() {
         struct Viewport : CoordinateSystem<Viewport, 2> {};
         struct Scene : CoordinateSystem<Scene, 2> {};
 
-        Affine<Viewport, Scene> viewport_to_scene{Matrix<2, 2>{2, 0, 0, 3}, Vector<Scene>{10, 20}};
+        auto viewport_to_scene = make_affine<Viewport>(Point<Scene>{10, 20}, Matrix<2, 2>{2, 0, 0, 3});
         auto in_scene = viewport_to_scene(Point<Viewport>{4, 5});  // (18, 35)
         auto viewport_scene = to_bidirectional(viewport_to_scene);
         auto in_viewport = viewport_scene(in_scene);  // (4, 5)
@@ -395,9 +395,9 @@ int main() {
         struct Millimetres : CoordinateSystem<Millimetres, 3> {};
         struct Metres : CoordinateSystem<Metres, 3> {};
 
-        Scaling<Metres, Millimetres> to_millimetres{1000};     // One metre is 1000 mm
-        auto part = to_millimetres(Point<Metres>{2, 0.5, 1});  // (2000, 500, 1000)
-        auto in_metres = inverse(to_millimetres)(part);        // Approximately (2, 0.5, 1)
+        auto to_millimetres = make_scaling<Metres, Millimetres>(1000);  // One metre is 1000 mm
+        auto part = to_millimetres(Point<Metres>{2, 0.5, 1});           // (2000, 500, 1000)
+        auto in_metres = inverse(to_millimetres)(part);                 // Approximately (2, 0.5, 1)
         //! [scaling]
         if (part != Point<Millimetres>{2000, 500, 1000}) return 1;
         if (norm(in_metres - Point<Metres>{2, 0.5, 1}) > 1e-12) return 1;
@@ -411,8 +411,8 @@ int main() {
 
         Point<Image> fixed{4, 3};
         auto centred_to_image = make_translation<Centred>(fixed);
-        Similarity<Image, Zoomed> zoom =
-            inverse(centred_to_image) | Scaling<Centred, Centred>{2} | make_translation<Centred>(Point<Zoomed>{4, 3});
+        Similarity<Image, Zoomed> zoom = inverse(centred_to_image) | make_scaling<Centred, Centred>(2) |
+                                         make_translation<Centred>(Point<Zoomed>{4, 3});
         auto stays = zoom(fixed);               // (4, 3)
         auto moves = zoom(Point<Image>{5, 3});  // (6, 3)
         //! [scaling_about_point]
@@ -479,7 +479,7 @@ int main() {
         struct Ground : CoordinateSystem<Ground, 2> {};
 
         // The last row makes the scale depend on the position.
-        BiProjective<Photo, Ground> photo_ground{Matrix<3, 3>{2, 0, 0, 0, 2, 0, 0, 0.5, 1}};
+        auto photo_ground = to_bidirectional(make_projective<Photo, Ground>(Matrix<3, 3>{2, 0, 0, 0, 2, 0, 0, 0.5, 1}));
         Point<Ground> on_ground = photo_ground(Point<Photo>{3, 2});  // (3, 2)
         Point<Photo> in_photo = photo_ground(Point<Ground>{3, 2});   // (3, 2)
         //! [biprojective]
@@ -522,7 +522,7 @@ int main() {
         struct Camera : CoordinateSystem<Camera, 3> {};
         struct Image : CoordinateSystem<Image, 2> {};
 
-        PerspectiveProjection<Camera, Image> camera_to_image{100, 100, 320, 240};
+        auto camera_to_image = make_perspective_projection<Camera, Image>(100, 100, 320, 240);
         auto pixel = camera_to_image(Point<Camera>{2, 1, 5});  // (360, 260)
         Dir<Camera> ray = inverse(camera_to_image)(pixel);
         //! [projection]
@@ -534,7 +534,7 @@ int main() {
         struct Image : CoordinateSystem<Image, 2> {};
         struct Camera : CoordinateSystem<Camera, 3> {};
 
-        PerspectiveUnprojection<Image, Camera> image_to_camera{100, 100, 320, 240};
+        auto image_to_camera = make_perspective_unprojection<Image, Camera>(100, 100, 320, 240);
         auto centre_ray = image_to_camera(Point<Image>{320, 240});  // Along +Z
         //! [unproject]
         if (to_vector(centre_ray) != Vector<Camera>{0, 0, 1}) return 1;
@@ -545,7 +545,7 @@ int main() {
         struct Camera : CoordinateSystem<Camera, 3> {};
         struct Image : CoordinateSystem<Image, 2> {};
 
-        PerspectiveProjection<Camera, Image> lens{100, 100, 320, 240};
+        auto lens = make_perspective_projection<Camera, Image>(100, 100, 320, 240);
         Projective<Camera, Image> camera_to_image = to_projective(lens);
         auto pixel = camera_to_image(Point<Camera>{4, 2, 10});  // (360, 260)
         //! [projective]
@@ -566,7 +566,7 @@ int main() {
         struct Image : CoordinateSystem<Image, 2> {};
 
         auto world_to_camera = make_translation<World>(Point<Camera>{0, 0, 5});
-        PerspectiveProjection<Camera, Image> project{100, 100, 320, 240};
+        auto project = make_perspective_projection<Camera, Image>(100, 100, 320, 240);
         auto path = line_through(Point<World>{0, 0, 3}, Point<World>{1, 0, 2});
 
         auto hit = intersection(path, xy_plane<World>());  // (3, 0, 0)
@@ -585,7 +585,7 @@ int main() {
         struct Image : CoordinateSystem<Image, 2> {};
 
         auto camera_robot = to_bidirectional(make_translation<Camera>(Point<Robot>{1, 0, 0}));
-        BiPerspectiveProjection<Camera, Image> camera_image{100, 100, 320, 240};
+        auto camera_image = to_bidirectional(make_perspective_projection<Camera, Image>(100, 100, 320, 240));
         auto graph = combine(camera_robot, camera_image);
 
         auto pixel = graph.to<Point<Image>>(Point<Robot>{3, 1, 5});  // (360, 260)

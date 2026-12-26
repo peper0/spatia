@@ -1,8 +1,12 @@
 #pragma once
 
+#include <limits>
+#include <stdexcept>
+
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
+#include "spatia/transforms/detail/transform_access.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
 
@@ -49,10 +53,6 @@ class Reflection {
                       TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>,
                       If<dimension == 3, TransformSpec<Plane<To>, Plane<From>>>>;
 
-    /// Set the unit normal of the mirror and its signed distance along the normal from the origin.
-    /// To use a mirror given as a line or a plane, call @ref spatia::make_reflection "make_reflection" instead.
-    constexpr Reflection(Dir<To> normal, Scalar offset) : normal_(normal), offset_(offset) {}
-
     /// Return the unit normal of the mirror.
     constexpr const Dir<To>& normal() const noexcept { return normal_; }
     /// Return the signed distance of the mirror from the origin along the normal.
@@ -77,9 +77,16 @@ class Reflection {
         requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
     /// Reflect across the same mirror from the destination frame back to the source frame.
-    Reflection<To, From> inverse() const { return {dir_of(Vector<From>{to_vector(normal_).to_vec()}), offset_}; }
+    Reflection<To, From> inverse() const {
+        return detail::TransformAccess::make<Reflection<To, From>>(dir_of(Vector<From>{to_vector(normal_).to_vec()}),
+                                                                   offset_);
+    }
 
    private:
+    friend struct detail::TransformAccess;
+
+    constexpr Reflection(Dir<To> normal, Scalar offset) : normal_(normal), offset_(offset) {}
+
     constexpr Vec<dimension> reflected(const Vec<dimension>& coordinates, Scalar offset) const {
         const Vec<dimension> normal = to_vector(normal_).to_vec();
         return coordinates - normal * (Scalar{2} * (dot(normal, coordinates) - offset));
@@ -91,9 +98,14 @@ class Reflection {
 
 /// @name Constructing a reflection (make_reflection)
 /// Reflect across a line in 2D or a plane in 3D. Points on the mirror have the same coordinates in both frames.
-/// The orientation of the mirror does not affect the result. The destination frame follows from the mirror.
+/// Alternatively supply its unit normal and signed offset along that normal. A non-finite offset throws
+/// std::invalid_argument. The destination frame follows from the mirror or its normal.
 /// @snippet{trimleft} examples.cpp reflection
 /// @{
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To>)
+constexpr Reflection<From, To> make_reflection(const Dir<To>& normal, Scalar offset);
+
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Reflection<From, To> make_reflection(const Line<To>& mirror);
@@ -135,18 +147,20 @@ class BiReflection : public Reflection<A, B>, public Reflection<B, A> {
                       TransformSpec<Line<A>, Line<B>>, If<dimension == 3, TransformSpec<Plane<B>, Plane<A>>>,
                       If<dimension == 3, TransformSpec<Plane<A>, Plane<B>>>>;
 
-    /// Set the unit normal of the mirror and its signed distance along the normal from the origin.
-    BiReflection(Dir<B> normal, Scalar offset) : BiReflection(Reflection<A, B>{normal, offset}) {}
-    /// Make the given mapping available in both directions.
-    BiReflection(Reflection<A, B> forward) : Reflection<A, B>(forward), Reflection<B, A>(forward.inverse()) {}
-
     using Reflection<A, B>::operator();
     using Reflection<B, A>::operator();
     using Reflection<A, B>::normal;
     using Reflection<A, B>::offset;
 
     /// Exchange the forward and reverse mappings while retaining both directions.
-    BiReflection<B, A> inverse() const { return BiReflection<B, A>{static_cast<const Reflection<B, A>&>(*this)}; }
+    BiReflection<B, A> inverse() const {
+        return detail::TransformAccess::make<BiReflection<B, A>>(static_cast<const Reflection<B, A>&>(*this));
+    }
+
+   private:
+    friend struct detail::TransformAccess;
+
+    BiReflection(Reflection<A, B> forward) : Reflection<A, B>(forward), Reflection<B, A>(forward.inverse()) {}
 };
 
 /// @}
@@ -166,17 +180,26 @@ Plane<To> Reflection<From, To>::operator()(const Plane<From>& plane, Tag<Plane<T
 }
 
 template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To>)
+constexpr Reflection<From, To> make_reflection(const Dir<To>& normal, Scalar offset) {
+    if (!(offset >= std::numeric_limits<Scalar>::lowest() && offset <= std::numeric_limits<Scalar>::max())) {
+        throw std::invalid_argument("A reflection requires a finite offset");
+    }
+    return detail::TransformAccess::make<Reflection<From, To>>(normal, offset);
+}
+
+template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Reflection<From, To> make_reflection(const Line<To>& mirror) {
     const Vector<To> along = to_vector(dir_of(mirror));
     const Dir<To> normal = dir_of(Vector<To>{-along.dy(), along.dx()});
-    return {normal, dot(closest_point_to_origin(mirror) - Point<To>{}, to_vector(normal))};
+    return make_reflection<From>(normal, dot(closest_point_to_origin(mirror) - Point<To>{}, to_vector(normal)));
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 constexpr Reflection<From, To> make_reflection(const Plane<To>& mirror) {
-    return {mirror.normal(), mirror.offset()};
+    return make_reflection<From>(mirror.normal(), mirror.offset());
 }
 
 }  // namespace spatia

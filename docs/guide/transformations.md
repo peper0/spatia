@@ -103,7 +103,7 @@ A thumbnail shows the cropped image at half the size, so each unit in `Thumbnail
 ```cpp
 struct Thumbnail : CoordinateSystem<Thumbnail, 2> {};
 
-Scaling<Thumbnail, CroppedImage> thumbnail_to_crop{2};
+auto thumbnail_to_crop = make_scaling<Thumbnail, CroppedImage>(2);
 Point<Thumbnail> p_thumbnail{10, 20};
 auto enlarged = thumbnail_to_crop(p_thumbnail); // Point<CroppedImage>{20, 40}
 ```
@@ -165,7 +165,7 @@ A `Projective` map is defined by a homogeneous matrix, for example a homography 
 struct Ground : CoordinateSystem<Ground, 2> {};
 
 auto image_ground = to_bidirectional(
-    Projective<Image, Ground>{Matrix<3, 3>{2, 0, 0, 0, 2, 0, 0, 0.5, 1}});
+    make_projective<Image, Ground>(Matrix<3, 3>{2, 0, 0, 0, 2, 0, 0, 0.5, 1}));
 
 auto on_ground = image_ground(Point<Image>{3, 2});  // Point<Ground>{3, 2}
 auto in_image = image_ground(Point<Ground>{3, 2});  // Point<Image>{3, 2}
@@ -212,12 +212,12 @@ Positive rotations follow the <a href="../api/group__angle.html#rotation_signs">
 
 ![Positive rotations about X, Y and Z.](images/rotation-axes.svg)
 
-Each rotation uses an axis shared by `Body` and `World`. The axis functions return matrices. Wrap each one in `Rotation` to specify the frames.
+Each rotation uses an axis shared by `Body` and `World`. The axis functions return matrices. Pass each one to `make_rotation` with `checked` to verify it and specify the frames.
 
 ```cpp
-auto rx = Rotation<Body, World>{rotation_x(40_deg)}; // About the X axis, from Y toward Z
-auto ry = Rotation<Body, World>{rotation_y(30_deg)}; // About the Y axis, from Z toward X
-auto rz = Rotation<Body, World>{rotation_z(35_deg)}; // About the Z axis, from X toward Y
+auto rx = make_rotation<Body, World>(rotation_x(40_deg), checked); // About the X axis, from Y toward Z
+auto ry = make_rotation<Body, World>(rotation_y(30_deg), checked); // About the Y axis, from Z toward X
+auto rz = make_rotation<Body, World>(rotation_z(35_deg), checked); // About the Z axis, from X toward Y
 ```
 
 ### Composing rotations
@@ -232,16 +232,16 @@ First rotate about X, then about Z.
 
 ```cpp
 auto x_then_z =
-    Rotation<Body, Intermediate>{rotation_x(90_deg)} |
-    Rotation<Intermediate, World>{rotation_z(90_deg)};
+    make_rotation<Body, Intermediate>(rotation_x(90_deg), checked) |
+    make_rotation<Intermediate, World>(rotation_z(90_deg), checked);
 ```
 
 Now reverse the order.
 
 ```cpp
 auto z_then_x =
-    Rotation<Body, Intermediate>{rotation_z(90_deg)} |
-    Rotation<Intermediate, World>{rotation_x(90_deg)};
+    make_rotation<Body, Intermediate>(rotation_z(90_deg), checked) |
+    make_rotation<Intermediate, World>(rotation_x(90_deg), checked);
 ```
 
 The two rotations send the positive Y axis of `Body` to different axes of `World`.
@@ -269,9 +269,9 @@ struct AfterZ  : CoordinateSystem<AfterZ, 3> {};
 struct AfterZY : CoordinateSystem<AfterZY, 3> {};
 
 auto body_to_world_2 =
-    Rotation<Body, AfterZY>{rotation_x(angles.x())} |
-    Rotation<AfterZY, AfterZ>{rotation_y(angles.y())} |
-    Rotation<AfterZ, World>{rotation_z(angles.z())};
+    make_rotation<Body, AfterZY>(rotation_x(angles.x()), checked) |
+    make_rotation<AfterZY, AfterZ>(rotation_y(angles.y()), checked) |
+    make_rotation<AfterZ, World>(rotation_z(angles.z()), checked);
 ```
 
 ### Quaternions
@@ -358,12 +358,31 @@ Matrix<3, 3> calibration{0, -1, 0,
 If the file specifies a valid rotation from `Camera` to `World`, give it those frames. The compiler can now check which vectors you pass in.
 
 ```cpp
-Rotation<Camera, World> calibrated{calibration};
+auto calibrated = make_rotation<Camera, World>(calibration, checked);
 
 Vector<Camera> right{1, 0, 0};
 auto in_world = calibrated(right); // Vector<World>{0, 1, 0}
 // calibrated(in_world);           // Compile-time error
 ```
+
+The `checked` policy accepts a positive determinant and a maximum absolute entrywise error of
+$10^{-9}$ in $R^T R - I$. It preserves the input entries. A failed check throws `std::invalid_argument`.
+To accept a different precision, use `checked(1e-6)`.
+
+When the calibration is noisy and you want to remove scale and shear, request the closest
+proper rotation in Frobenius norm. Build the camera pose from that rotation and the measured origin.
+
+```cpp
+auto fitted = make_rotation<Camera, World>(calibration, nearest);
+auto pose_from_fit = make_rigid(Point<World>{3, 1, 2}, fitted);
+auto both_ways = to_bidirectional(pose_from_fit);
+```
+
+For a matrix with several equally close rotations, `nearest` returns one of them.
+The zero matrix gives identity. Both policies reject non-finite inputs.
+A change of handedness belongs in a reflection or a similarity.
+Use `make_similarity<Camera>(origin, orthogonal, scale, checked)` for a known orthogonal matrix
+with a separate positive scale.
 
 An orientation sensor might report a `Quaternion` instead. Once you know its convention and the two frames, you can use the same `Rotation<Camera, World>` type. The same frame checks apply.
 

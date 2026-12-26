@@ -35,35 +35,32 @@ struct UavNed : CoordinateSystem<UavNed, 3> {};
 // origin.
 struct GndNed : CoordinateSystem<GndNed, 3> {};
 
-using ViewPictureTransform = BiAffine<View, Picture>;
-using PictureCameraTransform = BiPerspectiveProjection<Camera, Picture>;
-using CameraUavFrbTransform = BiRotation<Camera, UavFrb>;
-using UavFrbUavNedTransform = BiRotation<UavFrb, UavNed>;
-using UavNedGndNedTransform = BiRigid<UavNed, GndNed>;
-
 template <class Left, class Right>
 concept Subtractable = requires(const Left& left, const Right& right) { left - right; };
 
 auto view_to_picture_transform() {
-    return ViewPictureTransform{SquareMatrix<2>{2.0, 0.0, 0.0, 2.0}, Picture::Vector{320.0, 240.0}};
+    return to_bidirectional(make_affine<View>(Picture::Point{320.0, 240.0}, SquareMatrix<2>{2.0, 0.0, 0.0, 2.0}));
 }
 
-auto picture_camera_projection() { return PictureCameraTransform{100.0, 100.0, 320.0, 240.0}; }
+auto picture_camera_projection() {
+    return to_bidirectional(make_perspective_projection<Camera, Picture>(100.0, 100.0, 320.0, 240.0));
+}
 
 auto camera_to_uav_frb_transform() {
     // Maps camera (x right, y down, z forward) to FRB
     // (x forward, y right, z down): (x, y, z) -> (z, x, y).
-    return CameraUavFrbTransform{Matrix<3, 3>{0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0}};
+    return to_bidirectional(
+        make_rotation<Camera, UavFrb>(Matrix<3, 3>{0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0}, checked));
 }
 
 auto uav_frb_to_uav_ned_transform() {
     // The example UAV points north without roll or pitch, so FRD and NED axes
     // are aligned at this instant.
-    return UavFrbUavNedTransform{identity_matrix<3>()};
+    return to_bidirectional(Rotation<UavFrb, UavNed>{});
 }
 
 auto uav_ned_to_ground_transform() {
-    return UavNedGndNedTransform{identity_matrix<3>(), Point<GndNed>{10.0, 20.0, 30.0}};
+    return to_bidirectional(make_rigid(Point<GndNed>{10.0, 20.0, 30.0}, Rotation<UavNed, GndNed>{}));
 }
 
 auto coordinate_transforms() {

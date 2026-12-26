@@ -11,6 +11,7 @@
 #include "spatia/geometry/euler.hpp"
 #include "spatia/transforms/affine.hpp"
 #include "spatia/transforms/detail/angle_matrix.hpp"
+#include "spatia/transforms/detail/nearest_rotation.hpp"
 #include "spatia/transforms/detail/quaternion_matrix.hpp"
 #include "spatia/transforms/perspective_projection.hpp"
 #include "spatia/transforms/projective.hpp"
@@ -26,11 +27,31 @@ namespace spatia {
 /// @addtogroup transforms
 /// @{
 
+/// The default tolerance of the narrowing conversions below, expressed as an
+/// absolute error on matrix entries and translation coordinates.
+inline constexpr Scalar default_narrowing_tolerance = Scalar{1e-9};
+
+/// Require the input matrix to satisfy the orthogonality test within an absolute tolerance.
+struct Checked {
+    /// Maximum entrywise error of the Gram matrix relative to the identity.
+    Scalar tolerance = default_narrowing_tolerance;
+    /// Select a custom tolerance, for example `checked(1e-6)`.
+    constexpr Checked operator()(Scalar value) const { return {value}; }
+};
+
+/// Select a closest proper rotation in Frobenius norm.
+struct Nearest {};
+
+/// Validate the input matrix, using the default or a caller-supplied tolerance.
+inline constexpr Checked checked{};
+/// Fit a rotation to the input matrix.
+inline constexpr Nearest nearest{};
+
 /// @name Constructing a rotation (make_rotation)
 /// Build a rotation from the source frame to the destination frame. In 2D a positive angle turns positive X
 /// toward positive Y. In 3D supply intrinsic angles about Z, Y′ and X″, or a quaternion.
 /// Apply the @ref rotation_signs "right-hand rule" to each moving axis in 3D. In 2D with +X right and
-/// +Y down, positive turns appear clockwise.
+/// +Y down, positive turns appear clockwise. Non-finite angles or quaternion norms throw std::invalid_argument.
 /// @see @ref spatia::Quaternion "Quaternion" for the scalar-first half-angle formula.
 /// @{
 template <class From, class To>
@@ -47,11 +68,25 @@ Rotation<From, To> make_rotation(const EulerZYX<From, To>& angles_of_from_in_to)
 /// @f]
 /// Both @f$q@f$ and @f$-q@f$ give the same rotation.
 template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Rotation<From, To> make_rotation(const Quaternion& orientation_of_from_in_to);
 
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Rotation<From, To> make_rotation(Angle angle_of_from_in_to);
+
+/// Import a proper rotation matrix with `checked` or `checked(tolerance)`. Each entry of the Gram matrix must
+/// differ from identity by at most the tolerance, and the determinant must be positive.
+/// Invalid input throws std::invalid_argument. The accepted entries are preserved.
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+constexpr Rotation<From, To> make_rotation(const SquareMatrix<dimension_v<From>>& matrix, Checked policy);
+
+/// Fit a proper rotation with `nearest`. Minimize the Frobenius distance to the finite input matrix.
+/// A tie gives one minimizer. The zero matrix gives identity. Non-finite entries throw std::invalid_argument.
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+Rotation<From, To> make_rotation(const SquareMatrix<dimension_v<From>>& matrix, Nearest);
 /// @}
 
 /// Place the source frame by the position of its origin in the destination frame. Both frames have aligned axes.
@@ -86,6 +121,11 @@ Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const Quaterni
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const EulerZYX<From, To>& angles_of_from_in_to);
+
+/// Place the source origin and use the orientation of an existing rotation.
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+constexpr Rigid<From, To> make_rigid(const Point<To>& origin, const Rotation<From, To>& rotation);
 /// @}
 
 /// @name Constructing a similarity (make_similarity)
@@ -107,7 +147,49 @@ template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to,
                                      const EulerZYX<From, To>& angles_of_from_in_to, Scalar scale);
+
+/// Combine a source origin and a rotation with a uniform scale.
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+constexpr Similarity<From, To> make_similarity(const Point<To>& origin, const Rotation<From, To>& rotation,
+                                               Scalar scale);
+
+/// Import an orthogonal matrix, including a possible reflection, with `checked` or `checked(tolerance)`.
+/// The orthogonality test applies before scaling. Invalid input throws std::invalid_argument.
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+constexpr Similarity<From, To> make_similarity(const Point<To>& origin,
+                                               const SquareMatrix<dimension_v<From>>& orthogonal, Scalar scale,
+                                               Checked policy);
 /// @}
+
+/// Scale about the shared origin. A nonpositive or non-finite factor throws std::invalid_argument.
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+constexpr Scaling<From, To> make_scaling(Scalar factor);
+
+/// Map the source origin to the given point and displacements by the given linear map.
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+constexpr Affine<From, To> make_affine(const Point<To>& origin, const SquareMatrix<dimension_v<From>>& linear);
+
+/// Apply a homogeneous matrix whose last row determines the output weight.
+template <class From, class To>
+    requires(dimension_v<From> >= 2 && dimension_v<To> >= 2)
+constexpr Projective<From, To> make_projective(const Matrix<dimension_v<To> + 1, dimension_v<From> + 1>& matrix);
+
+/// Project onto the image using the two focal lengths and image centre. Zero focal lengths throw std::invalid_argument.
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 2)
+PerspectiveProjection<From, To> make_perspective_projection(Scalar scale_x, Scalar scale_y, Scalar center_x,
+                                                            Scalar center_y);
+
+/// Recover viewing directions using the two focal lengths and image centre. Zero focal lengths throw
+/// std::invalid_argument.
+template <class From, class To>
+    requires(dimension_v<From> == 2 && dimension_v<To> == 3)
+PerspectiveUnprojection<From, To> make_perspective_unprojection(Scalar scale_x, Scalar scale_y, Scalar center_x,
+                                                                Scalar center_y);
 
 /// Scale each axis by its own factor about the shared origin.
 ///
@@ -206,10 +288,6 @@ template <class FromPlane, class ToSpace>
 BiPerspectiveProjection<ToSpace, FromPlane> to_bidirectional(
     const PerspectiveUnprojection<FromPlane, ToSpace>& transform);
 /// @}
-
-/// The default tolerance of the narrowing conversions below, expressed as an
-/// absolute error on matrix entries and translation coordinates.
-inline constexpr Scalar default_narrowing_tolerance = Scalar{1e-9};
 
 // Widening conversions: every transform kind is a special case of the more
 // general ones, so these always succeed.
@@ -351,59 +429,160 @@ Translation<From, To> as_translation(const Rigid<From, To>& transform, Scalar to
 
 // Implementation ======================================================================================================
 
+namespace detail {
+
+template <std::size_t Dimension>
+constexpr void check_orthogonal(const SquareMatrix<Dimension>& matrix, Checked policy) {
+    if (!(policy.tolerance >= 0 && policy.tolerance <= std::numeric_limits<Scalar>::max())) {
+        throw std::invalid_argument("The tolerance must be nonnegative and finite");
+    }
+    const auto product = transposed(matrix) * matrix;
+    for (std::size_t row = 0; row < Dimension; ++row) {
+        for (std::size_t column = row; column < Dimension; ++column) {
+            const Scalar error = product(row, column) - (row == column ? Scalar{1} : Scalar{});
+            if (!(error >= -policy.tolerance && error <= policy.tolerance)) {
+                throw std::invalid_argument("Expected an orthogonal matrix");
+            }
+        }
+    }
+}
+
+}  // namespace detail
+
 template <class From, class To>
-    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-Rotation<From, To> make_rotation(const EulerZYX<From, To>& angles_of_from_in_to) {
-    return Rotation<From, To>{rotation_z(angles_of_from_in_to.z()) * rotation_y(angles_of_from_in_to.y()) *
-                              rotation_x(angles_of_from_in_to.x())};
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+constexpr Rotation<From, To> make_rotation(const SquareMatrix<dimension_v<From>>& matrix, Checked policy) {
+    detail::check_orthogonal(matrix, policy);
+    if (!(detail::determinant(matrix) > Scalar{})) {
+        throw std::invalid_argument("A rotation must preserve orientation");
+    }
+    return detail::TransformAccess::make<Rotation<From, To>>(matrix);
 }
 
 template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+Rotation<From, To> make_rotation(const SquareMatrix<dimension_v<From>>& matrix, Nearest) {
+    return detail::TransformAccess::make<Rotation<From, To>>(detail::nearest_rotation(matrix));
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+constexpr Rigid<From, To> make_rigid(const Point<To>& origin, const Rotation<From, To>& rotation) {
+    return detail::TransformAccess::make<Rigid<From, To>>(rotation.to_matrix(), origin);
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+constexpr Similarity<From, To> make_similarity(const Point<To>& origin, const Rotation<From, To>& rotation,
+                                               Scalar scale) {
+    return detail::TransformAccess::make<Similarity<From, To>>(origin, rotation.to_matrix(), scale);
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+constexpr Similarity<From, To> make_similarity(const Point<To>& origin,
+                                               const SquareMatrix<dimension_v<From>>& orthogonal, Scalar scale,
+                                               Checked policy) {
+    detail::check_orthogonal(orthogonal, policy);
+    if (detail::determinant(orthogonal) == Scalar{}) {
+        throw std::invalid_argument("An orthogonal map must be invertible");
+    }
+    return detail::TransformAccess::make<Similarity<From, To>>(origin, orthogonal, scale);
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+constexpr Scaling<From, To> make_scaling(Scalar factor) {
+    return detail::TransformAccess::make<Scaling<From, To>>(factor);
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == dimension_v<To> && (dimension_v<From> == 2 || dimension_v<From> == 3))
+constexpr Affine<From, To> make_affine(const Point<To>& origin, const SquareMatrix<dimension_v<From>>& linear) {
+    return detail::TransformAccess::make<Affine<From, To>>(linear, origin - Point<To>{});
+}
+
+template <class From, class To>
+    requires(dimension_v<From> >= 2 && dimension_v<To> >= 2)
+constexpr Projective<From, To> make_projective(const Matrix<dimension_v<To> + 1, dimension_v<From> + 1>& matrix) {
+    return detail::TransformAccess::make<Projective<From, To>>(matrix);
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 2)
+PerspectiveProjection<From, To> make_perspective_projection(Scalar scale_x, Scalar scale_y, Scalar center_x,
+                                                            Scalar center_y) {
+    return detail::TransformAccess::make<PerspectiveProjection<From, To>>(scale_x, scale_y, center_x, center_y);
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 2 && dimension_v<To> == 3)
+PerspectiveUnprojection<From, To> make_perspective_unprojection(Scalar scale_x, Scalar scale_y, Scalar center_x,
+                                                                Scalar center_y) {
+    return detail::TransformAccess::make<PerspectiveUnprojection<From, To>>(scale_x, scale_y, center_x, center_y);
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> make_rotation(const EulerZYX<From, To>& angles_of_from_in_to) {
+    if (!std::isfinite(angles_of_from_in_to.z().to_radians()) ||
+        !std::isfinite(angles_of_from_in_to.y().to_radians()) ||
+        !std::isfinite(angles_of_from_in_to.x().to_radians())) {
+        throw std::invalid_argument("Euler angles must be finite");
+    }
+    return detail::TransformAccess::make<Rotation<From, To>>(rotation_z(angles_of_from_in_to.z()) *
+                                                             rotation_y(angles_of_from_in_to.y()) *
+                                                             rotation_x(angles_of_from_in_to.x()));
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Rotation<From, To> make_rotation(const Quaternion& orientation_of_from_in_to) {
-    return Rotation<From, To>{detail::quaternion_rotation_matrix(orientation_of_from_in_to)};
+    return detail::TransformAccess::make<Rotation<From, To>>(
+        detail::quaternion_rotation_matrix(orientation_of_from_in_to));
 }
 
 template <class From, class To>
 constexpr Translation<From, To> make_translation(const Point<To>& origin_of_from_in_to) {
-    return Translation<From, To>{origin_of_from_in_to - Point<To>{}};
+    return detail::TransformAccess::make<Translation<From, To>>(origin_of_from_in_to - Point<To>{});
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, Angle angle_of_from_in_to) {
-    return {make_rotation<From, To>(angle_of_from_in_to).to_matrix(), origin_of_from_in_to};
+    return make_rigid(origin_of_from_in_to, make_rotation<From, To>(angle_of_from_in_to));
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const Quaternion& orientation_of_from_in_to) {
-    return {to_matrix(orientation_of_from_in_to), origin_of_from_in_to};
+    return make_rigid(origin_of_from_in_to, make_rotation<From, To>(orientation_of_from_in_to));
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const EulerZYX<From, To>& angles_of_from_in_to) {
-    return {to_matrix(angles_of_from_in_to), origin_of_from_in_to};
+    return make_rigid(origin_of_from_in_to, make_rotation<From, To>(angles_of_from_in_to));
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to, Angle angle_of_from_in_to, Scalar scale) {
-    return {origin_of_from_in_to, make_rotation<From, To>(angle_of_from_in_to).to_matrix(), scale};
+    return make_similarity(origin_of_from_in_to, make_rotation<From, To>(angle_of_from_in_to), scale);
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to, const Quaternion& orientation_of_from_in_to,
                                      Scalar scale) {
-    return {origin_of_from_in_to, to_matrix(orientation_of_from_in_to), scale};
+    return make_similarity(origin_of_from_in_to, make_rotation<From, To>(orientation_of_from_in_to), scale);
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to,
                                      const EulerZYX<From, To>& angles_of_from_in_to, Scalar scale) {
-    return {origin_of_from_in_to, to_matrix(angles_of_from_in_to), scale};
+    return make_similarity(origin_of_from_in_to, make_rotation<From, To>(angles_of_from_in_to), scale);
 }
 
 template <class From, class To>
@@ -413,7 +592,7 @@ constexpr Affine<From, To> make_axis_scaling(const Vec<dimension_v<From>>& facto
     for (std::size_t i = 0; i < dimension_v<From>; ++i) {
         linear(i, i) = factors[i];
     }
-    return {linear, Vector<To>{}};
+    return make_affine<From>(Point<To>{}, linear);
 }
 
 template <class From, class To>
@@ -440,9 +619,12 @@ Quaternion to_quaternion(const Rotation<From, To>& transform) {
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Rotation<From, To> make_rotation(Angle angle_of_from_in_to) {
+    if (!std::isfinite(angle_of_from_in_to.to_radians())) {
+        throw std::invalid_argument("A rotation angle must be finite");
+    }
     const Scalar cosine = cos(angle_of_from_in_to);
     const Scalar sine = sin(angle_of_from_in_to);
-    return Rotation<From, To>{Matrix<2, 2>{cosine, -sine, sine, cosine}};
+    return detail::TransformAccess::make<Rotation<From, To>>(Matrix<2, 2>{cosine, -sine, sine, cosine});
 }
 
 template <class From, class To>
@@ -467,70 +649,71 @@ Matrix<3, 3> to_matrix(const EulerZYX<From, To>& angles) {
 
 template <class From, class To>
 constexpr BiRotation<From, To> to_bidirectional(const Rotation<From, To>& transform) {
-    return {transform};
+    return detail::TransformAccess::make<BiRotation<From, To>>(transform);
 }
 
 template <class From, class To>
 constexpr BiTranslation<From, To> to_bidirectional(const Translation<From, To>& transform) {
-    return {transform};
+    return detail::TransformAccess::make<BiTranslation<From, To>>(transform);
 }
 
 template <class From, class To>
 constexpr BiRigid<From, To> to_bidirectional(const Rigid<From, To>& transform) {
-    return {transform};
+    return detail::TransformAccess::make<BiRigid<From, To>>(transform);
 }
 
 template <class From, class To>
 BiAffine<From, To> to_bidirectional(const Affine<From, To>& transform) {
-    return {transform};
+    return detail::TransformAccess::make<BiAffine<From, To>>(transform);
 }
 
 template <class From, class To>
 constexpr BiScaling<From, To> to_bidirectional(const Scaling<From, To>& transform) {
-    return {transform};
+    return detail::TransformAccess::make<BiScaling<From, To>>(transform);
 }
 
 template <class From, class To>
 BiReflection<From, To> to_bidirectional(const Reflection<From, To>& transform) {
-    return {transform};
+    return detail::TransformAccess::make<BiReflection<From, To>>(transform);
 }
 
 template <class From, class To>
 constexpr BiSimilarity<From, To> to_bidirectional(const Similarity<From, To>& transform) {
-    return {transform};
+    return detail::TransformAccess::make<BiSimilarity<From, To>>(transform);
 }
 
 template <class From, class To>
     requires(dimension_v<From> == dimension_v<To>)
 BiProjective<From, To> to_bidirectional(const Projective<From, To>& transform) {
-    return {transform};
+    return detail::TransformAccess::make<BiProjective<From, To>>(transform);
 }
 
 template <class FromSpace, class ToPlane>
 BiPerspectiveProjection<FromSpace, ToPlane> to_bidirectional(
     const PerspectiveProjection<FromSpace, ToPlane>& transform) {
-    return {transform.scale_x(), transform.scale_y(), transform.center_x(), transform.center_y()};
+    return detail::TransformAccess::make<BiPerspectiveProjection<FromSpace, ToPlane>>(transform);
 }
 
 template <class FromPlane, class ToSpace>
 BiPerspectiveProjection<ToSpace, FromPlane> to_bidirectional(
     const PerspectiveUnprojection<FromPlane, ToSpace>& transform) {
-    return {transform.scale_x(), transform.scale_y(), transform.center_x(), transform.center_y()};
+    return to_bidirectional(transform.inverse());
 }
 
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Rotation<From, To>& transform) {
-    return {transform.to_matrix(), Vector<To>{}};
+    return make_affine<From>(Point<To>{}, transform.to_matrix());
 }
 
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Translation<From, To>& transform) {
-    return {identity_matrix<dimension_v<From>>(), transform.translation()};
+    return detail::TransformAccess::make<Affine<From, To>>(identity_matrix<dimension_v<From>>(),
+                                                           transform.translation());
 }
 
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Rigid<From, To>& transform) {
-    return {transform.rotation(), transform.origin_of_from_in_to() - Point<To>{}};
+    return make_affine<From>(transform.origin_of_from_in_to(), transform.rotation());
 }
 
 namespace detail {
@@ -571,8 +754,9 @@ constexpr Affine<From, To> to_affine(const Reflection<From, To>& transform) {
 
 template <class From, class To>
 constexpr Affine<From, To> to_affine(const Similarity<From, To>& transform) {
-    return {detail::scaled<dimension_v<From>>(transform.orthogonal(), transform.scale()),
-            transform.origin_of_from_in_to() - Point<To>{}};
+    return detail::TransformAccess::make<Affine<From, To>>(
+        detail::scaled<dimension_v<From>>(transform.orthogonal(), transform.scale()),
+        transform.origin_of_from_in_to() - Point<To>{});
 }
 
 template <class From, class To>
@@ -587,28 +771,31 @@ constexpr Similarity<From, To> to_similarity(const Translation<From, To>& transf
 
 template <class From, class To>
 constexpr Similarity<From, To> to_similarity(const Rigid<From, To>& transform) {
-    return {transform.origin_of_from_in_to(), transform.rotation(), Scalar{1}};
+    return detail::TransformAccess::make<Similarity<From, To>>(transform.origin_of_from_in_to(), transform.rotation(),
+                                                               Scalar{1});
 }
 
 template <class From, class To>
 constexpr Similarity<From, To> to_similarity(const Scaling<From, To>& transform) {
-    return {Point<To>{}, identity_matrix<dimension_v<From>>(), transform.factor()};
+    return detail::TransformAccess::make<Similarity<From, To>>(Point<To>{}, identity_matrix<dimension_v<From>>(),
+                                                               transform.factor());
 }
 
 template <class From, class To>
 constexpr Similarity<From, To> to_similarity(const Reflection<From, To>& transform) {
-    return {transform(Point<From>{}),
-            detail::reflection_matrix<dimension_v<From>>(to_vector(transform.normal()).to_vec()), Scalar{1}};
+    return detail::TransformAccess::make<Similarity<From, To>>(
+        transform(Point<From>{}), detail::reflection_matrix<dimension_v<From>>(to_vector(transform.normal()).to_vec()),
+        Scalar{1});
 }
 
 template <class From, class To>
 constexpr Rigid<From, To> to_rigid(const Rotation<From, To>& transform) {
-    return {transform.to_matrix(), Point<To>{}};
+    return make_rigid(Point<To>{}, transform);
 }
 
 template <class From, class To>
 constexpr Rigid<From, To> to_rigid(const Translation<From, To>& transform) {
-    return {identity_matrix<dimension_v<From>>(), transform(Point<From>{})};
+    return make_rigid(transform(Point<From>{}), Rotation<From, To>{});
 }
 
 namespace detail {
@@ -632,8 +819,8 @@ Matrix<Dimension + 1, Dimension + 1> homogeneous_matrix(const Matrix<Dimension, 
 
 template <class From, class To>
 Projective<From, To> to_projective(const Affine<From, To>& transform) {
-    return Projective<From, To>{
-        detail::homogeneous_matrix<dimension_v<From>>(transform.linear(), transform.translation().to_vec())};
+    return make_projective<From, To>(
+        detail::homogeneous_matrix<dimension_v<From>>(transform.linear(), transform.translation().to_vec()));
 }
 
 template <class From, class To>
@@ -671,31 +858,17 @@ Projective<FromSpace, ToPlane> to_projective(const PerspectiveProjection<FromSpa
     // Dividing by the third coordinate is exactly what the homogeneous
     // representation does for free, so the projection is linear here: the
     // weight row copies that coordinate.
-    return Projective<FromSpace, ToPlane>{Matrix<3, 4>{transform.scale_x(), Scalar{}, transform.center_x(), Scalar{},
-                                                       Scalar{}, transform.scale_y(), transform.center_y(), Scalar{},
-                                                       Scalar{}, Scalar{}, Scalar{1}, Scalar{}}};
+    return make_projective<FromSpace, ToPlane>(
+        Matrix<3, 4>{transform.scale_x(), Scalar{}, transform.center_x(), Scalar{}, Scalar{}, transform.scale_y(),
+                     transform.center_y(), Scalar{}, Scalar{}, Scalar{}, Scalar{1}, Scalar{}});
 }
 
 namespace detail {
 
 template <std::size_t Dimension>
-bool is_orthonormal(const Matrix<Dimension, Dimension>& matrix, Scalar tolerance) {
-    const auto product = transposed(matrix) * matrix;
-    const auto identity = identity_matrix<Dimension>();
-    for (std::size_t row = 0; row < Dimension; ++row) {
-        for (std::size_t column = 0; column < Dimension; ++column) {
-            if (std::abs(product(row, column) - identity(row, column)) > tolerance) {
-                return false;
-            }
-        }
-    }
-    return true;
-}
-
-template <std::size_t Dimension>
 bool is_near_zero(const Vec<Dimension>& coordinates, Scalar tolerance) {
     for (std::size_t i = 0; i < Dimension; ++i) {
-        if (std::abs(coordinates[i]) > tolerance) {
+        if (!(std::abs(coordinates[i]) <= tolerance)) {
             return false;
         }
     }
@@ -720,10 +893,7 @@ Similarity<From, To> as_similarity(const Affine<From, To>& transform, Scalar tol
         throw std::invalid_argument("Affine transform is not a similarity: its linear part is zero");
     }
     const auto orthogonal = detail::scaled<dimension>(transform.linear(), Scalar{1} / scale);
-    if (!detail::is_orthonormal(orthogonal, tolerance)) {
-        throw std::invalid_argument("Affine transform is not a similarity: it does not preserve angles");
-    }
-    return {Point<To>{} + transform.translation(), orthogonal, scale};
+    return make_similarity<From>(Point<To>{} + transform.translation(), orthogonal, scale, checked(tolerance));
 }
 
 template <class From, class To>
@@ -733,16 +903,8 @@ Rigid<From, To> as_rigid(const Similarity<From, To>& transform, Scalar tolerance
 
 template <class From, class To>
 Rigid<From, To> as_rigid(const Affine<From, To>& transform, Scalar tolerance) {
-    if (!detail::is_orthonormal(transform.linear(), tolerance)) {
-        throw std::invalid_argument("Affine transform is not rigid: its linear part is not a rotation");
-    }
-    // An orthonormal matrix has determinant +1 for a rotation and -1 for a reflection. Accepting a reflection
-    // would break every later reading of the orientation without an error: the quaternion of diag(1, 1, -1)
-    // comes out as the identity, and so does the 2D angle of diag(1, -1).
-    if (detail::determinant(transform.linear()) <= Scalar{}) {
-        throw std::invalid_argument("Affine transform is not rigid: its linear part is a reflection");
-    }
-    return {transform.linear(), Point<To>{} + transform.translation()};
+    return make_rigid(Point<To>{} + transform.translation(),
+                      make_rotation<From, To>(transform.linear(), checked(tolerance)));
 }
 
 template <class From, class To>
@@ -758,7 +920,7 @@ Rotation<From, To> as_rotation(const Rigid<From, To>& transform, Scalar toleranc
     if (!detail::is_near_zero(transform.origin_of_from_in_to().to_vec(), tolerance)) {
         throw std::invalid_argument("Rigid transform is not a rotation: it translates the origin");
     }
-    return Rotation<From, To>{transform.rotation()};
+    return detail::TransformAccess::make<Rotation<From, To>>(transform.rotation());
 }
 
 template <class From, class To>
@@ -772,7 +934,7 @@ Translation<From, To> as_translation(const Rigid<From, To>& transform, Scalar to
     const auto identity = identity_matrix<dimension_v<From>>();
     for (std::size_t row = 0; row < dimension_v<From>; ++row) {
         for (std::size_t column = 0; column < dimension_v<From>; ++column) {
-            if (std::abs(difference(row, column) - identity(row, column)) > tolerance) {
+            if (!(std::abs(difference(row, column) - identity(row, column)) <= tolerance)) {
                 throw std::invalid_argument("Rigid transform is not a translation: it rotates the axes");
             }
         }

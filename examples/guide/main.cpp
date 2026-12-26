@@ -104,7 +104,7 @@ int main() {
     const Rotation<Camera, GndNed> same_composition = camera_to_body | body_to_ground;
     const Rotation<GndNed, Camera> ground_to_camera = camera_to_ground.inverse();
 
-    const Rotation<BodyNed, GndNedAtBodyOrigin> align_body{to_matrix(attitude)};
+    const auto align_body = make_rotation<BodyNed, GndNedAtBodyOrigin>(to_matrix(attitude), checked);
     const auto place_body = make_translation<GndNedAtBodyOrigin>(Point<GndNed>{100.0, 50.0, -20.0});
     const Rigid<BodyNed, GndNed> pose = place_body * align_body;
     const Point<GndNed> sensor_in_ground = pose(Point<BodyNed>{1.0, 0.0, 0.0});

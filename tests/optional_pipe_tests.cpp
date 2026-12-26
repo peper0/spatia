@@ -16,7 +16,7 @@ struct Image : spatia::CoordinateSystem<Image, 2> {};
 // Found through the arguments, without a using directive.
 TEST(OptionalPipeTest, ProjectsAnIntersection) {
     const auto world_to_camera = spatia::make_translation<World>(Camera::Point{0, 0, 5});
-    const spatia::PerspectiveProjection<Camera, Image> project{100, 100, 320, 240};
+    const auto project = spatia::make_perspective_projection<Camera, Image>(100, 100, 320, 240);
     const auto path = spatia::line_through(World::Point{0, 0, 3}, World::Point{1, 0, 2});
 
     const auto pixel = spatia::intersection(path, spatia::xy_plane<World>()) | world_to_camera | project;
@@ -99,7 +99,7 @@ TEST(OptionalPipeTest, PassesTheOptionalToATransformThatAcceptsIt) {
 }
 
 TEST(OptionalPipeTest, PropagatesExceptions) {
-    const PerspectiveProjection<Camera, Image> project{100, 100, 320, 240};
+    const auto project = make_perspective_projection<Camera, Image>(100, 100, 320, 240);
     const std::optional<Camera::Point> on_image_plane{Camera::Point{1, 1, 0}};
     EXPECT_THROW(static_cast<void>(on_image_plane | project), std::domain_error);
     EXPECT_FALSE(std::optional<Camera::Point>{} | project);
