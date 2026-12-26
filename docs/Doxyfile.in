@@ -3,7 +3,7 @@ PROJECT_BRIEF          = "C++ API reference"
 OUTPUT_DIRECTORY       = "@SPATIA_DOXYGEN_OUTPUT@"
 INPUT                  = "@SPATIA_INCLUDE_DIR@/spatia" \
                          "@CMAKE_CURRENT_SOURCE_DIR@/doxygen/main.dox"
-EXCLUDE_SYMBOLS        = spatia::detail spatia::detail::*
+EXCLUDE_SYMBOLS        = spatia::detail spatia::detail::* *::TransformAccess
 STRIP_FROM_INC_PATH    = "@SPATIA_INCLUDE_DIR@"
 STRIP_FROM_PATH        = "@SPATIA_INCLUDE_DIR@"
 FILE_PATTERNS          = *.hpp
