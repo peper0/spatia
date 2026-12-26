@@ -3,6 +3,7 @@
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
+#include "spatia/transforms/detail/transform_access.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
 #include "spatia/transforms/scaling.hpp"
@@ -59,13 +60,6 @@ class Similarity {
 
     /// Use equal units, aligned axes and coincident origins.
     constexpr Similarity() : orthogonal_(identity_matrix<dimension>()) {}
-    /// Low-level, prefer @ref spatia::make_similarity "make_similarity" unless you already have an orthogonal matrix.
-    ///
-    /// Stores the position of the source origin in the destination frame, an orthogonal matrix, which is not checked,
-    /// and the length of one source unit in destination units.
-    /// A scale that is not positive and finite throws std::invalid_argument.
-    constexpr Similarity(Point<To> origin_of_from_in_to, Matrix<dimension, dimension> orthogonal, Scalar scale)
-        : origin_of_from_in_to_(origin_of_from_in_to), orthogonal_(orthogonal), scale_(detail::positive_scale(scale)) {}
 
     /// Return the image of the source origin.
     constexpr const Point<To>& origin_of_from_in_to() const noexcept { return origin_of_from_in_to_; }
@@ -99,6 +93,11 @@ class Similarity {
     constexpr Similarity<To, From> inverse() const;
 
    private:
+    friend struct detail::TransformAccess;
+
+    constexpr Similarity(Point<To> origin_of_from_in_to, Matrix<dimension, dimension> orthogonal, Scalar scale)
+        : origin_of_from_in_to_(origin_of_from_in_to), orthogonal_(orthogonal), scale_(detail::positive_scale(scale)) {}
+
     Point<To> origin_of_from_in_to_;
     Matrix<dimension, dimension> orthogonal_;
     Scalar scale_{1};
@@ -141,15 +140,6 @@ class BiSimilarity : public Similarity<A, B>, public Similarity<B, A> {
 
     /// Use equal units, aligned axes and coincident origins.
     constexpr BiSimilarity() = default;
-    /// Low-level, prefer @ref spatia::make_similarity "make_similarity" with
-    /// @ref spatia::to_bidirectional "to_bidirectional".
-    ///
-    /// Stores the position of the A origin in B, an orthogonal matrix from A to B, which is not checked, and the length
-    /// of one unit of A in units of B.
-    constexpr BiSimilarity(Point<B> origin_of_a_in_b, Matrix<dimension, dimension> orthogonal, Scalar scale)
-        : BiSimilarity(Similarity<A, B>{origin_of_a_in_b, orthogonal, scale}) {}
-    /// Make the given mapping available in both directions.
-    constexpr BiSimilarity(Similarity<A, B> forward) : Similarity<A, B>(forward), Similarity<B, A>(forward.inverse()) {}
 
     using Similarity<A, B>::operator();
     using Similarity<B, A>::operator();
@@ -160,8 +150,13 @@ class BiSimilarity : public Similarity<A, B>, public Similarity<B, A> {
 
     /// Exchange the forward and reverse mappings while retaining both directions.
     constexpr BiSimilarity<B, A> inverse() const {
-        return BiSimilarity<B, A>{static_cast<const Similarity<B, A>&>(*this)};
+        return detail::TransformAccess::make<BiSimilarity<B, A>>(static_cast<const Similarity<B, A>&>(*this));
     }
+
+   private:
+    friend struct detail::TransformAccess;
+
+    constexpr BiSimilarity(Similarity<A, B> forward) : Similarity<A, B>(forward), Similarity<B, A>(forward.inverse()) {}
 };
 
 /// @}
@@ -185,7 +180,8 @@ template <class From, class To>
 constexpr Similarity<To, From> Similarity<From, To>::inverse() const {
     const auto reverse = transposed(orthogonal_);
     const Scalar reverse_scale = Scalar{1} / scale_;
-    return {Point<From>{reverse * (-origin_of_from_in_to_.to_vec()) * reverse_scale}, reverse, reverse_scale};
+    return detail::TransformAccess::make<Similarity<To, From>>(
+        Point<From>{reverse * (-origin_of_from_in_to_.to_vec()) * reverse_scale}, reverse, reverse_scale);
 }
 
 }  // namespace spatia

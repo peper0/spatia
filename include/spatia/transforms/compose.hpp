@@ -452,32 +452,33 @@ BiProjective<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab);
 
 template <class A, class B, class C>
 constexpr Rotation<A, C> operator*(const Rotation<B, C>& bc, const Rotation<A, B>& ab) {
-    return Rotation<A, C>{bc.to_matrix() * ab.to_matrix()};
+    return detail::TransformAccess::make<Rotation<A, C>>(bc.to_matrix() * ab.to_matrix());
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rigid<A, B>& ab) {
-    return {bc.rotation() * ab.rotation(), bc(ab.origin_of_from_in_to())};
+    return detail::TransformAccess::make<Rigid<A, C>>(bc.rotation() * ab.rotation(), bc(ab.origin_of_from_in_to()));
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rotation<A, B>& ab) {
-    return {bc.rotation() * ab.to_matrix(), bc.origin_of_from_in_to()};
+    return detail::TransformAccess::make<Rigid<A, C>>(bc.rotation() * ab.to_matrix(), bc.origin_of_from_in_to());
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Rigid<A, B>& ab) {
-    return {bc.to_matrix() * ab.rotation(), bc(ab.origin_of_from_in_to())};
+    return detail::TransformAccess::make<Rigid<A, C>>(bc.to_matrix() * ab.rotation(), bc(ab.origin_of_from_in_to()));
 }
 
 template <class A, class B, class C>
 constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Affine<A, B>& ab) {
-    return {bc.linear() * ab.linear(), Vector<C>{bc.linear() * ab.translation().to_vec()} + bc.translation()};
+    return detail::TransformAccess::make<Affine<A, C>>(
+        bc.linear() * ab.linear(), Vector<C>{bc.linear() * ab.translation().to_vec()} + bc.translation());
 }
 
 template <class A, class B, class C>
 constexpr Translation<A, C> operator*(const Translation<B, C>& bc, const Translation<A, B>& ab) {
-    return Translation<A, C>{Vector<C>{ab.translation().to_vec()} + bc.translation()};
+    return detail::TransformAccess::make<Translation<A, C>>(Vector<C>{ab.translation().to_vec()} + bc.translation());
 }
 
 // A translation leaves the axes alone, so in the mixed products below the
@@ -485,22 +486,22 @@ constexpr Translation<A, C> operator*(const Translation<B, C>& bc, const Transla
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Translation<A, B>& ab) {
-    return {bc.rotation(), bc(ab(Point<A>{}))};
+    return detail::TransformAccess::make<Rigid<A, C>>(bc.rotation(), bc(ab(Point<A>{})));
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rigid<A, B>& ab) {
-    return {ab.rotation(), bc(ab.origin_of_from_in_to())};
+    return detail::TransformAccess::make<Rigid<A, C>>(ab.rotation(), bc(ab.origin_of_from_in_to()));
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rotation<A, B>& ab) {
-    return {ab.to_matrix(), bc(Point<B>{})};
+    return detail::TransformAccess::make<Rigid<A, C>>(ab.to_matrix(), bc(Point<B>{}));
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Translation<A, B>& ab) {
-    return {bc.to_matrix(), bc(ab(Point<A>{}))};
+    return detail::TransformAccess::make<Rigid<A, C>>(bc.to_matrix(), bc(ab(Point<A>{})));
 }
 
 // A product with an affine map widens the other operand to its affine form.
@@ -540,7 +541,7 @@ constexpr Affine<A, C> operator*(const Translation<B, C>& bc, const Affine<A, B>
 
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Projective<A, B>& ab) {
-    return Projective<A, C>{bc.to_matrix() * ab.to_matrix()};
+    return make_projective<A, C>(bc.to_matrix() * ab.to_matrix());
 }
 
 template <class A, class B, class C>
@@ -610,119 +611,121 @@ Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const 
 
 template <class A, class B, class C>
 constexpr BiRotation<A, C> operator*(const BiRotation<B, C>& bc, const BiRotation<A, B>& ab) {
-    return static_cast<const Rotation<B, C>&>(bc) * static_cast<const Rotation<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Rotation<B, C>&>(bc) * static_cast<const Rotation<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 constexpr BiRigid<A, C> operator*(const BiRigid<B, C>& bc, const BiRigid<A, B>& ab) {
-    return static_cast<const Rigid<B, C>&>(bc) * static_cast<const Rigid<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Rigid<B, C>&>(bc) * static_cast<const Rigid<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 constexpr BiRigid<A, C> operator*(const BiRigid<B, C>& bc, const BiRotation<A, B>& ab) {
-    return static_cast<const Rigid<B, C>&>(bc) * static_cast<const Rotation<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Rigid<B, C>&>(bc) * static_cast<const Rotation<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 constexpr BiRigid<A, C> operator*(const BiRotation<B, C>& bc, const BiRigid<A, B>& ab) {
-    return static_cast<const Rotation<B, C>&>(bc) * static_cast<const Rigid<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Rotation<B, C>&>(bc) * static_cast<const Rigid<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 constexpr BiRigid<A, C> operator*(const BiRigid<B, C>& bc, const BiTranslation<A, B>& ab) {
-    return static_cast<const Rigid<B, C>&>(bc) * static_cast<const Translation<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Rigid<B, C>&>(bc) * static_cast<const Translation<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 constexpr BiRigid<A, C> operator*(const BiTranslation<B, C>& bc, const BiRigid<A, B>& ab) {
-    return static_cast<const Translation<B, C>&>(bc) * static_cast<const Rigid<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Translation<B, C>&>(bc) * static_cast<const Rigid<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 constexpr BiRigid<A, C> operator*(const BiTranslation<B, C>& bc, const BiRotation<A, B>& ab) {
-    return static_cast<const Translation<B, C>&>(bc) * static_cast<const Rotation<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Translation<B, C>&>(bc) * static_cast<const Rotation<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 constexpr BiRigid<A, C> operator*(const BiRotation<B, C>& bc, const BiTranslation<A, B>& ab) {
-    return static_cast<const Rotation<B, C>&>(bc) * static_cast<const Translation<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Rotation<B, C>&>(bc) * static_cast<const Translation<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiAffine<A, B>& ab) {
-    return static_cast<const Affine<B, C>&>(bc) * static_cast<const Affine<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Affine<B, C>&>(bc) * static_cast<const Affine<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiRigid<A, B>& ab) {
-    return static_cast<const Affine<B, C>&>(bc) * static_cast<const Rigid<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Affine<B, C>&>(bc) * static_cast<const Rigid<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 BiAffine<A, C> operator*(const BiRigid<B, C>& bc, const BiAffine<A, B>& ab) {
-    return static_cast<const Rigid<B, C>&>(bc) * static_cast<const Affine<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Rigid<B, C>&>(bc) * static_cast<const Affine<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiRotation<A, B>& ab) {
-    return static_cast<const Affine<B, C>&>(bc) * static_cast<const Rotation<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Affine<B, C>&>(bc) * static_cast<const Rotation<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 BiAffine<A, C> operator*(const BiRotation<B, C>& bc, const BiAffine<A, B>& ab) {
-    return static_cast<const Rotation<B, C>&>(bc) * static_cast<const Affine<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Rotation<B, C>&>(bc) * static_cast<const Affine<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 BiAffine<A, C> operator*(const BiAffine<B, C>& bc, const BiTranslation<A, B>& ab) {
-    return static_cast<const Affine<B, C>&>(bc) * static_cast<const Translation<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Affine<B, C>&>(bc) * static_cast<const Translation<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 BiAffine<A, C> operator*(const BiTranslation<B, C>& bc, const BiAffine<A, B>& ab) {
-    return static_cast<const Translation<B, C>&>(bc) * static_cast<const Affine<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Translation<B, C>&>(bc) * static_cast<const Affine<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 constexpr BiTranslation<A, C> operator*(const BiTranslation<B, C>& bc, const BiTranslation<A, B>& ab) {
-    return static_cast<const Translation<B, C>&>(bc) * static_cast<const Translation<A, B>&>(ab);
+    return to_bidirectional(static_cast<const Translation<B, C>&>(bc) * static_cast<const Translation<A, B>&>(ab));
 }
 
 template <class A, class B, class C>
 constexpr Scaling<A, C> operator*(const Scaling<B, C>& bc, const Scaling<A, B>& ab) {
-    return Scaling<A, C>{bc.factor() * ab.factor()};
+    return make_scaling<A, C>(bc.factor() * ab.factor());
 }
 
 // Two reflections restore the handedness: a rotation about the intersection of the mirrors, or a translation when
 // they are parallel.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Reflection<B, C>& bc, const Reflection<A, B>& ab) {
-    return {to_similarity(bc).orthogonal() * to_similarity(ab).orthogonal(), bc(ab(Point<A>{}))};
+    return detail::TransformAccess::make<Rigid<A, C>>(to_similarity(bc).orthogonal() * to_similarity(ab).orthogonal(),
+                                                      bc(ab(Point<A>{})));
 }
 
 template <class A, class B, class C>
 constexpr Similarity<A, C> operator*(const Similarity<B, C>& bc, const Similarity<A, B>& ab) {
-    return {bc(ab.origin_of_from_in_to()), bc.orthogonal() * ab.orthogonal(), bc.scale() * ab.scale()};
+    return detail::TransformAccess::make<Similarity<A, C>>(bc(ab.origin_of_from_in_to()),
+                                                           bc.orthogonal() * ab.orthogonal(), bc.scale() * ab.scale());
 }
 
 template <class A, class B, class C>
 constexpr BiScaling<A, C> operator*(const BiScaling<B, C>& bc, const BiScaling<A, B>& ab) {
-    return detail::forward_of(bc) * detail::forward_of(ab);
+    return to_bidirectional(detail::forward_of(bc) * detail::forward_of(ab));
 }
 
 template <class A, class B, class C>
 constexpr BiRigid<A, C> operator*(const BiReflection<B, C>& bc, const BiReflection<A, B>& ab) {
-    return detail::forward_of(bc) * detail::forward_of(ab);
+    return to_bidirectional(detail::forward_of(bc) * detail::forward_of(ab));
 }
 
 template <class A, class B, class C>
 constexpr BiSimilarity<A, C> operator*(const BiSimilarity<B, C>& bc, const BiSimilarity<A, B>& ab) {
-    return detail::forward_of(bc) * detail::forward_of(ab);
+    return to_bidirectional(detail::forward_of(bc) * detail::forward_of(ab));
 }
 
 template <class A, class B, class C>
 BiProjective<A, C> operator*(const BiProjective<B, C>& bc, const BiProjective<A, B>& ab) {
-    return detail::forward_of(bc) * detail::forward_of(ab);
+    return to_bidirectional(detail::forward_of(bc) * detail::forward_of(ab));
 }
 
 template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
@@ -746,19 +749,19 @@ Projective<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab) {
 template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
     requires detail::BiMixedProduct<Second, First, detail::Family::similarity>
 constexpr BiSimilarity<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab) {
-    return detail::forward_of(bc) * detail::forward_of(ab);
+    return to_bidirectional(detail::forward_of(bc) * detail::forward_of(ab));
 }
 
 template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
     requires detail::BiMixedProduct<Second, First, detail::Family::affine>
 BiAffine<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab) {
-    return detail::forward_of(bc) * detail::forward_of(ab);
+    return to_bidirectional(detail::forward_of(bc) * detail::forward_of(ab));
 }
 
 template <template <class, class> class Second, template <class, class> class First, class A, class B, class C>
     requires detail::BiMixedProduct<Second, First, detail::Family::projective>
 BiProjective<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab) {
-    return detail::forward_of(bc) * detail::forward_of(ab);
+    return to_bidirectional(detail::forward_of(bc) * detail::forward_of(ab));
 }
 
 }  // namespace spatia

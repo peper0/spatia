@@ -34,19 +34,21 @@ through the transformed origin instead needs `Tag<Line<To>>`.
 
 ### Naming and conversions
 
-- A constructor takes only what the transform stores, such as a `Matrix`, a
-  `Vector<To>` or the projection parameters. Free functions build transforms
-  from everything else.
-  - `make_rotation` takes an angle, a quaternion or Euler angles.
+- Use free `make_*` functions for built-in geometric transformations. Constructors
+  taking the internal representation are private. Existing default constructors,
+  copying and moving retain ordinary C++ syntax.
+  - `make_rotation` takes an angle, a quaternion, Euler angles or a matrix with an explicit import policy.
   - `make_translation` takes the origin of `From` expressed in `To`.
-  - `make_rigid` takes the same origin and an angle, a quaternion or Euler angles.
-  - `make_similarity` takes the same arguments as `make_rigid` and a uniform scale.
-  - `make_reflection` takes the mirror, a `Line<To>` in 2D or a `Plane<To>` in 3D.
-  - `make_axis_scaling` takes one factor per axis and returns an `Affine`.
-  - `to_bidirectional` adds the reverse direction to any of them.
+  - `make_rigid` takes that origin and an orientation, including an existing `Rotation<From, To>`.
+  - `make_similarity` adds a positive scale. Its checked matrix form also accepts reflections.
+  - `make_scaling` takes a uniform factor. `make_axis_scaling` returns an `Affine` with one factor per axis.
+  - `make_reflection` takes a line, a plane or a unit normal and signed offset.
+  - `make_affine` takes the source origin and linear part. `make_projective` takes a homogeneous matrix.
+  - `make_perspective_projection` and `make_perspective_unprojection` take the two focal lengths and image centre.
+  - `to_bidirectional` adds the reverse direction to an existing transformation.
 
   The destination frame follows from the point, so `make_rigid<From>(origin, angle)`
-  is enough. The documentation of each constructor names the functions to prefer.
+  is enough. An existing rotation also supplies the source frame.
 - Types have no public static factories. When construction needs a name, use a
   free function, such as `from_degrees`, `dir_of` or `line_through`. It infers
   the frame from typed arguments. Raw components are given a frame explicitly,
@@ -97,7 +99,13 @@ Any type with a static constexpr `dimension` can serve as a coordinate system. D
 
 `Rotation<From, To>` stores the matrix that maps coordinates expressed in `From` to coordinates of the same object expressed in `To`. The matrix acts on column vectors, and its columns are the axes of `From` expressed in `To`. Read as an active rotation within `To`, the same matrix turns the axes of `To` onto the axes of `From`. It transforms in that direction only; `inverse()` returns the opposite direction, and `BiRotation<A, B>` derives from both `Rotation<A, B>` and `Rotation<B, A>` so one object serves both directions (the same pattern exists for the other kinds of transforms).
 
-The direct matrix constructor has a precondition that its argument is a proper orthonormal rotation matrix. It deliberately does not repeat that validation at runtime; conversions from Euler angles and normalized quaternions satisfy the invariant by construction.
+For a matrix, choose the import policy explicitly. `make_rotation<From, To>(m, checked)`
+preserves the entries if every element of the Gram matrix differs from the identity by at most
+`default_narrowing_tolerance` and the determinant is positive. Use `checked(tolerance)` to
+set the absolute tolerance. The inverse uses the transpose, so the accepted error also affects
+round trips. `make_rotation<From, To>(m, nearest)` minimizes the Frobenius distance over
+proper rotations. A nonunique fit returns one minimizer, with identity for zero input.
+Both policies reject non-finite matrices with `std::invalid_argument`.
 
 For compatible transforms `ab: A -> B` and `bc: B -> C`:
 

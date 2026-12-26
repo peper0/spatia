@@ -9,6 +9,7 @@
 #include "spatia/geometry/plane.hpp"
 #include "spatia/geometry/point.hpp"
 #include "spatia/transforms/detail/homogeneous_coordinates.hpp"
+#include "spatia/transforms/detail/transform_access.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
 
@@ -58,6 +59,7 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp projective
 ///
 /// @par Related functions
+/// - Create with @ref spatia::make_projective "make_projective".
 /// - Create from another transformation with @ref spatia::to_projective "to_projective".
 /// - Reverse a mapping between frames of equal dimension with @ref spatia::inverse "inverse" and
 ///   @ref spatia::to_bidirectional "to_bidirectional".
@@ -84,9 +86,6 @@ class Projective {
 
     /// Set the main diagonal to one and other entries to zero. This is the identity for equal dimensions.
     constexpr Projective() : matrix_(identity_homography()) {}
-    /// Define the mapping by a homogeneous matrix whose last row determines the output weight.
-    /// To convert another transformation, use @ref spatia::to_projective "to_projective" instead.
-    constexpr explicit Projective(HomogeneousMatrix matrix) : matrix_(matrix) {}
 
     /// Return the homogeneous matrix for composing this mapping with another projection.
     constexpr const HomogeneousMatrix& to_matrix() const noexcept { return matrix_; }
@@ -113,6 +112,10 @@ class Projective {
         requires(from_dimension == to_dimension);
 
    private:
+    friend struct detail::TransformAccess;
+
+    constexpr explicit Projective(HomogeneousMatrix matrix) : matrix_(matrix) {}
+
     static constexpr HomogeneousMatrix identity_homography();
 
     HomogeneousMatrix matrix_;
@@ -162,18 +165,20 @@ class BiProjective : public Projective<A, B>, public Projective<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     constexpr BiProjective() = default;
-    /// Build both mappings from an invertible homogeneous matrix from A to B.
-    /// A singular matrix throws std::invalid_argument.
-    explicit BiProjective(HomogeneousMatrix matrix) : BiProjective(Projective<A, B>{matrix}) {}
-    /// Make the given mapping available in both directions. A singular matrix throws std::invalid_argument.
-    BiProjective(Projective<A, B> forward) : Projective<A, B>(forward), Projective<B, A>(forward.inverse()) {}
 
     using Projective<A, B>::operator();
     using Projective<B, A>::operator();
     using Projective<A, B>::to_matrix;
 
     /// Exchange the forward and reverse mappings while retaining both directions.
-    BiProjective<B, A> inverse() const { return BiProjective<B, A>{static_cast<const Projective<B, A>&>(*this)}; }
+    BiProjective<B, A> inverse() const {
+        return detail::TransformAccess::make<BiProjective<B, A>>(static_cast<const Projective<B, A>&>(*this));
+    }
+
+   private:
+    friend struct detail::TransformAccess;
+
+    BiProjective(Projective<A, B> forward) : Projective<A, B>(forward), Projective<B, A>(forward.inverse()) {}
 };
 
 /// @}
@@ -208,7 +213,7 @@ template <class From, class To>
 Projective<To, From> Projective<From, To>::inverse() const
     requires(from_dimension == to_dimension)
 {
-    return Projective<To, From>{spatia::inverse(matrix_)};
+    return detail::TransformAccess::make<Projective<To, From>>(spatia::inverse(matrix_));
 }
 
 template <class From, class To>

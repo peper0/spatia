@@ -64,18 +64,27 @@ Browse the <a href="annotated.html">class index</a> or
  *
  * @section creating_transforms Creating transformations
  *
- * Prefer these functions to the constructors, which take only the stored matrices, vectors and parameters.
+ * Build a transformation from its inputs with a free function. Use the source origin in the destination frame for offsets.
  *
  * Function | Creates | From
  * -------- | ------- | ----
- * @ref spatia::make_rotation "make_rotation" | @ref spatia::Rotation "Rotation" | an angle in 2D, a quaternion or Euler angles
+ * @ref spatia::make_rotation "make_rotation" | @ref spatia::Rotation "Rotation" | an angle, a quaternion, Euler angles or a matrix with an import policy
  * @ref spatia::make_translation "make_translation" | @ref spatia::Translation "Translation" | the position of the source origin
- * @ref spatia::make_rigid "make_rigid" | @ref spatia::Rigid "Rigid" | the position of the source origin and an angle in 2D, a quaternion or Euler angles
- * @ref spatia::Scaling "Scaling" constructor | @ref spatia::Scaling "Scaling" | one positive factor
+ * @ref spatia::make_rigid "make_rigid" | @ref spatia::Rigid "Rigid" | the source origin and an orientation
+ * @ref spatia::make_scaling "make_scaling" | @ref spatia::Scaling "Scaling" | one positive factor
  * @ref spatia::make_axis_scaling "make_axis_scaling" | @ref spatia::Affine "Affine" | a factor for each axis
- * @ref spatia::make_reflection "make_reflection" | @ref spatia::Reflection "Reflection" | the mirror, a line in 2D or a plane in 3D
+ * @ref spatia::make_reflection "make_reflection" | @ref spatia::Reflection "Reflection" | a line, a plane or a normal and offset
  * @ref spatia::make_similarity "make_similarity" | @ref spatia::Similarity "Similarity" | the same as a rigid transform, and a positive scale
+ * @ref spatia::make_affine "make_affine" | @ref spatia::Affine "Affine" | source origin and linear matrix
+ * @ref spatia::make_projective "make_projective" | @ref spatia::Projective "Projective" | homogeneous matrix
+ * @ref spatia::make_perspective_projection "make_perspective_projection" | @ref spatia::PerspectiveProjection "PerspectiveProjection" | focal lengths and image centre
+ * @ref spatia::make_perspective_unprojection "make_perspective_unprojection" | @ref spatia::PerspectiveUnprojection "PerspectiveUnprojection" | focal lengths and image centre
  * @ref spatia::to_bidirectional "to_bidirectional" | the matching `Bi` type | a unidirectional transformation
+ *
+ * Matrix import policy | Meaning
+ * -------------------- | -------
+ * @ref spatia::Checked "checked" | @copybrief spatia::Checked
+ * @ref spatia::Nearest "nearest" | @copybrief spatia::Nearest
  *
  * @section transform_relations Relations between transformations
  *
@@ -157,7 +166,7 @@ Browse the <a href="annotated.html">class index</a> or
  * @ref spatia::EulerZYX "EulerZYX" | @ref spatia::make_rotation "make_rotation" | @ref spatia::to_euler_zyx "to_euler_zyx"
  * @ref spatia::Quaternion "Quaternion" | @ref spatia::make_rotation "make_rotation" | @ref spatia::to_quaternion "to_quaternion"
  * @ref spatia::Angle "Angle" in 2D | @ref spatia::make_rotation "make_rotation" | @ref spatia::to_angle "to_angle"
- * @ref spatia::Matrix "Matrix" | @ref spatia::Rotation "Rotation" constructor | @ref spatia::to_matrix "to_matrix"
+ * @ref spatia::Matrix "Matrix" | @ref spatia::make_rotation "make_rotation" with `checked` or `nearest` | @ref spatia::to_matrix "to_matrix"
  *
  * Convert a rotation to a quaternion and back.
  * Supply both frames when converting back because the quaternion carries neither.

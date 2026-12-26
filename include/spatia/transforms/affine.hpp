@@ -3,6 +3,7 @@
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
+#include "spatia/transforms/detail/transform_access.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
 
@@ -45,6 +46,7 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp affine
 ///
 /// @par Related functions
+/// - Create with @ref spatia::make_affine "make_affine".
 /// - Create from another transformation with @ref spatia::to_affine "to_affine", or from a factor for each axis with
 ///   @ref spatia::make_axis_scaling "make_axis_scaling".
 /// - Convert with @ref spatia::to_projective "to_projective".
@@ -72,10 +74,6 @@ class Affine {
 
     /// Use the identity linear map and zero offset.
     constexpr Affine() : linear_(identity_matrix<dimension>()) {}
-    /// Apply the linear matrix first, then add a displacement expressed in the destination frame.
-    /// To convert a rotation, a translation or a rigid transform, use @ref spatia::to_affine "to_affine" instead.
-    constexpr Affine(Matrix<dimension, dimension> linear, Vector<To> translation)
-        : linear_(linear), translation_(translation) {}
 
     /// Return the linear part, excluding the offset.
     constexpr const Matrix<dimension, dimension>& linear() const noexcept { return linear_; }
@@ -104,6 +102,11 @@ class Affine {
     Affine<To, From> inverse() const;
 
    private:
+    friend struct detail::TransformAccess;
+
+    constexpr Affine(Matrix<dimension, dimension> linear, Vector<To> translation)
+        : linear_(linear), translation_(translation) {}
+
     Matrix<dimension, dimension> linear_;
     Vector<To> translation_;
 };
@@ -164,13 +167,6 @@ class BiAffine : public Affine<A, B>, public Affine<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     BiAffine() : BiAffine(Affine<A, B>{}) {}
-    /// Build both mappings from an invertible linear matrix and the offset in B.
-    /// To add the reverse direction to an existing transformation, use @ref spatia::to_bidirectional "to_bidirectional"
-    /// instead.
-    BiAffine(Matrix<dimension, dimension> linear, Vector<B> translation)
-        : BiAffine(Affine<A, B>{linear, translation}) {}
-    /// Make the given mapping available in both directions.
-    BiAffine(Affine<A, B> forward) : Affine<A, B>(forward), Affine<B, A>(forward.inverse()) {}
 
     using Affine<A, B>::operator();
     using Affine<B, A>::operator();
@@ -178,7 +174,14 @@ class BiAffine : public Affine<A, B>, public Affine<B, A> {
     using Affine<A, B>::translation;
 
     /// Exchange the forward and reverse mappings while retaining both directions.
-    BiAffine<B, A> inverse() const { return BiAffine<B, A>{static_cast<const Affine<B, A>&>(*this)}; }
+    BiAffine<B, A> inverse() const {
+        return detail::TransformAccess::make<BiAffine<B, A>>(static_cast<const Affine<B, A>&>(*this));
+    }
+
+   private:
+    friend struct detail::TransformAccess;
+
+    BiAffine(Affine<A, B> forward) : Affine<A, B>(forward), Affine<B, A>(forward.inverse()) {}
 };
 
 /// @}
@@ -193,7 +196,8 @@ Line<To> Affine<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) con
 template <class From, class To>
 Affine<To, From> Affine<From, To>::inverse() const {
     const auto inverse_linear = spatia::inverse(linear_);
-    return {inverse_linear, Vector<From>{inverse_linear * (-translation_).to_vec()}};
+    return detail::TransformAccess::make<Affine<To, From>>(inverse_linear,
+                                                           Vector<From>{inverse_linear * (-translation_).to_vec()});
 }
 
 template <class From, class To>
