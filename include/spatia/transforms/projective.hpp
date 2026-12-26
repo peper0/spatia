@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <stdexcept>
 
@@ -95,9 +97,9 @@ class Projective {
     /// Throws std::domain_error if its magnitude is at most machine epsilon.
     Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const;
 
-    /// Find the directed image of a line. A line through the projection centre has no unique image line.
-    /// The orientation runs from the image of the closest point to the source origin toward the image of
-    /// the point one unit farther along the line. Both images must be finite and distinct.
+    /// Find the finite image of a line, oriented along the projected motion in its input direction.
+    /// Throws std::domain_error if the whole line maps to infinity.
+    /// Throws std::invalid_argument if the line collapses to a point.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
     /// Find the image plane with coefficients given by the inverse transpose.
     /// Singular matrices throw std::invalid_argument and
@@ -196,12 +198,34 @@ Point<To> Projective<From, To>::operator()(const Point<From>& point, Tag<Point<T
 
 template <class From, class To>
 Line<To> Projective<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
-    // Two distinct points determine the image line, because the transform
-    // cannot bend it. `line_through` rejects the degenerate case where both
-    // points collapse onto one.
-    const Point<From> anchor = closest_point_to_origin(line);
-    const Point<From> ahead = anchor + dir_of(line) * Scalar{1};
-    return line_through((*this)(anchor), (*this)(ahead));
+    const auto anchor = matrix_ * detail::to_homogeneous(closest_point_to_origin(line).to_vec());
+    const auto direction = matrix_ * detail::to_homogeneous(to_vector(dir_of(line)).to_vec(), Scalar{});
+    const Scalar anchor_weight = anchor[to_dimension];
+    const Scalar direction_weight = direction[to_dimension];
+    // Either image with a nonzero weight gives a point on the output line.
+    const auto& finite = std::abs(anchor_weight) >= std::abs(direction_weight) ? anchor : direction;
+    const Scalar finite_weight = finite[to_dimension];
+    const Scalar weight_scale = std::abs(finite_weight);
+    if (weight_scale == Scalar{}) {
+        throw std::domain_error("Projective transform maps this line to infinity");
+    }
+
+    // The projected derivative has a positive squared denominator. Scale the
+    // weights before taking its numerator to avoid squaring the homography's scale.
+    const Scalar anchor_factor = anchor_weight / weight_scale;
+    const Scalar direction_factor = direction_weight / weight_scale;
+    Vec<to_dimension> point;
+    Vec<to_dimension> tangent;
+    Scalar tangent_scale{};
+    for (std::size_t i = 0; i < to_dimension; ++i) {
+        point[i] = finite[i] / finite_weight;
+        tangent[i] = anchor_factor * direction[i] - direction_factor * anchor[i];
+        tangent_scale = std::max(tangent_scale, std::abs(tangent[i]));
+    }
+    if (tangent_scale == Scalar{}) {
+        throw std::invalid_argument("Projective transform collapses this line to a point");
+    }
+    return line_through(Point<To>{point}, dir_of(Vector<To>{tangent / tangent_scale}));
 }
 
 template <class From, class To>

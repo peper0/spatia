@@ -40,10 +40,10 @@ TEST(MatrixUtilsTest, InvertsMatricesOfAnyDimension) {
     EXPECT_THROW(static_cast<void>(inverse(singular)), std::invalid_argument);
 }
 
-template <std::size_t Dimension>
-SquareMatrix<Dimension> scaled(SquareMatrix<Dimension> matrix, Scalar scale) {
-    for (std::size_t row = 0; row < Dimension; ++row) {
-        for (std::size_t column = 0; column < Dimension; ++column) {
+template <std::size_t Rows, std::size_t Columns>
+Matrix<Rows, Columns> scaled(Matrix<Rows, Columns> matrix, Scalar scale) {
+    for (std::size_t row = 0; row < Rows; ++row) {
+        for (std::size_t column = 0; column < Columns; ++column) {
             matrix(row, column) *= scale;
         }
     }
@@ -117,6 +117,53 @@ TEST(ProjectiveTest, MapsLinesToLines) {
         const auto along = to_vector(dir_of(image)) * dot(offset, to_vector(dir_of(image)));
         EXPECT_NEAR(norm(offset - along), 0.0, tolerance);
     }
+}
+
+TEST(ProjectiveTest, MapsALineWhoseClosestPointProjectsToInfinity) {
+    const PerspectiveProjection<Space, Plane> projection{200, 200, 100, 60};
+    const auto line = line_through(Point<Space>{1, 0, 5}, Point<Space>{1, 0, 10});
+
+    EXPECT_EQ(to_projective(projection)(line), projection(line));
+}
+
+TEST(ProjectiveTest, PreservesTheDirectionOfALineCrossingTheCameraPlane) {
+    const PerspectiveProjection<Space, Plane> projection{200, 200, 100, 60};
+    const auto line = line_through(Point<Space>{1, 0, -0.5}, dir_of(Vector<Space>{0.2, 0.1, 1}));
+
+    EXPECT_EQ(to_projective(projection)(line), projection(line));
+}
+
+TEST(ProjectiveTest, MapsLinesThroughAComposedCameraPose) {
+    const PerspectiveProjection<OtherSpace, Plane> projection{200, 200, 100, 60};
+    const Rigid<Space, OtherSpace> pose{identity_matrix<3>(), Point<OtherSpace>{1, 0, 0}};
+    const auto line = line_through(Point<Space>{0, 0, 5}, Point<Space>{0, 0, 10});
+
+    EXPECT_EQ(line | (pose | projection), (line | pose) | projection);
+}
+
+TEST(ProjectiveTest, MapsLinesIndependentlyOfHomographyScale) {
+    const PerspectiveProjection<Space, Plane> projection{200, 200, 100, 60};
+    const auto matrix = to_projective(projection).to_matrix();
+    const auto line = line_through(Point<Space>{1, 0, -0.5}, dir_of(Vector<Space>{0.2, 0.1, 1}));
+
+    for (const Scalar scale : {1e-200, -1.0, 1e200}) {
+        const Projective<Space, Plane> projective{scaled(matrix, scale)};
+        EXPECT_EQ(projective(line), projection(line)) << scale;
+    }
+}
+
+TEST(ProjectiveTest, RejectsLinesAtInfinity) {
+    const auto projective = to_projective(PerspectiveProjection<Space, Plane>{200, 200, 100, 60});
+    const auto line = line_through(Point<Space>{0, 1, 0}, Point<Space>{1, 1, 0});
+
+    EXPECT_THROW(static_cast<void>(projective(line)), std::domain_error);
+}
+
+TEST(ProjectiveTest, RejectsLinesThatCollapseToAPoint) {
+    const Projective<Plane, Plane> projective{Matrix<3, 3>{0, 0, 2, 0, 0, 3, 0, 0, 1}};
+    const auto line = line_through(Point<Plane>{0, 1}, Point<Plane>{1, 1});
+
+    EXPECT_THROW(static_cast<void>(projective(line)), std::invalid_argument);
 }
 
 TEST(ProjectiveTest, PerspectiveProjectionBecomesProjectiveWhenComposed) {
