@@ -10,7 +10,7 @@
 namespace spatia::detail {
 
 template <std::size_t Dimension>
-constexpr Vec<Dimension + 1> to_homogeneous(const Vec<Dimension>& coordinates);
+constexpr Vec<Dimension + 1> to_homogeneous(const Vec<Dimension>& coordinates, Scalar weight = Scalar{1});
 
 template <std::size_t HomogeneousDimension>
     requires(HomogeneousDimension > 1)
@@ -19,12 +19,12 @@ Vec<HomogeneousDimension - 1> from_homogeneous(const Vec<HomogeneousDimension>& 
 // Implementation ======================================================================================================
 
 template <std::size_t Dimension>
-constexpr Vec<Dimension + 1> to_homogeneous(const Vec<Dimension>& coordinates) {
+constexpr Vec<Dimension + 1> to_homogeneous(const Vec<Dimension>& coordinates, Scalar weight) {
     Vec<Dimension + 1> result;
     for (std::size_t i = 0; i < Dimension; ++i) {
         result[i] = coordinates[i];
     }
-    result[Dimension] = Scalar{1};
+    result[Dimension] = weight;
     return result;
 }
 
