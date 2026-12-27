@@ -6,10 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Serialize production builds and deployments. PR builds use their own groups.
+# Serialize production builds and deployments. A new push to a PR replaces its previous build.
 concurrency:
   group: docs-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -44,6 +44,14 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: build/docs/html
+
+      - name: Upload preview
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-preview
+          path: build/docs/html
+          retention-days: 14
 
   # Publishing runs only for the default branch: pull requests just prove that
   # the documentation still builds.
