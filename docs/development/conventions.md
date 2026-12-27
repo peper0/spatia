@@ -64,22 +64,21 @@ Prefer free functions. Keep the order of geometric operations explicit.
 transforms. Keep direct coordinate construction such as `Point<World>{10, 20}`
 and `Vector<Body>{1, 0}`, meaningful defaults, copying and moving.
 
-**Planned** ([#14], [#18], [#25], [#42]) — Use the same naming pattern for
-construction, widening, representation changes and raw exports. In the patterns below,
-`type` stands for the result name in snake_case, such as `rotation_matrix`.
-Add a qualifier only when it clarifies a relation, as in `line_through`.
+**Planned** ([#14], [#18], [#25], [#42]) — Name the result first in
+snake_case. Add a qualifier only when it clarifies a geometric relation.
 These examples show the target API as `make_*` and `to_*` functions migrate.
 
-| Intent | Naming pattern | Examples | Contract |
+| Intent | Naming pattern (*placeholders*) | Examples | Contract |
 | --- | --- | --- | --- |
-| Construct from geometry | `type(...)` | `rigid(origin, axes)`, `line_through(a, b)` | Build a new object from its defining parts. |
-| Construct from algebra | `type(...)` | `rotation<Camera, World>(q)` | Give raw data a geometric meaning and explicit frames. |
-| Widen | `type(...)` | `rigid(r)`, `affine(pose)` | Preserve the mapping in a more general family. |
-| Change representation | `type(...)` | `rotation_matrix(r)`, `rotation(axes)` | Preserve geometric meaning and frame tags. |
-| Export raw data | `type(...)` | `matrix(r)`, `quaternion(camera_rotation)` | Explicitly drop frame tags. |
-| Extract a component | `component_of(x)` | `origin_of(pose)`, `orientation_of(pose)` | Return only the named part. |
-| Checked narrowing, throwing | `as_type(x)` | `as_rotation(pose)` | Return `T` on success. Throw `GeometryError` on failure. |
-| Checked narrowing, optional | `try_as_type(x)` | `try_as_rotation(pose)` | Return `std::optional<T>` containing the result or `std::nullopt` on failure. |
+| Construct from geometry | *result*(…) | `rigid(origin, axes)`, `similarity(origin, axes, 2)` | Build a new object from its defining parts. |
+| Construct from algebra | *result*(…) | `rotation<Camera, World>(q)` | Give raw data a geometric meaning and explicit frames. |
+| Widen | *result*(…) | `rigid(r)`, `affine(pose)` | Preserve the mapping in a more general family. |
+| Change representation | *result*(…) | `rotation_matrix(r)`, `rotation(axes)` | Preserve geometric meaning and frame tags. |
+| Export raw data | *result*(…) | `matrix(r)`, `quaternion(camera_rotation)` | Explicitly drop frame tags. |
+| Construct by relation | *result*\_*relation*(…) | `line_through(a, b)`, `rotation_around_x(roll)` | State how the inputs define the result. |
+| Extract a component | *component*\_of(x) | `origin_of(pose)`, `orientation_of(pose)` | Return only the named part. |
+| Checked narrowing, throwing | as\_*result*(x) | `as_rotation(pose)` | Return `T` on success. Throw `GeometryError` on failure. |
+| Checked narrowing, optional | try\_as\_*result*(x) | `try_as_rotation(pose)` | Return `std::optional<T>` containing the result or `std::nullopt` on failure. |
 
 Both narrowing forms check whether the **whole** mapping fits the target
 type `T` within the same tolerance.
