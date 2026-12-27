@@ -35,11 +35,10 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp similarity_reversed
 ///
 /// @par Related functions
-/// - Create with @ref spatia::make_similarity "make_similarity", @ref spatia::to_similarity "to_similarity" or
-///   @ref spatia::as_similarity "as_similarity".
-/// - Convert with @ref spatia::to_affine "to_affine" and @ref spatia::to_projective "to_projective".
+/// - Create with @ref spatia::similarity "similarity" or @ref spatia::as_similarity "as_similarity".
+/// - Convert with @ref spatia::affine "affine" and @ref spatia::projective "projective".
 /// - Narrow to a rigid motion with @ref spatia::as_rigid "as_rigid".
-/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::bidirectional "bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Similarity {
@@ -61,7 +60,7 @@ class Similarity {
 
     /// Use equal units, aligned axes and coincident origins.
     constexpr Similarity() : orthogonal_(identity_matrix<dimension>()) {}
-    /// Low-level, prefer @ref spatia::make_similarity "make_similarity" unless you already have an orthogonal matrix.
+    /// Low-level, prefer @ref spatia::similarity "similarity" unless you already have an orthogonal matrix.
     ///
     /// Supply the source origin in the destination frame, an orthogonal matrix and a positive scale.
     /// The matrix can include a reflection.
@@ -131,8 +130,8 @@ class Similarity {
 /// @f]
 ///
 /// @par Related functions
-/// - Create with @ref spatia::make_similarity "make_similarity" followed by
-///   @ref spatia::to_bidirectional "to_bidirectional".
+/// - Create with @ref spatia::similarity "similarity" followed by
+///   @ref spatia::bidirectional "bidirectional".
 /// - Swap the frames with @ref spatia::inverse "inverse".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 /// @see @ref spatia::Similarity for the forward mapping.
@@ -155,8 +154,8 @@ class BiSimilarity : public Similarity<A, B>, public Similarity<B, A> {
 
     /// Use equal units, aligned axes and coincident origins.
     constexpr BiSimilarity() = default;
-    /// Low-level, prefer @ref spatia::make_similarity "make_similarity" with
-    /// @ref spatia::to_bidirectional "to_bidirectional".
+    /// Low-level, prefer @ref spatia::similarity "similarity" with
+    /// @ref spatia::bidirectional "bidirectional".
     ///
     /// Supply the A origin in B, an orthogonal matrix from A to B and the length of one unit of A in units of B.
     /// @throws std::invalid_argument If the matrix is not orthogonal, the scale is nonpositive or an input is
@@ -185,7 +184,7 @@ class BiSimilarity : public Similarity<A, B>, public Similarity<B, A> {
 
 template <class From, class To>
 Line<To> Similarity<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
-    return line_through((*this)(closest_point_to_origin(line)), (*this)(dir_of(line)));
+    return line_through((*this)(origin_projection_on(line)), (*this)(dir_of(line)));
 }
 
 template <class From, class To>
@@ -193,7 +192,7 @@ Plane<To> Similarity<From, To>::operator()(const Plane<From>& plane, Tag<Plane<T
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 {
     // The inverse transpose of sQ is Q / s, so normals transform like directions.
-    return plane_through((*this)(closest_point_to_origin(plane)), (*this)(plane.normal()));
+    return plane_through((*this)(origin_projection_on(plane)), (*this)(plane.normal()));
 }
 
 template <class From, class To>

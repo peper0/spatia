@@ -44,11 +44,11 @@ Consider two coordinate frames, `World` and `Robot`.
 
 ![P is (18, 9) in World and (10, 3) in Robot. The displacement from Q to P is (3, −3).](docs/images/robot.svg)
 
-For frames with aligned axes, use `make_translation<From>` with the origin of `From` expressed in `To`.
+For frames with aligned axes, use `translation<From>` with the origin of `From` expressed in `To`.
 
 ```cpp
 Point<World> robot_origin_in_world{8, 6};
-auto robot_to_world = make_translation<Robot>(robot_origin_in_world);  // Translation<Robot, World>
+auto robot_to_world = translation<Robot>(robot_origin_in_world);  // Translation<Robot, World>
 ```
 
 Call a transform like a function. A translation shifts point coordinates and leaves vector components unchanged.
@@ -89,7 +89,7 @@ Use `|` to compose transforms from left to right. The compiler checks that inter
 struct Gripper { static constexpr std::size_t dimension = 2; };
 
 Point<Robot> gripper_origin_in_robot{6, 2};
-auto gripper_to_robot = make_translation<Gripper>(gripper_origin_in_robot);
+auto gripper_to_robot = translation<Gripper>(gripper_origin_in_robot);
 
 auto gripper_to_world = gripper_to_robot | robot_to_world;
 
@@ -115,7 +115,7 @@ auto stepwise = p_gripper | gripper_to_robot | robot_to_world;  // Point<World>{
 A single transform can provide multiple conversions. For example, a bidirectional transform uses the input type to select the direction.
 
 ```cpp
-auto robot_world = to_bidirectional(robot_to_world);  // BiTranslation<Robot, World>
+auto robot_world = bidirectional(robot_to_world);  // BiTranslation<Robot, World>
 
 auto forward = p_robot | robot_world;  // Point<World>{18, 9}
 auto reverse = p_world | robot_world;  // Point<Robot>{10, 3}
@@ -130,7 +130,7 @@ The same three frames form a transform graph.
 Use `combine` to build the graph from individual transforms.
 
 ```cpp
-auto gripper_robot = to_bidirectional(gripper_to_robot);
+auto gripper_robot = bidirectional(gripper_to_robot);
 
 auto frames = combine(gripper_robot, robot_world);
 ```
@@ -193,7 +193,7 @@ struct World3D { static constexpr std::size_t dimension = 3; };
 
 // A turn of -135 degrees about the shared x-axis
 EulerZYX<Camera, World3D> camera_angles{0_deg, 0_deg, -135_deg};
-auto camera_to_world = make_rigid(Point<World3D>{3, 1, 2}, camera_angles);  // Rigid<Camera, World3D>
+auto camera_to_world = rigid(Point<World3D>{3, 1, 2}, camera_angles);  // Rigid<Camera, World3D>
 ```
 
 In world coordinates, the transformed line still contains every possible 3D position of the point observed at this pixel.

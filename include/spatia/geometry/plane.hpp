@@ -67,7 +67,7 @@ constexpr Plane<S> plane_through(const Point<S>& point, const Dir<S>& normal);
 
 /// Project the frame origin orthogonally onto the plane.
 template <class S>
-constexpr Point<S> closest_point_to_origin(const Plane<S>& plane);
+constexpr Point<S> origin_projection_on(const Plane<S>& plane);
 
 /// @name Line–plane intersection (intersection)
 /// Find where an infinite line meets a plane in the same frame. Return std::nullopt without a unique hit.
@@ -117,7 +117,7 @@ constexpr Plane<S> plane_through(const Point<S>& point, const Dir<S>& normal) {
 }
 
 template <class S>
-constexpr Point<S> closest_point_to_origin(const Plane<S>& plane) {
+constexpr Point<S> origin_projection_on(const Plane<S>& plane) {
     return Point<S>{} + plane.normal() * plane.offset();
 }
 
@@ -129,7 +129,7 @@ std::optional<Point<S>> intersection(const Line<S>& line, const Plane<S>& plane,
     if (std::abs(denominator) <= std::abs(tolerance)) {
         return std::nullopt;
     }
-    const auto anchor = closest_point_to_origin(line);
+    const auto anchor = origin_projection_on(line);
     const Scalar distance = plane.offset() - dot(normal, anchor - Point<S>{});
     return anchor + direction * (distance / denominator);
 }

@@ -59,8 +59,8 @@ class PerspectiveUnprojection;
 /// @snippet{trimleft} examples.cpp projection
 ///
 /// @par Related functions
-/// - Convert with @ref spatia::to_projective "to_projective".
-/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Convert with @ref spatia::projective "projective".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::bidirectional "bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class PerspectiveProjection {
@@ -137,7 +137,7 @@ class PerspectiveProjection {
 /// @snippet{trimleft} examples.cpp unproject
 ///
 /// @par Related functions
-/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::bidirectional "bidirectional".
 /// - Connect with other mappings using @ref spatia::combine "combine".
 template <class FromPlane, class ToSpace>
 class PerspectiveUnprojection {
@@ -219,7 +219,7 @@ class PerspectiveUnprojection {
 /// The return direction @f$d@f$ always has positive Z.
 ///
 /// @par Related functions
-/// - Create with @ref spatia::to_bidirectional "to_bidirectional".
+/// - Create with @ref spatia::bidirectional "bidirectional".
 /// - Connect with other mappings using @ref spatia::combine "combine".
 /// @see @ref spatia::PerspectiveProjection, @ref spatia::PerspectiveUnprojection
 template <class Space, class Image>
@@ -237,7 +237,7 @@ class BiPerspectiveProjection : public PerspectiveProjection<Space, Image>,
                       TransformSpec<Plane<Space>, Line<Image>>>;
 
     /// Share nonzero scales and a common image centre between projection and unprojection.
-    /// To add the reverse direction to an existing projection, use @ref spatia::to_bidirectional "to_bidirectional"
+    /// To add the reverse direction to an existing projection, use @ref spatia::bidirectional "bidirectional"
     /// instead.
     BiPerspectiveProjection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y)
         : PerspectiveProjection<Space, Image>(scale_x, scale_y, center_x, center_y),
@@ -281,7 +281,7 @@ Point<ToPlane> PerspectiveProjection<FromSpace, ToPlane>::project(Scalar x, Scal
 
 template <class From, class To>
 Line<To> PerspectiveProjection<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
-    const auto p = closest_point_to_origin(line);
+    const auto p = origin_projection_on(line);
     const auto d = to_vector(dir_of(line));
     // Differentiate the projection of p + t*d and drop the positive depth
     // squared denominator. This also works when p itself has zero depth.
@@ -324,7 +324,7 @@ Dir<ToSpace> PerspectiveUnprojection<FromPlane, ToSpace>::operator()(const Point
 template <class FromPlane, class ToSpace>
 Plane<ToSpace> PerspectiveUnprojection<FromPlane, ToSpace>::operator()(const Line<FromPlane>& line,
                                                                        Tag<Plane<ToSpace>>) const {
-    const auto p = closest_point_to_origin(line);
+    const auto p = origin_projection_on(line);
     const auto d = to_vector(dir_of(line));
     // Substitute the projection equations into the image line equation
     // a*(u - p.x) + b*(v - p.y) = 0 and multiply through by depth.

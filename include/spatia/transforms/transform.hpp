@@ -111,7 +111,7 @@ class Transform {
    private:
     template <class Forward, class Reverse>
         requires detail::DistinctReversePair<Forward, Reverse>
-    friend constexpr auto to_bidirectional(Transform<Forward, Reverse> transform);
+    friend constexpr auto bidirectional(Transform<Forward, Reverse> transform);
 
     [[no_unique_address]] F forward_;
     [[no_unique_address]] Backward backward_;
@@ -147,7 +147,7 @@ class BiTransform : public Transform<F>, public Transform<B> {
 /// Provide both conversions of a transformation that was given a reverse callable.
 template <class Forward, class Backward>
     requires detail::DistinctReversePair<Forward, Backward>
-constexpr auto to_bidirectional(Transform<Forward, Backward> transform) {
+constexpr auto bidirectional(Transform<Forward, Backward> transform) {
     return BiTransform{std::move(transform.forward_), std::move(transform.backward_)};
 }
 

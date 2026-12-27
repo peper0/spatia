@@ -115,10 +115,18 @@ TEST(CoordinatePrimitivesTest, StoresDirAndLineInCanonicalCalculationFriendlyFor
 
     // Moving the input anchor along the line would produce exactly the same
     // stored point: the closest one to the GndNed origin.
-    EXPECT_THAT(closest_point_to_origin(line), coordinates_near(GndNed::Point{0.0, 20.0, 30.0}, 1e-9));
+    EXPECT_THAT(origin_projection_on(line), coordinates_near(GndNed::Point{0.0, 20.0, 30.0}, 1e-9));
     EXPECT_THAT(to_vector(dir_of(line)), coordinates_near(GndNed::Vector{1.0, 0.0, 0.0}, 1e-9));
 
     EXPECT_THROW(static_cast<void>(dir_of(GndNed::Vector{})), std::invalid_argument);
+}
+
+TEST(LineTest, ProjectsTheOriginOutsideTheDefiningPointsAndOnALineThroughIt) {
+    const auto line = line_through(GndNed::Point{5.0, 2.0, 0.0}, GndNed::Point{7.0, 2.0, 0.0});
+    EXPECT_THAT(origin_projection_on(line), coordinates_near(GndNed::Point{0.0, 2.0, 0.0}, 1e-12));
+
+    const auto through_origin = line_through(GndNed::Point{1.0, 2.0, 3.0}, GndNed::Point{2.0, 4.0, 6.0});
+    EXPECT_THAT(origin_projection_on(through_origin), coordinates_near(GndNed::Point{}, 1e-12));
 }
 
 TEST(CoordinatePrimitivesTest, ComparesAndMeasuresLinesGeometrically) {
@@ -189,7 +197,7 @@ TEST(CoordinateTransformGraphTest, ComposesConcreteCoordinateSystemsByGeometryKi
     // through the UAV position (10, 20, 30).
     const auto ground_line = transforms.to<GndNed::Line>(View::Point{0.0, 0.0});
     EXPECT_THAT(to_vector(dir_of(ground_line)), coordinates_near(GndNed::Vector{1.0, 0.0, 0.0}, 1e-9));
-    EXPECT_THAT(closest_point_to_origin(ground_line), coordinates_near(GndNed::Point{0.0, 20.0, 30.0}, 1e-9));
+    EXPECT_THAT(origin_projection_on(ground_line), coordinates_near(GndNed::Point{0.0, 20.0, 30.0}, 1e-9));
 
     const auto ground_point = transforms.to<GndNed::Point>(Camera::Point{1.0, 2.0, 3.0});
     EXPECT_THAT(ground_point, coordinates_near(GndNed::Point{13.0, 21.0, 32.0}, 1e-9));

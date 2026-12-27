@@ -396,8 +396,8 @@ All geometric inputs in an expression share the same frame.
 | `Point<S>{x, y, z}` | 3D point with coordinates *x*, *y* and *z*. |
 | `a + vector`, `vector + a` | Point obtained by shifting point *a* by the *vector*. |
 | `a - vector` | Point obtained by shifting point *a* by the negative of the *vector*. |
-| `closest_point_to_origin(line)` | Point on the *line* nearest the origin. |
-| `closest_point_to_origin(plane)` | Point on the *plane* nearest the origin. |
+| `origin_projection_on(line)` | Point on the *line* nearest the origin. |
+| `origin_projection_on(plane)` | Point on the *plane* nearest the origin. |
 | `intersection(line, plane)`, `intersection(plane, line)` | Point where the *line* meets the *plane*, if unique. |
 
 `intersection` returns `std::optional<Point<S>>`. If the line misses the plane
@@ -413,8 +413,8 @@ or lies in it, the result is `std::nullopt`.
 | `dir_of(line)` | Direction along the *line*. |
 | `plane.normal()` | Unit normal to the *plane*. |
 | `reversed(dir)` | Direction opposite to direction *dir*. |
-| `to_dir<S>(angle)` | 2D direction at the signed *angle* from +X toward +Y. |
-| `to_dir(angles)` | 3D direction specified by *angles* of type `EulerZY<S>`. |
+| `dir<S>(angle)` | 2D direction at the signed *angle* from +X toward +Y. |
+| `dir(angles)` | 3D direction specified by *angles* of type `EulerZY<S>`. |
 
 ### `Line<S>`
 

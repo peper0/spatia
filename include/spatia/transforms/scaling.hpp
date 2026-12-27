@@ -30,7 +30,7 @@ constexpr ScaleFactor positive_scale(Scalar factor) { return assure<scale_proper
 ///
 /// The factor must be positive and finite, so a scaling is always invertible. A negative uniform factor would
 /// also introduce a half turn in 2D or reverse handedness in 3D.
-/// Use @ref spatia::make_axis_scaling "make_axis_scaling" for a different, zero or negative factor along each axis and
+/// Use @ref spatia::axis_scaling "axis_scaling" for a different, zero or negative factor along each axis and
 /// @ref spatia::Reflection "Reflection" for a mirror image.
 ///
 /// @par Example
@@ -41,9 +41,9 @@ constexpr ScaleFactor positive_scale(Scalar factor) { return assure<scale_proper
 /// @snippet{trimleft} examples.cpp scaling_about_point
 ///
 /// @par Related functions
-/// - Convert with @ref spatia::to_similarity "to_similarity", @ref spatia::to_affine "to_affine" and
-///   @ref spatia::to_projective "to_projective".
-/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Convert with @ref spatia::similarity "similarity", @ref spatia::affine "affine" and
+///   @ref spatia::projective "projective".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::bidirectional "bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Scaling {
@@ -110,7 +110,7 @@ class Scaling {
 /// @f]
 ///
 /// @par Related functions
-/// - Create with @ref spatia::to_bidirectional "to_bidirectional".
+/// - Create with @ref spatia::bidirectional "bidirectional".
 /// - Swap the frames with @ref spatia::inverse "inverse".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 /// @see @ref spatia::Scaling for the forward mapping.
@@ -152,7 +152,7 @@ class BiScaling : public Scaling<A, B>, public Scaling<B, A> {
 
 template <class From, class To>
 Line<To> Scaling<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
-    return line_through((*this)(closest_point_to_origin(line)), (*this)(dir_of(line)));
+    return line_through((*this)(origin_projection_on(line)), (*this)(dir_of(line)));
 }
 
 template <class From, class To>

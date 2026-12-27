@@ -21,13 +21,13 @@ struct Camera  { static constexpr std::size_t dimension = 3; };
 struct World   { static constexpr std::size_t dimension = 3; };
 
 // The Camera axes are aligned with the World axes.
-auto camera_to_world = make_rigid(Point<World>{10.0, 20.0, 30.0}, EulerZYX<Camera, World>{});
+auto camera_to_world = rigid(Point<World>{10.0, 20.0, 30.0}, EulerZYX<Camera, World>{});
 
 auto transforms = combine(
     BiAffine<View, Picture>{Matrix<2, 2>{2.0, 0.0, 0.0, 2.0},
                             Vector<Picture>{320.0, 240.0}},
     BiPerspectiveProjection<Camera, Picture>{100.0, 100.0, 320.0, 240.0},
-    to_bidirectional(camera_to_world));
+    bidirectional(camera_to_world));
 
 // View pixel -> Picture pixel -> Camera direction -> World line:
 Line<World> ray = transforms.to<Line<World>>(Point<View>{0.0, 0.0});
@@ -79,7 +79,7 @@ Use `ab | bc` to build a transform from A to C. It has the same meaning as
 `bc * ab`. Use `value | ab` to apply a transform to a value.
 
 ```cpp
-const auto crop = make_translation<View>(Point<Picture>{100, 50});
+const auto crop = translation<View>(Point<Picture>{100, 50});
 const Point<View> click{20, 10};
 auto pixel = click | crop;  // Point<Picture>{120, 60}
 ```
@@ -179,7 +179,7 @@ input type selects the direction, so the two types must differ.
 
 ```cpp
 auto both = BiTransform{view_to_picture, picture_to_view};
-auto equivalent = to_bidirectional(scale);
+auto equivalent = bidirectional(scale);
 ```
 
 ## Complete project

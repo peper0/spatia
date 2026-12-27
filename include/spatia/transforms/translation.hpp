@@ -44,12 +44,12 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp translation
 ///
 /// @par Related functions
-/// - Create with @ref spatia::make_translation "make_translation" or
+/// - Create with @ref spatia::translation "translation" or
 ///   @ref spatia::as_translation "as_translation".
-/// - Convert with @ref spatia::to_rigid "to_rigid", @ref spatia::to_similarity "to_similarity",
-///   @ref spatia::to_affine "to_affine" and
-///   @ref spatia::to_projective "to_projective".
-/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Convert with @ref spatia::rigid "rigid", @ref spatia::similarity "similarity",
+///   @ref spatia::affine "affine" and
+///   @ref spatia::projective "projective".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::bidirectional "bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Translation {
@@ -68,11 +68,11 @@ class Translation {
 
     /// Use a zero offset between aligned frames.
     constexpr Translation() = default;
-    /// Low-level, prefer @ref spatia::make_translation "make_translation".
+    /// Low-level, prefer @ref spatia::translation "translation".
     ///
     /// Stores the offset from the destination origin to the source origin in destination coordinates.
     /// These functions are usually a better choice.
-    /// - @ref spatia::make_translation "make_translation" takes the position of the source origin.
+    /// - @ref spatia::translation "translation" takes the position of the source origin.
     /// - @ref spatia::as_translation "as_translation" converts a rigid or affine transform that keeps the axes.
     /// @throws std::invalid_argument If a displacement component is non-finite.
     constexpr explicit Translation(Vector<To> translation) : translation_(translation) {
@@ -141,8 +141,8 @@ class Translation {
 /// @f]
 ///
 /// @par Related functions
-/// - Create with @ref spatia::make_translation "make_translation" followed by
-///   @ref spatia::to_bidirectional "to_bidirectional".
+/// - Create with @ref spatia::translation "translation" followed by
+///   @ref spatia::bidirectional "bidirectional".
 /// - Swap the frames with @ref spatia::inverse "inverse".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 /// @see @ref spatia::Translation for the forward mapping.
@@ -163,8 +163,8 @@ class BiTranslation : public Translation<A, B>, public Translation<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     constexpr BiTranslation() : BiTranslation(Translation<A, B>{}) {}
-    /// Low-level, prefer @ref spatia::make_translation "make_translation" with
-    /// @ref spatia::to_bidirectional "to_bidirectional".
+    /// Low-level, prefer @ref spatia::translation "translation" with
+    /// @ref spatia::bidirectional "bidirectional".
     ///
     /// Stores an offset from A to B and its negative for the return path.
     constexpr explicit BiTranslation(Vector<B> translation) : BiTranslation(Translation<A, B>{translation}) {}
@@ -188,14 +188,14 @@ class BiTranslation : public Translation<A, B>, public Translation<B, A> {
 
 template <class From, class To>
 Line<To> Translation<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
-    return line_through((*this)(closest_point_to_origin(line)), (*this)(dir_of(line)));
+    return line_through((*this)(origin_projection_on(line)), (*this)(dir_of(line)));
 }
 
 template <class From, class To>
 Plane<To> Translation<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>>) const
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 {
-    return plane_through((*this)(closest_point_to_origin(plane)), (*this)(plane.normal()));
+    return plane_through((*this)(origin_projection_on(plane)), (*this)(plane.normal()));
 }
 
 }  // namespace spatia

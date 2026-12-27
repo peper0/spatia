@@ -24,7 +24,7 @@ namespace spatia {
 /// There is no public constructor, because the line stores its point closest to the origin.
 /// - Create with @ref spatia::line_through "line_through" or @ref spatia::line_through_origin "line_through_origin".
 /// - Read with @ref line_direction "dir_of" and
-///   @ref spatia::closest_point_to_origin(const Line<System>&) "closest_point_to_origin".
+///   @ref spatia::origin_projection_on(const Line<System>&) "origin_projection_on".
 template <class System>
 class Line {
    public:
@@ -42,7 +42,7 @@ class Line {
     friend Line<S> line_through(const Point<S>&, const Dir<S>&);
 
     template <class S>
-    friend Point<S> closest_point_to_origin(const Line<S>&);
+    friend Point<S> origin_projection_on(const Line<S>&);
 
     template <class S>
     friend Dir<S> dir_of(const Line<S>&);
@@ -66,7 +66,7 @@ Line<System> line_through_origin(const Dir<System>& direction);
 
 /// Return the orthogonal projection of the frame origin onto the line.
 template <class System>
-Point<System> closest_point_to_origin(const Line<System>& line);
+Point<System> origin_projection_on(const Line<System>& line);
 
 /// Return the unit direction that orients the line.
 ///
@@ -112,7 +112,7 @@ Line<System> line_through_origin(const Dir<System>& direction) {
 }
 
 template <class System>
-Point<System> closest_point_to_origin(const Line<System>& line) {
+Point<System> origin_projection_on(const Line<System>& line) {
     return line.closest_;
 }
 

@@ -28,7 +28,3 @@ python -m http.server --bind 127.0.0.1 --directory build/docs-preview/docs/html
 
 Visit `http://127.0.0.1:8000/` while the server is running. Rebuild the
 `spatia_docs` target after changing a page or a header.
-
-The [Docs workflow](https://github.com/peper0/spatia/actions/workflows/docs.yml)
-builds the site for pull requests and publishes the HTML directory to
-[GitHub Pages](https://peper0.github.io/spatia/) on pushes to `main`.

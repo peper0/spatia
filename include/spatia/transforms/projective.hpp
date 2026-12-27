@@ -61,9 +61,10 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp projective
 ///
 /// @par Related functions
-/// - Create from another transformation with @ref spatia::to_projective "to_projective".
+/// - Create from another transformation with @ref spatia::projective "projective".
+/// - Read the homogeneous matrix with @ref spatia::to_matrix(const Projective<From, To>&) "to_matrix".
 /// - Reverse a mapping between frames of equal dimension with @ref spatia::inverse "inverse" and
-///   @ref spatia::to_bidirectional "to_bidirectional".
+///   @ref spatia::bidirectional "bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Projective {
@@ -88,12 +89,9 @@ class Projective {
     /// Set the main diagonal to one and other entries to zero. This is the identity for equal dimensions.
     constexpr Projective() : matrix_(identity_homography()) {}
     /// Define the mapping by a homogeneous matrix whose last row determines the output weight.
-    /// To convert another transformation, use @ref spatia::to_projective "to_projective" instead.
+    /// To convert another transformation, use @ref spatia::projective "projective" instead.
     /// @throws std::invalid_argument If an entry is non-finite.
     constexpr explicit Projective(HomogeneousMatrix matrix) : matrix_(matrix) { validate(matrix_); }
-
-    /// Return the homogeneous matrix for composing this mapping with another projection.
-    constexpr const HomogeneousMatrix& to_matrix() const noexcept { return matrix_; }
 
     /// Find the finite image of a point. The output weight may be positive or negative.
     /// @throws std::invalid_argument If the weight is non-finite or its magnitude is at most machine epsilon.
@@ -118,6 +116,9 @@ class Projective {
     static constexpr HomogeneousMatrix identity_homography();
 
     HomogeneousMatrix matrix_;
+
+    template <class A, class B>
+    friend constexpr Matrix<dimension_v<B> + 1, dimension_v<A> + 1> to_matrix(const Projective<A, B>&) noexcept;
 };
 
 /// @}
@@ -139,8 +140,9 @@ class Projective {
 /// @snippet{trimleft} examples.cpp biprojective
 ///
 /// @par Related functions
-/// - Create with @ref spatia::to_projective "to_projective" followed by
-///   @ref spatia::to_bidirectional "to_bidirectional".
+/// - Create with @ref spatia::projective "projective" followed by
+///   @ref spatia::bidirectional "bidirectional".
+/// - Read the forward homogeneous matrix with @ref spatia::to_matrix(const BiProjective<A, B>&) "to_matrix".
 /// - Swap the frames with @ref spatia::inverse "inverse".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 /// @see @ref spatia::Projective for the forward mapping.
@@ -173,11 +175,21 @@ class BiProjective : public Projective<A, B>, public Projective<B, A> {
 
     using Projective<A, B>::operator();
     using Projective<B, A>::operator();
-    using Projective<A, B>::to_matrix;
 
     /// Exchange the forward and reverse mappings while retaining both directions.
     BiProjective<B, A> inverse() const { return BiProjective<B, A>{static_cast<const Projective<B, A>&>(*this)}; }
 };
+
+/// @name Exporting a homogeneous matrix (to_matrix)
+/// Return the matrix acting on homogeneous column vectors. Its overall scale has no effect on the mapping.
+/// For a BiProjective this is the forward mapping, from A to B.
+/// @{
+template <class From, class To>
+constexpr Matrix<dimension_v<To> + 1, dimension_v<From> + 1> to_matrix(const Projective<From, To>& transform) noexcept;
+
+template <class A, class B>
+constexpr Matrix<dimension_v<B> + 1, dimension_v<A> + 1> to_matrix(const BiProjective<A, B>& transform) noexcept;
+/// @}
 
 /// @}
 
@@ -199,7 +211,7 @@ Point<To> Projective<From, To>::operator()(const Point<From>& point, Tag<Point<T
 
 template <class From, class To>
 Line<To> Projective<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
-    const auto anchor = matrix_ * detail::to_homogeneous(closest_point_to_origin(line).to_vec());
+    const auto anchor = matrix_ * detail::to_homogeneous(origin_projection_on(line).to_vec());
     const auto direction = matrix_ * detail::to_homogeneous(to_vector(dir_of(line)).to_vec(), Scalar{});
     const Scalar anchor_weight = anchor[to_dimension];
     const Scalar direction_weight = direction[to_dimension];
@@ -249,6 +261,16 @@ Plane<To> Projective<From, To>::operator()(const Plane<From>& plane, Tag<Plane<T
         throw std::invalid_argument("Projective transform maps this plane to infinity");
     }
     return {dir_of(Vector<To>{normal}), -coefficients[3] / length};
+}
+
+template <class From, class To>
+constexpr Matrix<dimension_v<To> + 1, dimension_v<From> + 1> to_matrix(const Projective<From, To>& transform) noexcept {
+    return transform.matrix_;
+}
+
+template <class A, class B>
+constexpr Matrix<dimension_v<B> + 1, dimension_v<A> + 1> to_matrix(const BiProjective<A, B>& transform) noexcept {
+    return to_matrix(static_cast<const Projective<A, B>&>(transform));
 }
 
 }  // namespace spatia

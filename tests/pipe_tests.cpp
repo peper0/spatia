@@ -53,8 +53,8 @@ static_assert(!Pipes<decltype(ab), decltype([]() {})>);
 static_assert(!Pipes<decltype(ab), decltype([](B::Point, int) {})>);
 
 TEST(PipeTest, ComposesNativeTransformsAndMatchingCallableEdges) {
-    const auto first = make_translation<A>(B::Point{1, 0});
-    const auto second = make_translation<B>(C::Point{2, 0});
+    const auto first = translation<A>(B::Point{1, 0});
+    const auto second = translation<B>(C::Point{2, 0});
     const A::Point p{3, 5};
     static_assert(std::same_as<decltype(first | second), Translation<A, C>>);
     EXPECT_EQ((first | second)(p).x(), 6);
@@ -87,7 +87,7 @@ TEST(PipeTest, ReversesOnlyWhenRequested) {
     EXPECT_EQ((p | inverse(inverse(map)) | bc).x(), 4);
     EXPECT_EQ((map | bc)(p).x(), 4);
 
-    EXPECT_EQ((p | map | spatia::to_bidirectional(map)), p);
+    EXPECT_EQ((p | map | spatia::bidirectional(map)), p);
     const auto both = BiTransform{convert, back};
     EXPECT_EQ((p | both | both), p);
     const auto graph = combine(both, bc);

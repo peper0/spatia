@@ -176,7 +176,7 @@ constexpr const Similarity<A, B>& widen_to_similarity(const Similarity<A, B>& tr
 }
 template <class T>
 constexpr auto widen_to_similarity(const T& transform) {
-    return to_similarity(transform);
+    return similarity(transform);
 }
 template <class A, class B>
 constexpr const Affine<A, B>& widen_to_affine(const Affine<A, B>& transform) {
@@ -184,7 +184,7 @@ constexpr const Affine<A, B>& widen_to_affine(const Affine<A, B>& transform) {
 }
 template <class T>
 constexpr auto widen_to_affine(const T& transform) {
-    return to_affine(transform);
+    return affine(transform);
 }
 template <class A, class B>
 constexpr const Projective<A, B>& widen_to_projective(const Projective<A, B>& transform) {
@@ -192,7 +192,7 @@ constexpr const Projective<A, B>& widen_to_projective(const Projective<A, B>& tr
 }
 template <class T>
 constexpr auto widen_to_projective(const T& transform) {
-    return to_projective(transform);
+    return projective(transform);
 }
 
 }  // namespace detail
@@ -452,7 +452,7 @@ BiProjective<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab);
 
 template <class A, class B, class C>
 constexpr Rotation<A, C> operator*(const Rotation<B, C>& bc, const Rotation<A, B>& ab) {
-    return detail::Unchecked::construct<Rotation<A, C>>(bc.to_matrix() * ab.to_matrix());
+    return detail::Unchecked::construct<Rotation<A, C>>(to_matrix(bc) * to_matrix(ab));
 }
 
 template <class A, class B, class C>
@@ -462,12 +462,12 @@ constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rigid<A, B>& ab) {
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rotation<A, B>& ab) {
-    return detail::Unchecked::construct<Rigid<A, C>>(bc.rotation() * ab.to_matrix(), bc.origin_of_from_in_to());
+    return detail::Unchecked::construct<Rigid<A, C>>(bc.rotation() * to_matrix(ab), bc.origin_of_from_in_to());
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Rigid<A, B>& ab) {
-    return detail::Unchecked::construct<Rigid<A, C>>(bc.to_matrix() * ab.rotation(), bc(ab.origin_of_from_in_to()));
+    return detail::Unchecked::construct<Rigid<A, C>>(to_matrix(bc) * ab.rotation(), bc(ab.origin_of_from_in_to()));
 }
 
 template <class A, class B, class C>
@@ -495,44 +495,44 @@ constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rigid<A, B>& 
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rotation<A, B>& ab) {
-    return detail::Unchecked::construct<Rigid<A, C>>(ab.to_matrix(), bc(Point<B>{}));
+    return detail::Unchecked::construct<Rigid<A, C>>(to_matrix(ab), bc(Point<B>{}));
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Translation<A, B>& ab) {
-    return detail::Unchecked::construct<Rigid<A, C>>(bc.to_matrix(), bc(ab(Point<A>{})));
+    return detail::Unchecked::construct<Rigid<A, C>>(to_matrix(bc), bc(ab(Point<A>{})));
 }
 
 // A product with an affine map widens the other operand to its affine form.
 
 template <class A, class B, class C>
 constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Rigid<A, B>& ab) {
-    return bc * to_affine(ab);
+    return bc * affine(ab);
 }
 
 template <class A, class B, class C>
 constexpr Affine<A, C> operator*(const Rigid<B, C>& bc, const Affine<A, B>& ab) {
-    return to_affine(bc) * ab;
+    return affine(bc) * ab;
 }
 
 template <class A, class B, class C>
 constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Rotation<A, B>& ab) {
-    return bc * to_affine(ab);
+    return bc * affine(ab);
 }
 
 template <class A, class B, class C>
 constexpr Affine<A, C> operator*(const Rotation<B, C>& bc, const Affine<A, B>& ab) {
-    return to_affine(bc) * ab;
+    return affine(bc) * ab;
 }
 
 template <class A, class B, class C>
 constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Translation<A, B>& ab) {
-    return bc * to_affine(ab);
+    return bc * affine(ab);
 }
 
 template <class A, class B, class C>
 constexpr Affine<A, C> operator*(const Translation<B, C>& bc, const Affine<A, B>& ab) {
-    return to_affine(bc) * ab;
+    return affine(bc) * ab;
 }
 
 // Every product below reduces to multiplying the homogeneous matrices, so the
@@ -540,72 +540,72 @@ constexpr Affine<A, C> operator*(const Translation<B, C>& bc, const Affine<A, B>
 
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Projective<A, B>& ab) {
-    return Projective<A, C>{bc.to_matrix() * ab.to_matrix()};
+    return Projective<A, C>{to_matrix(bc) * to_matrix(ab)};
 }
 
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Affine<A, B>& ab) {
-    return bc * to_projective(ab);
+    return bc * projective(ab);
 }
 
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Rigid<A, B>& ab) {
-    return bc * to_projective(ab);
+    return bc * projective(ab);
 }
 
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Rotation<A, B>& ab) {
-    return bc * to_projective(ab);
+    return bc * projective(ab);
 }
 
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Translation<A, B>& ab) {
-    return bc * to_projective(ab);
+    return bc * projective(ab);
 }
 
 template <class A, class B, class C>
 Projective<A, C> operator*(const Affine<B, C>& bc, const Projective<A, B>& ab) {
-    return to_projective(bc) * ab;
+    return projective(bc) * ab;
 }
 
 template <class A, class B, class C>
 Projective<A, C> operator*(const Rigid<B, C>& bc, const Projective<A, B>& ab) {
-    return to_projective(bc) * ab;
+    return projective(bc) * ab;
 }
 
 template <class A, class B, class C>
 Projective<A, C> operator*(const Rotation<B, C>& bc, const Projective<A, B>& ab) {
-    return to_projective(bc) * ab;
+    return projective(bc) * ab;
 }
 
 template <class A, class B, class C>
 Projective<A, C> operator*(const Translation<B, C>& bc, const Projective<A, B>& ab) {
-    return to_projective(bc) * ab;
+    return projective(bc) * ab;
 }
 
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Projective<A, B>& ab) {
-    return to_projective(bc) * ab;
+    return projective(bc) * ab;
 }
 
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Affine<A, B>& ab) {
-    return to_projective(bc) * to_projective(ab);
+    return projective(bc) * projective(ab);
 }
 
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Rigid<A, B>& ab) {
-    return to_projective(bc) * to_projective(ab);
+    return projective(bc) * projective(ab);
 }
 
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Rotation<A, B>& ab) {
-    return to_projective(bc) * to_projective(ab);
+    return projective(bc) * projective(ab);
 }
 
 template <class A, class B, class Plane>
 Projective<A, Plane> operator*(const PerspectiveProjection<B, Plane>& bc, const Translation<A, B>& ab) {
-    return to_projective(bc) * to_projective(ab);
+    return projective(bc) * projective(ab);
 }
 
 template <class A, class B, class C>
@@ -697,7 +697,7 @@ constexpr Scaling<A, C> operator*(const Scaling<B, C>& bc, const Scaling<A, B>& 
 // they are parallel.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Reflection<B, C>& bc, const Reflection<A, B>& ab) {
-    return detail::Unchecked::construct<Rigid<A, C>>(to_similarity(bc).orthogonal() * to_similarity(ab).orthogonal(),
+    return detail::Unchecked::construct<Rigid<A, C>>(similarity(bc).orthogonal() * similarity(ab).orthogonal(),
                                                      bc(ab(Point<A>{})));
 }
 

@@ -22,11 +22,11 @@ namespace spatia {
 ///
 /// @par 2D directions
 /// Two nonzero vectors pointing the same way have the same direction, regardless of length.
-/// For a signed angle from +X toward +Y, pass the frame explicitly to @ref spatia::to_dir(Angle) "to_dir".
+/// For a signed angle from +X toward +Y, pass the frame explicitly to @ref spatia::dir(Angle) "dir".
 /// @snippet{trimleft} examples.cpp direction_2d
 ///
 /// @par 3D directions
-/// Supply a vector or use @ref spatia::EulerZY with @ref spatia::to_dir(const EulerZY<System>&) "to_dir".
+/// Supply a vector or use @ref spatia::EulerZY with @ref spatia::dir(const EulerZY<System>&) "dir".
 /// A positive angle about Z turns +X toward +Y. A positive angle about the rotated Y axis tilts +X′ toward −Z.
 /// @snippet{trimleft} examples.cpp direction_3d
 ///
@@ -38,8 +38,8 @@ namespace spatia {
 /// - Create from a displacement with @ref spatia::dir_of(const Vector<System>&) "dir_of". Give raw components a frame
 ///   first, as in `dir_of(Vector<Map>{components})`.
 /// - Create from a position with @ref spatia::dir_to "dir_to".
-/// - Create from angles with @ref spatia::to_dir(Angle) "to_dir" (2D) or
-///   @ref spatia::to_dir(const EulerZY<System>&) "to_dir" (3D).
+/// - Create from angles with @ref spatia::dir(Angle) "dir" (2D) or
+///   @ref spatia::dir(const EulerZY<System>&) "dir" (3D).
 /// - Read the components with @ref spatia::to_vector "to_vector".
 template <class System>
 class Dir {

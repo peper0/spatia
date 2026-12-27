@@ -86,26 +86,26 @@ int main() {
     const Point<Image> shifted_pixel = pixel + image_offset;
 
     const AziElev target_angles = EulerZY<GndNed>{30.0_deg, 10.0_deg};
-    const Dir<GndNed> target_direction = to_dir(target_angles);
+    const Dir<GndNed> target_direction = dir(target_angles);
     const AziElev restored_target = to_euler_zy(target_direction);
 
     const PanTilt body_angles = EulerZY<BodyNed>{15.0_deg, -5.0_deg};
-    const Dir<BodyNed> body_direction = to_dir(body_angles);
+    const Dir<BodyNed> body_direction = dir(body_angles);
 
     const YawPitchRoll attitude = EulerZYX<BodyNed, GndNed>{20.0_deg, 3.0_deg, -1.0_deg};
-    const Rotation<BodyNed, GndNed> body_to_ground = make_rotation(attitude);
+    const Rotation<BodyNed, GndNed> body_to_ground = rotation(attitude);
     const Dir<GndNed> transformed_direction = body_to_ground(body_direction);
     const YawPitchRoll restored_attitude = YawPitchRoll::from_transform(body_to_ground);
     const Quaternion attitude_quaternion = to_quaternion(body_to_ground);
 
     const PanTiltRoll camera_mount = EulerZYX<Camera, BodyNed>{2.0_deg, -10.0_deg, Angle{}};
-    const Rotation<Camera, BodyNed> camera_to_body = make_rotation(camera_mount);
+    const Rotation<Camera, BodyNed> camera_to_body = rotation(camera_mount);
     const Rotation<Camera, GndNed> camera_to_ground = body_to_ground * camera_to_body;
     const Rotation<Camera, GndNed> same_composition = camera_to_body | body_to_ground;
     const Rotation<GndNed, Camera> ground_to_camera = camera_to_ground.inverse();
 
     const Rotation<BodyNed, GndNedAtBodyOrigin> align_body{to_matrix(attitude)};
-    const auto place_body = make_translation<GndNedAtBodyOrigin>(Point<GndNed>{100.0, 50.0, -20.0});
+    const auto place_body = translation<GndNedAtBodyOrigin>(Point<GndNed>{100.0, 50.0, -20.0});
     const Rigid<BodyNed, GndNed> pose = place_body * align_body;
     const Point<GndNed> sensor_in_ground = pose(Point<BodyNed>{1.0, 0.0, 0.0});
 
@@ -121,6 +121,6 @@ int main() {
 
     // These examples intentionally do not compile:
     // Vector<GndNed>{} + Vector<BodyNed>{};
-    // Dir<BodyNed> wrong = to_dir(target_angles);
+    // Dir<BodyNed> wrong = dir(target_angles);
     // YawPitchRoll wrong = PanTiltRoll::from_transform(camera_to_body);
 }

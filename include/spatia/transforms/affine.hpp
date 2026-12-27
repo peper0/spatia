@@ -46,12 +46,12 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp affine
 ///
 /// @par Related functions
-/// - Create from another transformation with @ref spatia::to_affine "to_affine", or from a factor for each axis with
-///   @ref spatia::make_axis_scaling "make_axis_scaling".
-/// - Convert with @ref spatia::to_projective "to_projective".
+/// - Create from another transformation with @ref spatia::affine "affine", or from a factor for each axis with
+///   @ref spatia::axis_scaling "axis_scaling".
+/// - Convert with @ref spatia::projective "projective".
 /// - Narrow to a special case with @ref spatia::as_similarity "as_similarity", @ref spatia::as_rigid "as_rigid",
 ///   @ref spatia::as_rotation "as_rotation" and @ref spatia::as_translation "as_translation".
-/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::bidirectional "bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Affine {
@@ -74,7 +74,7 @@ class Affine {
     /// Use the identity linear map and zero offset.
     constexpr Affine() : linear_(identity_matrix<dimension>()) {}
     /// Apply the linear matrix first, then add a displacement expressed in the destination frame.
-    /// To convert a rotation, a translation or a rigid transform, use @ref spatia::to_affine "to_affine" instead.
+    /// To convert a rotation, a translation or a rigid transform, use @ref spatia::affine "affine" instead.
     /// @throws std::invalid_argument If a coefficient or offset is non-finite.
     constexpr Affine(Matrix<dimension, dimension> linear, Vector<To> translation)
         : linear_(linear), translation_(translation) {
@@ -146,7 +146,7 @@ class Affine {
 /// @f]
 ///
 /// @par Related functions
-/// - Create with @ref spatia::to_bidirectional "to_bidirectional".
+/// - Create with @ref spatia::bidirectional "bidirectional".
 /// - Swap the frames with @ref spatia::inverse "inverse".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 /// @see @ref spatia::Affine for the forward mapping.
@@ -170,7 +170,7 @@ class BiAffine : public Affine<A, B>, public Affine<B, A> {
     /// Map coincident frames with aligned axes in both directions.
     BiAffine() : BiAffine(Affine<A, B>{}) {}
     /// Build both mappings from an invertible linear matrix and the offset in B.
-    /// To add the reverse direction to an existing transformation, use @ref spatia::to_bidirectional "to_bidirectional"
+    /// To add the reverse direction to an existing transformation, use @ref spatia::bidirectional "bidirectional"
     /// instead.
     BiAffine(Matrix<dimension, dimension> linear, Vector<B> translation)
         : BiAffine(Affine<A, B>{linear, translation}) {}
@@ -192,7 +192,7 @@ class BiAffine : public Affine<A, B>, public Affine<B, A> {
 
 template <class From, class To>
 Line<To> Affine<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
-    return line_through((*this)(closest_point_to_origin(line)), (*this)(dir_of(line)));
+    return line_through((*this)(origin_projection_on(line)), (*this)(dir_of(line)));
 }
 
 template <class From, class To>
@@ -207,7 +207,7 @@ Plane<To> Affine<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>>)
 {
     // Normals transform by the inverse transpose, including under shear.
     const auto normal = transposed(spatia::inverse(linear_)) * to_vector(plane.normal()).to_vec();
-    return plane_through((*this)(closest_point_to_origin(plane)), dir_of(Vector<To>{normal}));
+    return plane_through((*this)(origin_projection_on(plane)), dir_of(Vector<To>{normal}));
 }
 
 }  // namespace spatia
