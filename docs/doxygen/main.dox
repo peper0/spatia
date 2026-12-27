@@ -17,12 +17,13 @@ for how to define a frame.
 
 Module | Use it to | Common types and operations
 ------ | --------- | ---------------------------
-@ref validation | Check data and geometric invariants | `is_valid`, `validate`, `satisfies`
 @ref algebra | Work with numerical components | @ref matrix "Matrix", @ref vec "Vec", @ref quaternion "Quaternion"
 @ref geometry | Describe objects in a frame | @ref point "Point", @ref vector "Vector", @ref dir "Dir", @ref line "Line", @ref plane "Plane"
 @ref transforms | Map objects between frames and convert their representations | @ref spatia::Rotation "Rotation", @ref spatia::Translation "Translation", @ref spatia::Rigid "Rigid", @ref spatia::Similarity "Similarity", @ref spatia::Affine "Affine", @ref spatia::Projective "Projective"
 @ref composition | Connect multiple frames | @ref spatia::Transform "Transform", @ref spatia::BiTransform "BiTransform", @ref spatia::combine "combine", @ref spatia::Composed "Composed"
 @ref testing | Compare values in tests | @ref spatia::matrix_near "matrix_near", @ref spatia::coordinates_near "coordinates_near"
+
+See @ref validation "Validation across modules" for `is_valid`, `validate` and `satisfies`.
 
 Browse the <a href="annotated.html">class index</a> or
 <a href="files.html">headers</a>. See the
@@ -309,7 +310,7 @@ Browse the <a href="annotated.html">class index</a> or
  */
 
 /** @defgroup validation Validation
- * @brief Check the current contents of algebraic values, geometric objects and built-in maps.
+ * @brief Check values from algebra, geometry and transforms using their applicable contracts.
  *
  * Include the umbrella header for the layer you use. `<spatia/algebra.hpp>` also provides
  * the generic validation protocol for application types. A successful check applies to the
