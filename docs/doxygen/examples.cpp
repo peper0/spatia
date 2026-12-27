@@ -422,7 +422,7 @@ int main() {
         struct Viewport : CoordinateSystem<Viewport, 2> {};
         struct Scene : CoordinateSystem<Scene, 2> {};
 
-        Affine<Viewport, Scene> viewport_to_scene{Matrix<2, 2>{2, 0, 0, 3}, Vector<Scene>{10, 20}};
+        Affine<Viewport, Scene> viewport_to_scene = affine<Viewport>(Point<Scene>{10, 20}, Matrix<2, 2>{2, 0, 0, 3});
         auto in_scene = viewport_to_scene(Point<Viewport>{4, 5});  // (18, 35)
         auto viewport_scene = bidirectional(viewport_to_scene);
         auto in_viewport = viewport_scene(in_scene);  // (4, 5)
@@ -435,9 +435,9 @@ int main() {
         struct Millimetres : CoordinateSystem<Millimetres, 3> {};
         struct Metres : CoordinateSystem<Metres, 3> {};
 
-        Scaling<Metres, Millimetres> to_millimetres{1000};     // One metre is 1000 mm
-        auto part = to_millimetres(Point<Metres>{2, 0.5, 1});  // (2000, 500, 1000)
-        auto in_metres = inverse(to_millimetres)(part);        // Approximately (2, 0.5, 1)
+        Scaling<Metres, Millimetres> to_millimetres = scaling<Metres, Millimetres>(1000);  // One metre is 1000 mm
+        auto part = to_millimetres(Point<Metres>{2, 0.5, 1});                              // (2000, 500, 1000)
+        auto in_metres = inverse(to_millimetres)(part);                                    // Approximately (2, 0.5, 1)
         //! [scaling]
         if (part != Point<Millimetres>{2000, 500, 1000}) return 1;
         if (norm(in_metres - Point<Metres>{2, 0.5, 1}) > 1e-12) return 1;
@@ -452,7 +452,7 @@ int main() {
         Point<Image> fixed{4, 3};
         auto centred_to_image = translation<Centred>(fixed);
         Similarity<Image, Zoomed> zoom =
-            inverse(centred_to_image) | Scaling<Centred, Centred>{2} | translation<Centred>(Point<Zoomed>{4, 3});
+            inverse(centred_to_image) | scaling<Centred, Centred>(2) | translation<Centred>(Point<Zoomed>{4, 3});
         auto stays = zoom(fixed);               // (4, 3)
         auto moves = zoom(Point<Image>{5, 3});  // (6, 3)
         //! [scaling_about_point]
@@ -519,7 +519,8 @@ int main() {
         struct Ground : CoordinateSystem<Ground, 2> {};
 
         // The last row makes the scale depend on the position.
-        BiProjective<Photo, Ground> photo_ground{Matrix<3, 3>{2, 0, 0, 0, 2, 0, 0, 0.5, 1}};
+        BiProjective<Photo, Ground> photo_ground =
+            bidirectional(projective<Photo, Ground>(Matrix<3, 3>{2, 0, 0, 0, 2, 0, 0, 0.5, 1}));
         Point<Ground> on_ground = photo_ground(Point<Photo>{3, 2});  // (3, 2)
         Point<Photo> in_photo = photo_ground(Point<Ground>{3, 2});   // (3, 2)
         //! [biprojective]

@@ -66,17 +66,17 @@ Browse the <a href="annotated.html">class index</a> or
  *
  * @section creating_transforms Creating transformations
  *
- * Prefer these functions to the constructors, which take only the stored matrices, vectors and parameters.
- *
  * Function | Creates | From
  * -------- | ------- | ----
- * @ref spatia::rotation "rotation" | @ref spatia::Rotation "Rotation" | an angle in 2D, a quaternion or Euler angles
+ * @ref spatia::rotation "rotation" | @ref spatia::Rotation "Rotation" | an angle in 2D, a quaternion, Euler angles or a rotation matrix
  * @ref spatia::translation "translation" | @ref spatia::Translation "Translation" | the position of the source origin
- * @ref spatia::rigid "rigid" | @ref spatia::Rigid "Rigid" | the position of the source origin and an angle in 2D, a quaternion or Euler angles
- * @ref spatia::Scaling "Scaling" constructor | @ref spatia::Scaling "Scaling" | one positive factor
+ * @ref spatia::rigid "rigid" | @ref spatia::Rigid "Rigid" | the position of the source origin and an orientation, given as for a rotation
+ * @ref spatia::scaling "scaling" | @ref spatia::Scaling "Scaling" | one positive factor
  * @ref spatia::axis_scaling "axis_scaling" | @ref spatia::Affine "Affine" | a factor for each axis
  * @ref spatia::reflection_across "reflection_across" | @ref spatia::Reflection "Reflection" | the mirror, a line in 2D or a plane in 3D
  * @ref spatia::similarity "similarity" | @ref spatia::Similarity "Similarity" | the same as a rigid transform, and a positive scale
+ * @ref spatia::affine "affine" | @ref spatia::Affine "Affine" | the position of the source origin and a linear matrix
+ * @ref spatia::projective "projective" | @ref spatia::Projective "Projective" | a homogeneous matrix
  * @ref spatia::bidirectional "bidirectional" | the matching `Bi` type | a unidirectional transformation
  *
  * @section transform_relations Relations between transformations
@@ -159,7 +159,7 @@ Browse the <a href="annotated.html">class index</a> or
  * @ref spatia::EulerZYX "EulerZYX" | @ref spatia::rotation "rotation" | @ref spatia::to_euler_zyx "to_euler_zyx"
  * @ref spatia::Quaternion "Quaternion" | @ref spatia::rotation "rotation" | @ref spatia::to_quaternion "to_quaternion"
  * @ref spatia::Angle "Angle" in 2D | @ref spatia::rotation "rotation" | @ref spatia::to_angle "to_angle"
- * @ref spatia::Matrix "Matrix" | @ref spatia::Rotation "Rotation" constructor | @ref spatia::to_matrix "to_matrix"
+ * @ref spatia::Matrix "Matrix" | @ref spatia::rotation "rotation" | @ref spatia::to_matrix "to_matrix"
  *
  * Convert a rotation to a quaternion and back.
  * Supply both frames when converting back because the quaternion carries neither.

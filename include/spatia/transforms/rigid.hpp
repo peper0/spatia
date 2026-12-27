@@ -75,22 +75,6 @@ class Rigid {
 
     /// Use identity rotation and coincident origins.
     constexpr Rigid() : rotation_(identity_matrix<dimension>()) {}
-    /// Low-level, prefer @ref spatia::rigid "rigid" unless you already have a rotation matrix.
-    ///
-    /// Supply a proper rotation and the source origin in the destination frame. The matrix must meet the same
-    /// requirements as in @ref spatia::Rotation "Rotation".
-    /// These functions are usually a better choice.
-    /// - @ref spatia::rigid "rigid" takes the source origin and an angle in 2D, a quaternion or Euler angles.
-    ///   It also converts a rotation or a translation.
-    /// - @ref spatia::as_rigid "as_rigid" converts an affine transform.
-    ///
-    /// Combine a separate rotation and translation with `|` or `*`.
-    /// @throws std::invalid_argument If the matrix is not a proper rotation or a coordinate is non-finite.
-    constexpr Rigid(Matrix<dimension, dimension> rotation, Point<To> origin_of_from_in_to)
-        : Rigid(detail::Unchecked{},
-                assure<invariant::special_orthogonal>(
-                    rotation, "matrix", "Cannot create a Rigid (nearest_rotation_matrix fits inexact data)"),
-                origin_of_from_in_to) {}
 
     /// Return the matrix applied to displacements.
     constexpr const Matrix<dimension, dimension>& rotation() const noexcept { return rotation_; }
@@ -200,13 +184,6 @@ class BiRigid : public Rigid<A, B>, public Rigid<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     constexpr BiRigid() : BiRigid(Rigid<A, B>{}) {}
-    /// Low-level, prefer @ref spatia::rigid "rigid" with @ref spatia::bidirectional "bidirectional".
-    ///
-    /// Supply a proper rotation from A to B and the A origin in B. The reverse motion follows from them.
-    /// @throws std::invalid_argument If the matrix is not a proper rotation or a coordinate is non-finite.
-    constexpr BiRigid(Matrix<dimension, dimension> rotation, Point<B> origin_of_a_in_b)
-        : BiRigid(Rigid<A, B>{rotation, origin_of_a_in_b}) {}
-
     /// Make the given mapping available in both directions.
     constexpr BiRigid(Rigid<A, B> forward) : Rigid<A, B>(forward), Rigid<B, A>(forward.inverse()) {}
 

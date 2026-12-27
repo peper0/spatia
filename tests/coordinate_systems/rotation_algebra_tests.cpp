@@ -102,8 +102,8 @@ TEST(TransformCompositionTest, RotationFollowedByRotationStaysRotation) {
 TEST(TransformCompositionTest, SelectedRigidCombinationsStayRigid) {
     const auto rotation_ab = rotation(EulerZYX<FrameA, FrameB>{from_radians(0.3), Angle{}, Angle{}});
     const auto rotation_bc = rotation(EulerZYX<FrameB, FrameC>{Angle{}, from_radians(-0.4), Angle{}});
-    const Rigid<FrameA, FrameB> rigid_ab{to_matrix(rotation_ab), Point<FrameB>{1.0, 2.0, 3.0}};
-    const Rigid<FrameB, FrameC> rigid_bc{to_matrix(rotation_bc), Point<FrameC>{4.0, 5.0, 6.0}};
+    const auto rigid_ab = rigid<FrameA>(Point<FrameB>{1.0, 2.0, 3.0}, to_matrix(rotation_ab));
+    const auto rigid_bc = rigid<FrameB>(Point<FrameC>{4.0, 5.0, 6.0}, to_matrix(rotation_bc));
     const FrameA::Point input{2.0, -1.0, 0.5};
 
     const auto rotation_then_rigid = rigid_bc * rotation_ab;
@@ -127,8 +127,8 @@ TEST(TransformCompositionTest, SelectedRigidCombinationsStayRigid) {
 }
 
 TEST(TransformCompositionTest, AffineFollowedByAffineStaysAffine) {
-    const Affine<PlaneA, PlaneB> first{SquareMatrix<2>{2.0, 0.0, 0.0, 3.0}, PlaneB::Vector{1.0, 2.0}};
-    const Affine<PlaneB, PlaneC> second{SquareMatrix<2>{1.0, 0.5, -0.25, 1.0}, PlaneC::Vector{-3.0, 4.0}};
+    const auto first = affine<PlaneA>(PlaneB::Point{1.0, 2.0}, SquareMatrix<2>{2.0, 0.0, 0.0, 3.0});
+    const auto second = affine<PlaneB>(PlaneC::Point{-3.0, 4.0}, SquareMatrix<2>{1.0, 0.5, -0.25, 1.0});
     const auto combined = second * first;
     const PlaneA::Point input{2.0, -1.0};
 
@@ -155,8 +155,8 @@ void expect_affine_product(const Second& second, const First& first) {
 }
 
 TEST(TransformCompositionTest, AffineCombinesWithEveryNarrowerKind) {
-    const Affine<PlaneA, PlaneB> affine_ab{SquareMatrix<2>{2.0, 1.0, 0.0, 3.0}, PlaneB::Vector{1.0, 2.0}};
-    const Affine<PlaneB, PlaneC> affine_bc{SquareMatrix<2>{1.0, 0.5, -0.25, 1.0}, PlaneC::Vector{-3.0, 4.0}};
+    const auto affine_ab = affine<PlaneA>(PlaneB::Point{1.0, 2.0}, SquareMatrix<2>{2.0, 1.0, 0.0, 3.0});
+    const auto affine_bc = affine<PlaneB>(PlaneC::Point{-3.0, 4.0}, SquareMatrix<2>{1.0, 0.5, -0.25, 1.0});
     const auto rotation_ab = rotation<PlaneA, PlaneB>(from_radians(0.3));
     const auto rotation_bc = rotation<PlaneB, PlaneC>(from_radians(-0.7));
     const auto translation_ab = translation<PlaneA>(PlaneB::Point{5.0, -6.0});
@@ -225,7 +225,7 @@ TEST(BiTransformTest, RotationExposesBothDirectionsFromOneObject) {
 
 TEST(BiTransformTest, RigidRoundTripsPoints) {
     const Point<FrameB> origin_of_a_in_b{1.0, 2.0, 3.0};
-    const BiRigid<FrameA, FrameB> both{rotation_z(from_radians(0.4)), origin_of_a_in_b};
+    const auto both = bidirectional(rigid<FrameA>(origin_of_a_in_b, rotation_z(from_radians(0.4))));
 
     EXPECT_EQ(both.origin_of_from_in_to(), origin_of_a_in_b);
     EXPECT_EQ(both(Point<FrameA>{}), origin_of_a_in_b);
@@ -237,7 +237,7 @@ TEST(BiTransformTest, RigidRoundTripsPoints) {
 }
 
 TEST(RigidTest, ComposesTranslationThenRotation) {
-    constexpr Rotation<PlaneB, PlaneC> turn{Matrix<2, 2>{0.0, -1.0, 1.0, 0.0}};
+    constexpr auto turn = rotation<PlaneB, PlaneC>(Matrix<2, 2>{0.0, -1.0, 1.0, 0.0});
     constexpr auto shift = translation<PlaneA>(Point<PlaneB>{1.0, 2.0});
     constexpr auto pose = shift | turn;
 
@@ -252,7 +252,7 @@ TEST(RigidTest, ComposesTranslationThenRotation) {
 }
 
 TEST(BiTransformTest, MakesComposedRigidBidirectional) {
-    const Rotation<FrameB, FrameC> turn{rotation_z(from_degrees(90.0))};
+    const auto turn = rotation<FrameB, FrameC>(rotation_z(from_degrees(90.0)));
     const auto shift = translation<FrameA>(Point<FrameB>{1.0, 2.0, 3.0});
     const auto both = bidirectional(shift | turn);
 
@@ -275,15 +275,15 @@ TEST(Rotation2DTest, RotatesInThePlaneAndRoundTripsAngle) {
     const BiRotation<PlaneA, PlaneB> both{turn};
     expect_coordinates_near(both(rotated), 1.0, 0.0);
 
-    const Rigid<PlaneA, PlaneB> pose{to_matrix(turn), Point<PlaneB>{10.0, 20.0}};
+    const auto pose = rigid<PlaneA>(Point<PlaneB>{10.0, 20.0}, to_matrix(turn));
     EXPECT_EQ(pose(Point<PlaneA>{}), pose.origin_of_from_in_to());
     expect_coordinates_near(pose(Point<PlaneA>{1.0, 0.0}), 10.0, 21.0);
     expect_coordinates_near(pose.inverse()(Point<PlaneB>{10.0, 21.0}), 1.0, 0.0);
 }
 
 TEST(TranslationTest, RetagsVectorsAndMovesOnlyPoints) {
-    const Translation<PlaneA, PlaneB> first{Vector<PlaneB>{10.0, 20.0}};
-    const Translation<PlaneB, PlaneC> second{Vector<PlaneC>{-2.0, 3.0}};
+    const auto first = translation<PlaneA>(Point<PlaneB>{10.0, 20.0});
+    const auto second = translation<PlaneB>(Point<PlaneC>{-2.0, 3.0});
     const auto combined = second * first;
 
     expect_coordinates_near(combined(Point<PlaneA>{1.0, 2.0}), 9.0, 25.0);
@@ -294,10 +294,10 @@ TEST(TranslationTest, RetagsVectorsAndMovesOnlyPoints) {
 TEST(TranslationTest, MixesWithRotationsAndRigidTransformsIntoRigid) {
     const auto quarter_turn_ab = rotation<PlaneA, PlaneB>(from_degrees(90.0));
     const auto quarter_turn_bc = rotation<PlaneB, PlaneC>(from_degrees(90.0));
-    const Translation<PlaneA, PlaneB> translation_ab{Vector<PlaneB>{1.0, 2.0}};
-    const Translation<PlaneB, PlaneC> translation_bc{Vector<PlaneC>{10.0, 20.0}};
-    const Rigid<PlaneA, PlaneB> rigid_ab{to_matrix(quarter_turn_ab), translation_ab(Point<PlaneA>{})};
-    const Rigid<PlaneB, PlaneC> rigid_bc{to_matrix(quarter_turn_bc), translation_bc(Point<PlaneB>{})};
+    const auto translation_ab = translation<PlaneA>(Point<PlaneB>{1.0, 2.0});
+    const auto translation_bc = translation<PlaneB>(Point<PlaneC>{10.0, 20.0});
+    const auto rigid_ab = rigid<PlaneA>(translation_ab(Point<PlaneA>{}), to_matrix(quarter_turn_ab));
+    const auto rigid_bc = rigid<PlaneB>(translation_bc(Point<PlaneB>{}), to_matrix(quarter_turn_bc));
     const Point<PlaneA> input{3.0, 4.0};
 
     const auto rotation_then_translation = translation_bc * quarter_turn_ab;

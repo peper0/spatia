@@ -46,8 +46,8 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp affine
 ///
 /// @par Related functions
-/// - Create from another transformation with @ref spatia::affine "affine", or from a factor for each axis with
-///   @ref spatia::axis_scaling "axis_scaling".
+/// - Create from an origin and a matrix or from another transformation with @ref spatia::affine "affine".
+/// - Create from a factor for each axis with @ref spatia::axis_scaling "axis_scaling".
 /// - Convert with @ref spatia::projective "projective".
 /// - Narrow to a special case with @ref spatia::as_similarity "as_similarity", @ref spatia::as_rigid "as_rigid",
 ///   @ref spatia::as_rotation "as_rotation" and @ref spatia::as_translation "as_translation".
@@ -73,14 +73,6 @@ class Affine {
 
     /// Use the identity linear map and zero offset.
     constexpr Affine() : linear_(identity_matrix<dimension>()) {}
-    /// Apply the linear matrix first, then add a displacement expressed in the destination frame.
-    /// To convert a rotation, a translation or a rigid transform, use @ref spatia::affine "affine" instead.
-    /// @throws std::invalid_argument If a coefficient or offset is non-finite.
-    constexpr Affine(Matrix<dimension, dimension> linear, Vector<To> translation)
-        : linear_(linear), translation_(translation) {
-        validate(linear_);
-        validate(translation_.to_vec());
-    }
 
     /// Return the linear part, excluding the offset.
     constexpr const Matrix<dimension, dimension>& linear() const noexcept { return linear_; }
@@ -109,6 +101,18 @@ class Affine {
     Affine<To, From> inverse() const;
 
    private:
+    template <class, class>
+    friend class Affine;
+
+    template <class A, class B>
+    friend constexpr Affine<A, B> affine(const Point<B>&, const Matrix<dimension_v<A>, dimension_v<A>>&);
+
+    constexpr Affine(const Matrix<dimension, dimension>& linear, const Vector<To>& translation)
+        : linear_(linear), translation_(translation) {
+        validate(linear_);
+        validate(translation_.to_vec());
+    }
+
     Matrix<dimension, dimension> linear_;
     Vector<To> translation_;
 };
@@ -169,11 +173,6 @@ class BiAffine : public Affine<A, B>, public Affine<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     BiAffine() : BiAffine(Affine<A, B>{}) {}
-    /// Build both mappings from an invertible linear matrix and the offset in B.
-    /// To add the reverse direction to an existing transformation, use @ref spatia::bidirectional "bidirectional"
-    /// instead.
-    BiAffine(Matrix<dimension, dimension> linear, Vector<B> translation)
-        : BiAffine(Affine<A, B>{linear, translation}) {}
     /// Make the given mapping available in both directions.
     BiAffine(Affine<A, B> forward) : Affine<A, B>(forward), Affine<B, A>(forward.inverse()) {}
 
@@ -198,7 +197,7 @@ Line<To> Affine<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) con
 template <class From, class To>
 Affine<To, From> Affine<From, To>::inverse() const {
     const auto inverse_linear = spatia::inverse(linear_);
-    return {inverse_linear, Vector<From>{inverse_linear * (-translation_).to_vec()}};
+    return Affine<To, From>(inverse_linear, Vector<From>{inverse_linear * (-translation_).to_vec()});
 }
 
 template <class From, class To>

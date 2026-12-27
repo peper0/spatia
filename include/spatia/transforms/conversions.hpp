@@ -55,6 +55,12 @@ Rotation<From, To> rotation(const Quaternion& orientation_of_from_in_to);
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Rotation<From, To> rotation(Angle angle_of_from_in_to);
+
+/// Take a matrix with orthonormal columns and determinant +1. The columns are the source axes in the destination frame.
+/// Use @ref spatia::nearest_rotation_matrix "nearest_rotation_matrix" to fit one to measured or rounded data.
+/// @throws std::invalid_argument If the matrix is not a proper rotation.
+template <class From, class To>
+constexpr Rotation<From, To> rotation(const Matrix<dimension_v<From>, dimension_v<From>>& axes_of_from_in_to);
 /// @}
 
 /// Place the source frame by the position of its origin in the destination frame. Both frames have aligned axes.
@@ -63,11 +69,17 @@ Rotation<From, To> rotation(Angle angle_of_from_in_to);
 template <class From, class To>
 constexpr Translation<From, To> translation(const Point<To>& origin_of_from_in_to);
 
+/// Scale all axes by the length of one source unit in destination units. The frames share their origin.
+/// @throws std::invalid_argument If the factor is not positive and finite.
+/// @snippet{trimleft} examples.cpp scaling
+template <class From, class To>
+constexpr Scaling<From, To> scaling(Scalar factor);
+
 /// @name Placing a frame (rigid)
 /// Place the source frame by the position of its origin and the orientation of its axes, both in the destination
 /// frame. The source origin always maps to the given point.
 ///
-/// Give the orientation as an angle in 2D, or as a quaternion or intrinsic Euler angles in 3D.
+/// Give the orientation as an angle in 2D, as a quaternion or intrinsic Euler angles in 3D, or as a rotation matrix.
 /// They have the same meaning as in @ref spatia::rotation "rotation".
 /// The destination frame follows from the point. Euler angles determine the source frame as well.
 /// @throws std::invalid_argument If an origin coordinate, angle or quaternion norm is non-finite.
@@ -93,6 +105,11 @@ Rigid<From, To> rigid(const Point<To>& origin_of_from_in_to, const Quaternion& o
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Rigid<From, To> rigid(const Point<To>& origin_of_from_in_to, const EulerZYX<From, To>& angles_of_from_in_to);
+
+/// @throws std::invalid_argument If the matrix is not a proper rotation or an origin coordinate is non-finite.
+template <class From, class To>
+constexpr Rigid<From, To> rigid(const Point<To>& origin_of_from_in_to,
+                                const Matrix<dimension_v<From>, dimension_v<From>>& axes_of_from_in_to);
 /// @}
 
 /// @name Constructing a similarity (similarity)
@@ -116,7 +133,26 @@ template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, const EulerZYX<From, To>& angles_of_from_in_to,
                                 Scalar scale);
+
+/// Take an orthogonal matrix, which can include a reflection.
+/// @throws std::invalid_argument If the matrix is not orthogonal, the scale is nonpositive or an input is non-finite.
+template <class From, class To>
+constexpr Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to,
+                                          const Matrix<dimension_v<From>, dimension_v<From>>& orthogonal, Scalar scale);
 /// @}
+
+/// Place the source origin in the destination frame and map displacements from it by the linear matrix.
+/// The columns are the images of the source unit vectors.
+/// @throws std::invalid_argument If a coefficient or an origin coordinate is non-finite.
+/// @snippet{trimleft} examples.cpp affine
+template <class From, class To>
+constexpr Affine<From, To> affine(const Point<To>& origin_of_from_in_to,
+                                  const Matrix<dimension_v<From>, dimension_v<From>>& linear);
+
+/// Take a homogeneous matrix acting on column vectors. Its last row determines the output weight.
+/// @throws std::invalid_argument If an entry is non-finite.
+template <class From, class To>
+constexpr Projective<From, To> projective(const Matrix<dimension_v<To> + 1, dimension_v<From> + 1>& homogeneous_matrix);
 
 /// @name Scaling each axis separately (axis_scaling)
 /// Scale each axis by its own factor about the shared origin.
@@ -125,7 +161,7 @@ Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, const Eul
 /// transforms points and displacements. It throws std::invalid_argument for a plane, for its inverse and
 /// for a direction or a line that collapses.
 ///
-/// Use @ref spatia::Scaling "Scaling" for equal factors. It preserves angles and stays a
+/// Use @ref spatia::scaling "scaling" for equal factors. It preserves angles and stays a
 /// @ref spatia::Similarity "Similarity" when composed with a rotation.
 /// @throws std::invalid_argument If a factor is non-finite.
 /// @snippet{trimleft} examples.cpp axis_scaling
@@ -275,32 +311,40 @@ template <class From, class To>
 constexpr Rigid<From, To> rigid(const Translation<From, To>& transform);
 /// @}
 
+namespace detail {
+
+// Leading template parameter of an overload that always deduces its frames. It keeps the overload out of a call such
+// as projective<A, B>(matrix), which would otherwise instantiate transforms between frames of unsupported dimensions.
+enum class DeduceFrames { only };
+
+}  // namespace detail
+
 /// @name Homogeneous representation (projective)
 /// Embed the mapping in a homogeneous matrix. Affine maps and their special cases preserve unit weight. Perspective
 /// projection uses the input Z coordinate as the weight in a 3 × 4 matrix.
 /// @{
-template <class From, class To>
+template <detail::DeduceFrames = detail::DeduceFrames::only, class From, class To>
 Projective<From, To> projective(const Affine<From, To>& transform);
 
-template <class From, class To>
+template <detail::DeduceFrames = detail::DeduceFrames::only, class From, class To>
 Projective<From, To> projective(const Rigid<From, To>& transform);
 
-template <class From, class To>
+template <detail::DeduceFrames = detail::DeduceFrames::only, class From, class To>
 Projective<From, To> projective(const Rotation<From, To>& transform);
 
-template <class From, class To>
+template <detail::DeduceFrames = detail::DeduceFrames::only, class From, class To>
 Projective<From, To> projective(const Translation<From, To>& transform);
 
-template <class From, class To>
+template <detail::DeduceFrames = detail::DeduceFrames::only, class From, class To>
 Projective<From, To> projective(const Scaling<From, To>& transform);
 
-template <class From, class To>
+template <detail::DeduceFrames = detail::DeduceFrames::only, class From, class To>
 Projective<From, To> projective(const Reflection<From, To>& transform);
 
-template <class From, class To>
+template <detail::DeduceFrames = detail::DeduceFrames::only, class From, class To>
 Projective<From, To> projective(const Similarity<From, To>& transform);
 
-template <class FromSpace, class ToPlane>
+template <detail::DeduceFrames = detail::DeduceFrames::only, class FromSpace, class ToPlane>
 Projective<FromSpace, ToPlane> projective(const PerspectiveProjection<FromSpace, ToPlane>& transform);
 /// @}
 
@@ -375,7 +419,47 @@ Rotation<From, To> rotation(const Quaternion& orientation_of_from_in_to) {
 
 template <class From, class To>
 constexpr Translation<From, To> translation(const Point<To>& origin_of_from_in_to) {
-    return Translation<From, To>{origin_of_from_in_to - Point<To>{}};
+    return Translation<From, To>(origin_of_from_in_to - Point<To>{});
+}
+
+template <class From, class To>
+constexpr Scaling<From, To> scaling(Scalar factor) {
+    return Scaling<From, To>(factor);
+}
+
+template <class From, class To>
+constexpr Rotation<From, To> rotation(const Matrix<dimension_v<From>, dimension_v<From>>& axes_of_from_in_to) {
+    return detail::Unchecked::construct<Rotation<From, To>>(assure<invariant::special_orthogonal>(
+        axes_of_from_in_to, "matrix", "Cannot create a Rotation (nearest_rotation_matrix fits inexact data)"));
+}
+
+template <class From, class To>
+constexpr Rigid<From, To> rigid(const Point<To>& origin_of_from_in_to,
+                                const Matrix<dimension_v<From>, dimension_v<From>>& axes_of_from_in_to) {
+    return detail::Unchecked::construct<Rigid<From, To>>(
+        assure<invariant::special_orthogonal>(axes_of_from_in_to, "matrix",
+                                              "Cannot create a Rigid (nearest_rotation_matrix fits inexact data)"),
+        origin_of_from_in_to);
+}
+
+template <class From, class To>
+constexpr Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to,
+                                          const Matrix<dimension_v<From>, dimension_v<From>>& orthogonal,
+                                          Scalar scale) {
+    return detail::Unchecked::construct<Similarity<From, To>>(
+        origin_of_from_in_to, assure<invariant::orthogonal>(orthogonal, "matrix", "Cannot create a Similarity"), scale);
+}
+
+template <class From, class To>
+constexpr Affine<From, To> affine(const Point<To>& origin_of_from_in_to,
+                                  const Matrix<dimension_v<From>, dimension_v<From>>& linear) {
+    return Affine<From, To>(linear, origin_of_from_in_to - Point<To>{});
+}
+
+template <class From, class To>
+constexpr Projective<From, To> projective(
+    const Matrix<dimension_v<To> + 1, dimension_v<From> + 1>& homogeneous_matrix) {
+    return Projective<From, To>(homogeneous_matrix);
 }
 
 template <class From, class To>
@@ -423,13 +507,13 @@ Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, const Eul
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y) {
-    return {Matrix<2, 2>{x, 0, 0, y}, Vector<To>{}};
+    return affine<From>(Point<To>{}, Matrix<2, 2>{x, 0, 0, y});
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y, Scalar z) {
-    return {Matrix<3, 3>{x, 0, 0, 0, y, 0, 0, 0, z}, Vector<To>{}};
+    return affine<From>(Point<To>{}, Matrix<3, 3>{x, 0, 0, 0, y, 0, 0, 0, z});
 }
 
 template <class From, class To>
@@ -526,17 +610,17 @@ BiPerspectiveProjection<ToSpace, FromPlane> bidirectional(
 
 template <class From, class To>
 constexpr Affine<From, To> affine(const Rotation<From, To>& transform) {
-    return {to_matrix(transform), Vector<To>{}};
+    return affine<From>(Point<To>{}, to_matrix(transform));
 }
 
 template <class From, class To>
 constexpr Affine<From, To> affine(const Translation<From, To>& transform) {
-    return {identity_matrix<dimension_v<From>>(), transform.translation()};
+    return affine<From>(transform(Point<From>{}), identity_matrix<dimension_v<From>>());
 }
 
 template <class From, class To>
 constexpr Affine<From, To> affine(const Rigid<From, To>& transform) {
-    return {transform.rotation(), transform.origin_of_from_in_to() - Point<To>{}};
+    return affine<From>(transform.origin_of_from_in_to(), transform.rotation());
 }
 
 namespace detail {
@@ -577,8 +661,8 @@ constexpr Affine<From, To> affine(const Reflection<From, To>& transform) {
 
 template <class From, class To>
 constexpr Affine<From, To> affine(const Similarity<From, To>& transform) {
-    return {detail::scaled<dimension_v<From>>(transform.orthogonal(), transform.scale()),
-            transform.origin_of_from_in_to() - Point<To>{}};
+    return affine<From>(transform.origin_of_from_in_to(),
+                        detail::scaled<dimension_v<From>>(transform.orthogonal(), transform.scale()));
 }
 
 template <class From, class To>
@@ -640,50 +724,50 @@ Matrix<Dimension + 1, Dimension + 1> homogeneous_matrix(const Matrix<Dimension, 
 
 }  // namespace detail
 
-template <class From, class To>
+template <detail::DeduceFrames, class From, class To>
 Projective<From, To> projective(const Affine<From, To>& transform) {
-    return Projective<From, To>{
-        detail::homogeneous_matrix<dimension_v<From>>(transform.linear(), transform.translation().to_vec())};
+    return projective<From, To>(
+        detail::homogeneous_matrix<dimension_v<From>>(transform.linear(), transform.translation().to_vec()));
 }
 
-template <class From, class To>
+template <detail::DeduceFrames, class From, class To>
 Projective<From, To> projective(const Rigid<From, To>& transform) {
     return projective(affine(transform));
 }
 
-template <class From, class To>
+template <detail::DeduceFrames, class From, class To>
 Projective<From, To> projective(const Rotation<From, To>& transform) {
     return projective(affine(transform));
 }
 
-template <class From, class To>
+template <detail::DeduceFrames, class From, class To>
 Projective<From, To> projective(const Translation<From, To>& transform) {
     return projective(affine(transform));
 }
 
-template <class From, class To>
+template <detail::DeduceFrames, class From, class To>
 Projective<From, To> projective(const Scaling<From, To>& transform) {
     return projective(affine(transform));
 }
 
-template <class From, class To>
+template <detail::DeduceFrames, class From, class To>
 Projective<From, To> projective(const Reflection<From, To>& transform) {
     return projective(affine(transform));
 }
 
-template <class From, class To>
+template <detail::DeduceFrames, class From, class To>
 Projective<From, To> projective(const Similarity<From, To>& transform) {
     return projective(affine(transform));
 }
 
-template <class FromSpace, class ToPlane>
+template <detail::DeduceFrames, class FromSpace, class ToPlane>
 Projective<FromSpace, ToPlane> projective(const PerspectiveProjection<FromSpace, ToPlane>& transform) {
     // Dividing by the third coordinate is exactly what the homogeneous
     // representation does for free, so the projection is linear here: the
     // weight row copies that coordinate.
-    return Projective<FromSpace, ToPlane>{Matrix<3, 4>{transform.scale_x(), Scalar{}, transform.center_x(), Scalar{},
+    return projective<FromSpace, ToPlane>(Matrix<3, 4>{transform.scale_x(), Scalar{}, transform.center_x(), Scalar{},
                                                        Scalar{}, transform.scale_y(), transform.center_y(), Scalar{},
-                                                       Scalar{}, Scalar{}, Scalar{1}, Scalar{}}};
+                                                       Scalar{}, Scalar{}, Scalar{1}, Scalar{}});
 }
 
 namespace detail {
@@ -768,7 +852,7 @@ Translation<From, To> as_translation(const Affine<From, To>& transform, Scalar t
             throw std::invalid_argument("The transform is not a translation: it changes the axes");
         }
     }
-    return Translation<From, To>{transform.translation()};
+    return translation<From>(Point<To>{} + transform.translation());
 }
 
 template <class From, class To>

@@ -68,16 +68,6 @@ class Translation {
 
     /// Use a zero offset between aligned frames.
     constexpr Translation() = default;
-    /// Low-level, prefer @ref spatia::translation "translation".
-    ///
-    /// Stores the offset from the destination origin to the source origin in destination coordinates.
-    /// These functions are usually a better choice.
-    /// - @ref spatia::translation "translation" takes the position of the source origin.
-    /// - @ref spatia::as_translation "as_translation" converts a rigid or affine transform that keeps the axes.
-    /// @throws std::invalid_argument If a displacement component is non-finite.
-    constexpr explicit Translation(Vector<To> translation) : translation_(translation) {
-        validate(translation_.to_vec());
-    }
 
     /// Return the offset added to point coordinates.
     constexpr const Vector<To>& translation() const noexcept { return translation_; }
@@ -106,6 +96,16 @@ class Translation {
     }
 
    private:
+    template <class, class>
+    friend class Translation;
+
+    template <class A, class B>
+    friend constexpr Translation<A, B> translation(const Point<B>&);
+
+    constexpr explicit Translation(const Vector<To>& translation) : translation_(translation) {
+        validate(translation_.to_vec());
+    }
+
     Vector<To> translation_;
 };
 
@@ -163,11 +163,6 @@ class BiTranslation : public Translation<A, B>, public Translation<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     constexpr BiTranslation() : BiTranslation(Translation<A, B>{}) {}
-    /// Low-level, prefer @ref spatia::translation "translation" with
-    /// @ref spatia::bidirectional "bidirectional".
-    ///
-    /// Stores an offset from A to B and its negative for the return path.
-    constexpr explicit BiTranslation(Vector<B> translation) : BiTranslation(Translation<A, B>{translation}) {}
     /// Make the given mapping available in both directions.
     constexpr BiTranslation(Translation<A, B> forward)
         : Translation<A, B>(forward), Translation<B, A>(forward.inverse()) {}

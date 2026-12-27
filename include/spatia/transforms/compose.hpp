@@ -472,12 +472,12 @@ constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Rigid<A, B>& ab)
 
 template <class A, class B, class C>
 constexpr Affine<A, C> operator*(const Affine<B, C>& bc, const Affine<A, B>& ab) {
-    return {bc.linear() * ab.linear(), Vector<C>{bc.linear() * ab.translation().to_vec()} + bc.translation()};
+    return affine<A>(bc(ab(Point<A>{})), bc.linear() * ab.linear());
 }
 
 template <class A, class B, class C>
 constexpr Translation<A, C> operator*(const Translation<B, C>& bc, const Translation<A, B>& ab) {
-    return Translation<A, C>{Vector<C>{ab.translation().to_vec()} + bc.translation()};
+    return translation<A>(bc(ab(Point<A>{})));
 }
 
 // A translation leaves the axes alone, so in the mixed products below the
@@ -540,7 +540,7 @@ constexpr Affine<A, C> operator*(const Translation<B, C>& bc, const Affine<A, B>
 
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Projective<A, B>& ab) {
-    return Projective<A, C>{to_matrix(bc) * to_matrix(ab)};
+    return projective<A, C>(to_matrix(bc) * to_matrix(ab));
 }
 
 template <class A, class B, class C>
@@ -690,7 +690,7 @@ constexpr BiTranslation<A, C> operator*(const BiTranslation<B, C>& bc, const BiT
 
 template <class A, class B, class C>
 constexpr Scaling<A, C> operator*(const Scaling<B, C>& bc, const Scaling<A, B>& ab) {
-    return Scaling<A, C>{bc.factor() * ab.factor()};
+    return scaling<A, C>(bc.factor() * ab.factor());
 }
 
 // Two reflections restore the handedness: a rotation about the intersection of the mirrors, or a translation when

@@ -105,7 +105,7 @@ A thumbnail shows the cropped image at half the size, so each unit in `Thumbnail
 ```cpp
 struct Thumbnail : CoordinateSystem<Thumbnail, 2> {};
 
-Scaling<Thumbnail, CroppedImage> thumbnail_to_crop{2};
+auto thumbnail_to_crop = scaling<Thumbnail, CroppedImage>(2);
 Point<Thumbnail> p_thumbnail{10, 20};
 auto enlarged = thumbnail_to_crop(p_thumbnail); // Point<CroppedImage>{20, 40}
 ```
@@ -167,7 +167,7 @@ A `Projective` map is defined by a homogeneous matrix, for example a homography 
 struct Ground : CoordinateSystem<Ground, 2> {};
 
 auto image_ground = bidirectional(
-    Projective<Image, Ground>{Matrix<3, 3>{2, 0, 0, 0, 2, 0, 0, 0.5, 1}});
+    projective<Image, Ground>(Matrix<3, 3>{2, 0, 0, 0, 2, 0, 0, 0.5, 1}));
 
 auto on_ground = image_ground(Point<Image>{3, 2});  // Point<Ground>{3, 2}
 auto in_image = image_ground(Point<Ground>{3, 2});  // Point<Image>{3, 2}
@@ -217,9 +217,9 @@ Positive rotations follow the <a href="../api/group__angle.html#rotation_signs">
 Each rotation uses an axis shared by `Body` and `World`. The axis functions return matrices. Wrap each one in `Rotation` to specify the frames.
 
 ```cpp
-auto rx = Rotation<Body, World>{rotation_x(40_deg)}; // About the X axis, from Y toward Z
-auto ry = Rotation<Body, World>{rotation_y(30_deg)}; // About the Y axis, from Z toward X
-auto rz = Rotation<Body, World>{rotation_z(35_deg)}; // About the Z axis, from X toward Y
+auto rx = rotation<Body, World>(rotation_x(40_deg)); // About the X axis, from Y toward Z
+auto ry = rotation<Body, World>(rotation_y(30_deg)); // About the Y axis, from Z toward X
+auto rz = rotation<Body, World>(rotation_z(35_deg)); // About the Z axis, from X toward Y
 ```
 
 ### Composing rotations
@@ -234,16 +234,16 @@ First rotate about X, then about Z.
 
 ```cpp
 auto x_then_z =
-    Rotation<Body, Intermediate>{rotation_x(90_deg)} |
-    Rotation<Intermediate, World>{rotation_z(90_deg)};
+    rotation<Body, Intermediate>(rotation_x(90_deg)) |
+    rotation<Intermediate, World>(rotation_z(90_deg));
 ```
 
 Now reverse the order.
 
 ```cpp
 auto z_then_x =
-    Rotation<Body, Intermediate>{rotation_z(90_deg)} |
-    Rotation<Intermediate, World>{rotation_x(90_deg)};
+    rotation<Body, Intermediate>(rotation_z(90_deg)) |
+    rotation<Intermediate, World>(rotation_x(90_deg));
 ```
 
 The two rotations send the positive Y axis of `Body` to different axes of `World`.
@@ -271,9 +271,9 @@ struct AfterZ  : CoordinateSystem<AfterZ, 3> {};
 struct AfterZY : CoordinateSystem<AfterZY, 3> {};
 
 auto body_to_world_2 =
-    Rotation<Body, AfterZY>{rotation_x(angles.x())} |
-    Rotation<AfterZY, AfterZ>{rotation_y(angles.y())} |
-    Rotation<AfterZ, World>{rotation_z(angles.z())};
+    rotation<Body, AfterZY>(rotation_x(angles.x())) |
+    rotation<AfterZY, AfterZ>(rotation_y(angles.y())) |
+    rotation<AfterZ, World>(rotation_z(angles.z()));
 ```
 
 ### Quaternions
@@ -360,21 +360,21 @@ Matrix<3, 3> calibration{0, -1, 0,
 If the file specifies a valid rotation from `Camera` to `World`, give it those frames. The compiler can now check which vectors you pass in.
 
 ```cpp
-Rotation<Camera, World> calibrated{calibration};
+auto calibrated = rotation<Camera, World>(calibration);
 
 Vector<Camera> right{1, 0, 0};
 auto in_world = calibrated(right); // Vector<World>{0, 1, 0}
 // calibrated(in_world);           // Compile-time error
 ```
 
-The constructor throws `std::invalid_argument` if the matrix is not a proper rotation. A matrix saved with only a few decimals usually fails this check. Use `nearest_rotation_matrix` to replace it with the closest rotation.
+`rotation` throws `std::invalid_argument` if the matrix is not a proper rotation. A matrix saved with only a few decimals usually fails this check. Use `nearest_rotation_matrix` to replace it with the closest rotation.
 
 ```cpp
 Matrix<3, 3> rounded{0.866, -0.5,   0,
                      0.5,    0.866, 0,
                      0,      0,     1};
 
-Rotation<Camera, World> fitted{nearest_rotation_matrix(rounded)};
+auto fitted = rotation<Camera, World>(nearest_rotation_matrix(rounded));
 ```
 
 A large difference between the input and the result usually means that the file uses a different convention.
