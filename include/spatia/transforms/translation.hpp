@@ -71,10 +71,10 @@ class Translation {
     /// Low-level, prefer @ref spatia::make_translation "make_translation".
     ///
     /// Stores the offset from the destination origin to the source origin in destination coordinates.
-    /// A non-finite displacement throws std::invalid_argument.
     /// These functions are usually a better choice.
     /// - @ref spatia::make_translation "make_translation" takes the position of the source origin.
     /// - @ref spatia::as_translation "as_translation" converts a rigid or affine transform that keeps the axes.
+    /// @throws std::invalid_argument If a displacement component is non-finite.
     constexpr explicit Translation(Vector<To> translation) : translation_(translation) {
         validate(translation_.to_vec());
     }

@@ -103,7 +103,7 @@ constexpr Scalar squared_norm(const Quaternion& quaternion);
 /// @see @ref spatia::squared_norm "squared_norm", @ref spatia::normalized "normalized"
 Scalar norm(const Quaternion& quaternion);
 /// Return a unit quaternion representing the same rotation.
-/// A non-finite norm or one at or below machine epsilon throws std::invalid_argument.
+/// @throws std::invalid_argument If the norm is non-finite or at most machine epsilon.
 ///
 /// @f[
 /// \hat q=(w/n,x/n,y/n,z/n),\qquad n=\sqrt{w^2+x^2+y^2+z^2}.

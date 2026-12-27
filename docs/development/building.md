@@ -37,7 +37,8 @@ builds the site for pull requests and publishes the HTML directory to
 
 Write a `///` comment above each public declaration in `include/spatia/`,
 before the template parameters. Describe the operation in the first sentence.
-Use the remaining text for constraints, units, exceptional cases and examples.
+Use the remaining text for constraints, units and examples. Document each exception and its trigger
+with `@throws`, for example `@throws std::invalid_argument If the angle is non-finite.`.
 For overloads of one operation, put the shared contract under `@name` and
 enclose the signatures in `@{` and `@}`. Document overload-specific behaviour
 at the declaration when it differs from the shared contract.

@@ -18,9 +18,10 @@ constexpr bool is_valid(const T& value) noexcept {
     return satisfies<invariant::finite>(value);
 }
 
-/// Check the current value and throw std::invalid_argument on failure.
+/// Check the current value.
 /// To support a user type, provide a non-throwing bool is_valid(const T&) in its namespace.
 /// Lookup includes that namespace through argument-dependent lookup (ADL).
+/// @throws std::invalid_argument If is_valid(value) returns false.
 template <class T>
     requires requires(const T& value) {
         { is_valid(value) } noexcept -> std::same_as<bool>;

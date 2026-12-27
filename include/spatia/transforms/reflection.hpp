@@ -51,8 +51,8 @@ class Reflection {
                       If<dimension == 3, TransformSpec<Plane<To>, Plane<From>>>>;
 
     /// Set the unit normal of the mirror and its signed distance along the normal from the origin.
-    /// A non-finite offset throws std::invalid_argument.
     /// To use a mirror given as a line or a plane, call @ref spatia::make_reflection "make_reflection" instead.
+    /// @throws std::invalid_argument If the offset is non-finite.
     constexpr Reflection(Dir<To> normal, Scalar offset) : normal_(normal), offset_(offset) { validate(offset_); }
 
     /// Return the unit normal of the mirror.
@@ -138,7 +138,7 @@ class BiReflection : public Reflection<A, B>, public Reflection<B, A> {
                       If<dimension == 3, TransformSpec<Plane<A>, Plane<B>>>>;
 
     /// Set the unit normal of the mirror and its signed distance along the normal from the origin.
-    /// A non-finite offset throws std::invalid_argument.
+    /// @throws std::invalid_argument If the offset is non-finite.
     BiReflection(Dir<B> normal, Scalar offset) : BiReflection(Reflection<A, B>{normal, offset}) {}
     /// Make the given mapping available in both directions.
     BiReflection(Reflection<A, B> forward) : Reflection<A, B>(forward), Reflection<B, A>(forward.inverse()) {}

@@ -65,7 +65,8 @@ class Dir {
     friend constexpr const Vector<S>& to_vector(const Dir<S>&);
 };
 
-/// Return the direction of a displacement. Throws std::invalid_argument for zero or non-finite length.
+/// Return the direction of a displacement.
+/// @throws std::invalid_argument If the computed length is zero or non-finite.
 template <class System>
 Dir<System> dir_of(const Vector<System>& vector);
 
@@ -92,18 +93,27 @@ constexpr Vector<System> operator*(Scalar length, const Dir<System>& direction);
 
 // Implementation ======================================================================================================
 
-template <class System>
-Dir<System> dir_of(const Vector<System>& vector) {
+namespace detail {
+
+template <std::size_t Dimension>
+Constrained<Vec<Dimension>, invariant::unit_length> normalized_vector(const Vec<Dimension>& vector) {
     const Scalar length = norm(vector);
     if (!satisfies<invariant::positive>(length)) {
         throw std::invalid_argument("A direction requires a positive finite length");
     }
     // A subnormal sum of squares can lose most of its significant bits.
     if (length < std::sqrt(std::numeric_limits<Scalar>::min())) {
-        const auto scaled = vector.to_vec() / length;
-        return Dir<System>{scaled / norm(scaled)};
+        const auto scaled = vector / length;
+        return scaled / norm(scaled);
     }
-    return Dir<System>{vector.to_vec() / length};
+    return vector / length;
+}
+
+}  // namespace detail
+
+template <class System>
+Dir<System> dir_of(const Vector<System>& vector) {
+    return Dir<System>{detail::normalized_vector(vector.to_vec())};
 }
 
 template <class System>

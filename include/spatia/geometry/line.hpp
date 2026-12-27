@@ -50,7 +50,8 @@ class Line {
 
 /// @name Directed lines (line_through)
 /// Construct an infinite line through a point. Supply either a direction or a second point toward which the
-/// line is oriented. Coincident points or non-finite coordinates throw std::invalid_argument.
+/// line is oriented.
+/// @throws std::invalid_argument If points coincide or coordinates are non-finite.
 /// @{
 template <class System>
 Line<System> line_through(const Point<System>& point, const Dir<System>& direction);

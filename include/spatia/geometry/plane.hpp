@@ -36,7 +36,7 @@ class Plane {
 
    public:
     /// Set the unit normal and signed distance along it from the origin.
-    /// A non-finite offset throws std::invalid_argument.
+    /// @throws std::invalid_argument If the offset is non-finite.
     constexpr Plane(Dir<System> normal, Scalar offset) : normal_(normal), offset_(offset) { validate(offset_); }
 
     /// Return the positive normal direction.

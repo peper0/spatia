@@ -73,10 +73,11 @@ class Rotation {
     constexpr Rotation() : matrix_(identity_matrix<dimension>()) {}
     /// Low-level, prefer @ref spatia::make_rotation "make_rotation" unless you already have a rotation matrix.
     ///
-    /// Non-finite entries throw std::invalid_argument. The caller must ensure orthonormal columns and determinant +1.
+    /// Supply a matrix with orthonormal columns and determinant +1.
     /// Use one of the following functions when starting with other data.
     /// - @ref spatia::make_rotation "make_rotation" takes an angle in 2D, a quaternion or Euler angles.
     /// - @ref spatia::as_rotation "as_rotation" converts a rigid or affine transform that has no offset.
+    /// @throws std::invalid_argument If an entry is non-finite.
     constexpr explicit Rotation(Matrix<dimension, dimension> matrix) : matrix_(matrix) { validate(matrix_); }
 
     /// Return the matrix mapping source coordinates to destination coordinates.

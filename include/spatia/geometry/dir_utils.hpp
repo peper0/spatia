@@ -34,7 +34,7 @@ Angle angle_between(const Dir<System>& left, const Dir<System>& right);
 
 /// Return the 2D direction at a signed angle from +X toward +Y.
 /// Specify the frame explicitly, for example `to_dir<Map>(30_deg)`.
-/// Non-finite angles throw std::invalid_argument.
+/// @throws std::invalid_argument If an angle is non-finite.
 /// @f[
 /// d=(\cos\theta,\ \sin\theta).
 /// @f]
@@ -43,7 +43,7 @@ template <class System>
 Dir<System> to_dir(Angle angle);
 
 /// Rotate +X by z about Z, then by y about the rotated Y axis, using the @ref rotation_signs "right-hand rule".
-/// Non-finite angles throw std::invalid_argument.
+/// @throws std::invalid_argument If an angle is non-finite.
 /// @f[
 /// d=(\cos z\cos y,\ \sin z\cos y,\ -\sin y).
 /// @f]

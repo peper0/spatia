@@ -78,24 +78,26 @@ class PerspectiveProjection {
     /// `scale_x` and `scale_y` are the projection distances measured in the
     /// units of `To`; `center_x` and `center_y` locate the projection
     /// axis on the plane.
-    /// Non-finite centres, scales or reciprocal scales and zero scales throw std::invalid_argument.
+    /// @throws std::invalid_argument If a centre, scale or reciprocal scale is non-finite, or a scale is zero.
     PerspectiveProjection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y);
 
     // The destination tag defaults, so each conversion is a single overload
     // that both plain calls and the transform graph can use.
-    /// Project a position using its signed depth. A depth within machine epsilon of zero throws std::invalid_argument.
+    /// Project a position using its signed depth.
+    /// @throws std::invalid_argument If a coordinate is non-finite or depth is within machine epsilon of zero.
     Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const {
         return project(point.x(), point.y(), point.z());
     }
-    /// Project the ray along the direction. A Z component within machine epsilon of zero throws std::invalid_argument.
+    /// Project the ray along the direction.
+    /// @throws std::invalid_argument If the Z component is within machine epsilon of zero.
     Point<To> operator()(const Dir<From>& direction, Tag<Point<To>> = {}) const {
         const Vector<From>& unit = to_vector(direction);
         return project(unit.dx(), unit.dy(), unit.dz());
     }
 
     /// Orient the image line along increasing source line parameter, on either side of z = 0.
-    /// Reversing the input reverses the output. Lines through the centre or contained in z = 0
-    /// have no unique finite image line and raise std::invalid_argument.
+    /// Reversing the input reverses the output.
+    /// @throws std::invalid_argument If the line has no unique finite image.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
 
     /// Horizontal projection scale in image units.

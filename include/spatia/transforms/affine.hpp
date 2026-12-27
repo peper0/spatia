@@ -74,8 +74,8 @@ class Affine {
     /// Use the identity linear map and zero offset.
     constexpr Affine() : linear_(identity_matrix<dimension>()) {}
     /// Apply the linear matrix first, then add a displacement expressed in the destination frame.
-    /// Non-finite coefficients or offsets throw std::invalid_argument.
     /// To convert a rotation, a translation or a rigid transform, use @ref spatia::to_affine "to_affine" instead.
+    /// @throws std::invalid_argument If a coefficient or offset is non-finite.
     constexpr Affine(Matrix<dimension, dimension> linear, Vector<To> translation)
         : linear_(linear), translation_(translation) {
         validate(linear_);

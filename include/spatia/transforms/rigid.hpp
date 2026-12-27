@@ -78,13 +78,13 @@ class Rigid {
     /// Low-level, prefer @ref spatia::make_rigid "make_rigid" unless you already have a rotation matrix.
     ///
     /// Supply a proper rotation and the source origin in the destination frame. Only finiteness is checked.
-    /// Non-finite entries or coordinates throw std::invalid_argument.
     /// These functions are usually a better choice.
     /// - @ref spatia::make_rigid "make_rigid" takes the source origin and an angle in 2D, a quaternion or Euler angles.
     /// - @ref spatia::to_rigid "to_rigid" converts a rotation or a translation.
     /// - @ref spatia::as_rigid "as_rigid" converts an affine transform.
     ///
     /// Combine a separate rotation and translation with `|` or `*`.
+    /// @throws std::invalid_argument If an entry or coordinate is non-finite.
     constexpr Rigid(Matrix<dimension, dimension> rotation, Point<To> origin_of_from_in_to)
         : rotation_(rotation), origin_of_from_in_to_(origin_of_from_in_to) {
         validate(rotation_);

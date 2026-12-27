@@ -18,40 +18,40 @@ namespace spatia {
 
 /// Return the matrix that undoes a square linear mapping.
 ///
-/// A non-finite matrix or one that is singular up to rounding throws std::invalid_argument. The test does not depend on
-/// the scale of the matrix.
+/// The singularity test does not depend on the scale of the matrix.
 /// @f[
 /// A^{-1}A=AA^{-1}=I_n.
 /// @f]
+/// @throws std::invalid_argument If the matrix is non-finite or singular up to rounding.
 /// @see @ref spatia::identity_matrix "identity_matrix"
 template <std::size_t Dimension>
 SquareMatrix<Dimension> inverse(const SquareMatrix<Dimension>& matrix);
 
 /// Rotation about the X axis by the given angle in radians.
-/// Non-finite angles throw std::invalid_argument.
 /// Use the @ref rotation_signs "right-hand rule" about +X. A positive quarter turn maps +Y to +Z.
 ///
 /// @f[
 /// R_x(\theta)=\begin{pmatrix}1&0&0\\0&c&-s\\0&s&c\end{pmatrix},\quad c=\cos\theta,\quad s=\sin\theta.
 /// @f]
+/// @throws std::invalid_argument If the angle is non-finite.
 Matrix<3, 3> rotation_x(Scalar angle_of_from_in_to_radians);
 
 /// Rotation about the Y axis by the given angle in radians.
-/// Non-finite angles throw std::invalid_argument.
 /// Use the @ref rotation_signs "right-hand rule" about +Y. A positive quarter turn maps +Z to +X.
 ///
 /// @f[
 /// R_y(\theta)=\begin{pmatrix}c&0&s\\0&1&0\\-s&0&c\end{pmatrix},\quad c=\cos\theta,\quad s=\sin\theta.
 /// @f]
+/// @throws std::invalid_argument If the angle is non-finite.
 Matrix<3, 3> rotation_y(Scalar angle_of_from_in_to_radians);
 
 /// Rotation about the Z axis by the given angle in radians.
-/// Non-finite angles throw std::invalid_argument.
 /// Use the @ref rotation_signs "right-hand rule" about +Z. A positive quarter turn maps +X to +Y.
 ///
 /// @f[
 /// R_z(\theta)=\begin{pmatrix}c&-s&0\\s&c&0\\0&0&1\end{pmatrix},\quad c=\cos\theta,\quad s=\sin\theta.
 /// @f]
+/// @throws std::invalid_argument If the angle is non-finite.
 Matrix<3, 3> rotation_z(Scalar angle_of_from_in_to_radians);
 
 /// @}

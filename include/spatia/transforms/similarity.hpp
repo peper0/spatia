@@ -63,7 +63,8 @@ class Similarity {
     /// Low-level, prefer @ref spatia::make_similarity "make_similarity" unless you already have an orthogonal matrix.
     ///
     /// Supply the source origin in the destination frame, an orthogonal matrix and a positive scale.
-    /// Non-finite data or a nonpositive scale throw std::invalid_argument. The caller ensures orthogonality.
+    /// The caller ensures orthogonality.
+    /// @throws std::invalid_argument If any input is non-finite or the scale is nonpositive.
     constexpr Similarity(Point<To> origin_of_from_in_to, Matrix<dimension, dimension> orthogonal, Scalar scale)
         : origin_of_from_in_to_(origin_of_from_in_to), orthogonal_(orthogonal), scale_(detail::positive_scale(scale)) {
         validate(origin_of_from_in_to_.to_vec());

@@ -88,25 +88,24 @@ class Projective {
     /// Set the main diagonal to one and other entries to zero. This is the identity for equal dimensions.
     constexpr Projective() : matrix_(identity_homography()) {}
     /// Define the mapping by a homogeneous matrix whose last row determines the output weight.
-    /// Non-finite entries throw std::invalid_argument.
     /// To convert another transformation, use @ref spatia::to_projective "to_projective" instead.
+    /// @throws std::invalid_argument If an entry is non-finite.
     constexpr explicit Projective(HomogeneousMatrix matrix) : matrix_(matrix) { validate(matrix_); }
 
     /// Return the homogeneous matrix for composing this mapping with another projection.
     constexpr const HomogeneousMatrix& to_matrix() const noexcept { return matrix_; }
 
     /// Find the finite image of a point. The output weight may be positive or negative.
-    /// Throws std::invalid_argument if its magnitude is at most machine epsilon.
+    /// @throws std::invalid_argument If the weight is non-finite or its magnitude is at most machine epsilon.
     Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const;
 
     /// Find the finite image of a line, oriented along the projected motion in its input direction.
-    /// Throws std::invalid_argument if the whole line maps to infinity.
-    /// Throws std::invalid_argument if the line collapses to a point.
+    /// @throws std::invalid_argument If the line maps to infinity or collapses to a point.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
     /// Find the image plane with coefficients given by the inverse transpose.
-    /// Singular matrices and planes at infinity throw std::invalid_argument.
     /// The first three transformed coefficients set the normal direction. Negating the entire
     /// homography reverses both the normal and offset while preserving the plane as a set.
+    /// @throws std::invalid_argument If the matrix is singular or the plane maps to infinity.
     Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
         requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
