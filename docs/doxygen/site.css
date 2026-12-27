@@ -189,9 +189,10 @@ img.formulaDsp {
     font-weight: normal;
 }
 
-/* The transformation sections list every class, so hide the generated flat list.
+/* The transformation and parameter sections list every class, so hide the generated flat list.
    build_api.py checks that the sections stay complete. */
 .contents:has(#unidirectional) table.memberdecls:has(#nested-classes),
-.header:has(+ .contents #unidirectional) .summary {
+.header:has(+ .contents #unidirectional) .summary,
+.contents:has(#parameter_types) table.memberdecls:has(#nested-classes) {
     display: none;
 }

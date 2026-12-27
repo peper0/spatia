@@ -1,7 +1,10 @@
 PROJECT_NAME           = spatia
 PROJECT_BRIEF          = "C++ API reference"
 OUTPUT_DIRECTORY       = "@SPATIA_DOXYGEN_OUTPUT@"
-INPUT                  = "@SPATIA_INCLUDE_DIR@/spatia" \
+# A link to an overloaded name picks the first declaration, so read the general overloads first.
+INPUT                  = "@SPATIA_INCLUDE_DIR@/spatia/geometry" \
+                         "@SPATIA_INCLUDE_DIR@/spatia/transforms" \
+                         "@SPATIA_INCLUDE_DIR@/spatia" \
                          "@CMAKE_CURRENT_SOURCE_DIR@/doxygen/main.dox"
 EXCLUDE_SYMBOLS        = spatia::detail spatia::detail::*
 STRIP_FROM_INC_PATH    = "@SPATIA_INCLUDE_DIR@"

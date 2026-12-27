@@ -72,13 +72,14 @@ def check_pages(xml, site):
                 )
         if kind != "namespace" and not len(compound.find("briefdescription")):
             raise RuntimeError(f"Missing summary for {ref}")
-        if ref == "group__transforms":
+        if ref in {"group__transforms", "group__parameters"}:
             # The page hides the generated class list in favour of hand-written sections.
             listed = {link.get("refid") for link in compound.findall("detaileddescription//table//ref")}
             missing = {inner.get("refid") for inner in compound.findall("innerclass")} - listed
             if missing:
                 raise RuntimeError(f"Missing from the tables in {page.name}: {sorted(missing)}")
-            check_related_functions(xml, compound)
+            if ref == "group__transforms":
+                check_related_functions(xml, compound)
         # A named overload group can document the operation once for all its signatures.
         shared = {
             member.get("id")

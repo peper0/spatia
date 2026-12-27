@@ -1,6 +1,6 @@
-# Directions and rotation representations
+# Geometric parameters
 
-Use different representations when you need to express directions as angles, name axes in domain terms, or exchange rotations with another library.
+Describe directions and orientations with angles, name axes in domain terms, or exchange rotations with another library.
 
 ## Parameterize a direction with two angles
 

@@ -8,7 +8,7 @@
 
 namespace spatia {
 
-/// @addtogroup transforms
+/// @addtogroup parameters
 /// @{
 
 /// The parameters of a perspective projection onto the image frame Picture.

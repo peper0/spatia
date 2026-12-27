@@ -19,7 +19,8 @@ Module | Use it to | Common types and operations
 ------ | --------- | ---------------------------
 @ref algebra | Work with numerical components | @ref angle "Angle", @ref matrix "Matrix", @ref vec "Vec", @ref quaternion "Quaternion"
 @ref geometry | Describe objects in a frame | @ref point "Point", @ref vector "Vector", @ref dir "Dir", @ref line "Line", @ref plane "Plane"
-@ref transforms | Map objects between frames and convert their representations | @ref spatia::Rotation "Rotation", @ref spatia::Translation "Translation", @ref spatia::Rigid "Rigid", @ref spatia::Similarity "Similarity", @ref spatia::Affine "Affine", @ref spatia::Projective "Projective"
+@ref parameters | Describe directions, orientations and cameras with editable values | @ref spatia::EulerZY "EulerZY", @ref spatia::EulerZYX "EulerZYX", @ref spatia::PerspectiveIntrinsics "PerspectiveIntrinsics"
+@ref transforms | Map objects between frames | @ref spatia::Rotation "Rotation", @ref spatia::Translation "Translation", @ref spatia::Rigid "Rigid", @ref spatia::Similarity "Similarity", @ref spatia::Affine "Affine", @ref spatia::Projective "Projective"
 @ref composition | Connect multiple frames | @ref spatia::Transform "Transform", @ref spatia::BiTransform "BiTransform", @ref spatia::combine "combine", @ref spatia::Composed "Composed"
 @ref testing | Compare values in tests | @ref spatia::matrix_near "matrix_near", @ref spatia::coordinates_near "coordinates_near"
 
@@ -55,6 +56,31 @@ Browse the <a href="annotated.html">class index</a> or
  * See the <a href="../guide/geometry.html">geometry guide</a> for examples of frame-safe operations.
  */
 
+/** @defgroup parameters Geometric parameters
+ * @brief Editable descriptions of directions, orientations and cameras in named frames.
+ *
+ * `#include <spatia/parameters.hpp>`
+ *
+ * The same direction or rotation can be described in several ways. Parameters hold one such description
+ * in public fields together with its frames. Fill them in from @ref algebra "algebraic values", then build a
+ * geometric object or a transformation. The factory checks the values it receives, so edit them freely.
+ * @snippet{trimleft} examples.cpp attitude_angles
+ *
+ * @section parameter_types Available parameters
+ *
+ * Parameters | Describe | Create | Recover with
+ * ---------- | -------- | ------ | ------------
+ * @ref spatia::EulerZY "EulerZY" | a 3D direction | @ref spatia::dir(const EulerZY<System>&) "dir" | @ref spatia::to_euler_zy "to_euler_zy"
+ * @ref spatia::EulerZYX "EulerZYX" | a 3D orientation | @ref spatia::rotation(const EulerZYX<From, To>&) "rotation" | @ref spatia::to_euler_zyx "to_euler_zyx"
+ * @ref spatia::PerspectiveIntrinsics "PerspectiveIntrinsics" | a camera | @ref spatia::perspective_projection(const PerspectiveIntrinsics<Picture>&) "perspective_projection" | @ref spatia::to_perspective_intrinsics "to_perspective_intrinsics"
+ *
+ * Parameters of an orientation also place a frame with @ref spatia::rigid "rigid" or
+ * @ref spatia::similarity "similarity". Change one description into another through the object it describes,
+ * as in `to_euler_zyx(rotation(parameters))`.
+ *
+ * See the <a href="../guide/parameters.html">guide to geometric parameters</a>.
+ */
+
 /** @defgroup transforms Transformations
  * @brief Mappings between coordinate frames.
  *
@@ -68,7 +94,7 @@ Browse the <a href="annotated.html">class index</a> or
  *
  * Function | Creates | From
  * -------- | ------- | ----
- * @ref spatia::rotation "rotation" | @ref spatia::Rotation "Rotation" | an angle in 2D, a quaternion, Euler angles or a rotation matrix
+ * @ref spatia::rotation "rotation" | @ref spatia::Rotation "Rotation" | orientation @ref parameters "parameters", or an angle, quaternion or matrix with both frames named
  * @ref spatia::translation "translation" | @ref spatia::Translation "Translation" | the position of the source origin
  * @ref spatia::rigid "rigid" | @ref spatia::Rigid "Rigid" | the position of the source origin and an orientation, given as for a rotation
  * @ref spatia::scaling "scaling" | @ref spatia::Scaling "Scaling" | one positive factor
@@ -152,19 +178,17 @@ Browse the <a href="annotated.html">class index</a> or
  * The result keeps both directions.
  * @snippet{trimleft} examples.cpp compose_both_ways
  *
- * @section rotation_representations Rotation representations
+ * @section rotation_representations Reading a rotation
  *
- * Build a rotation with @ref spatia::rotation "rotation" and read it back in the form you need.
+ * Recover @ref parameters "geometric parameters" to keep the frames, or export an algebraic value without them.
  *
- * Representation | To a rotation | From a rotation
- * -------------- | ------------- | ---------------
- * @ref spatia::EulerZYX "EulerZYX" | @ref spatia::rotation "rotation" | @ref spatia::to_euler_zyx "to_euler_zyx"
- * @ref spatia::Quaternion "Quaternion" | @ref spatia::rotation "rotation" | @ref spatia::to_quaternion "to_quaternion"
- * @ref spatia::Angle "Angle" in 2D | @ref spatia::rotation "rotation" | @ref spatia::to_angle "to_angle"
- * @ref spatia::Matrix "Matrix" | @ref spatia::rotation "rotation" | @ref spatia::to_matrix "to_matrix"
+ * Export | Result
+ * ------ | ------
+ * @ref spatia::to_matrix "to_matrix" | @ref spatia::Matrix "Matrix"
+ * @ref spatia::to_quaternion "to_quaternion" | @ref spatia::Quaternion "Quaternion"
+ * @ref spatia::to_angle "to_angle" in 2D | @ref spatia::Angle "Angle"
  *
- * Convert a rotation to a quaternion and back.
- * Supply both frames when converting back because the quaternion carries neither.
+ * Name both frames when converting a quaternion back.
  * @snippet{trimleft} examples.cpp euler
  *
  * See the <a href="../guide/transformations.html">transformations guide</a>.
@@ -275,22 +299,6 @@ Browse the <a href="annotated.html">class index</a> or
  * @section rotation_signs Right-hand rule
  *
  * @image html right-hand-rule.svg "Point your right thumb along +Z. Your fingers curl in the positive direction, counterclockwise as seen from above."
- */
-
-/** @defgroup euler Euler angles
- * @ingroup geometry
- * @brief Intrinsic rotations about Z and Y′ for a direction, with a third rotation about X″ for a full orientation.
- *
- * @par Sighting a target
- * @snippet{trimleft} examples.cpp direction_zy
- *
- * @par Aircraft attitude
- * The nose points toward the same target. Roll changes the orientation of the wings
- * while leaving the direction of the nose unchanged.
- * @snippet{trimleft} examples.cpp attitude_angles
- *
- * Use @ref spatia::dir(const EulerZY<System>&) "dir" for a heading or @ref spatia::rotation "rotation" for a full rotation.
- * Recover the angles of a rotation with @ref spatia::to_euler_zyx "to_euler_zyx".
  */
 
 /** @defgroup line Line

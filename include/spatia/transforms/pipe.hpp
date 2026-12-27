@@ -25,10 +25,6 @@ template <class S>
 inline constexpr bool is_value<Line<S>> = true;
 template <class S>
 inline constexpr bool is_value<Plane<S>> = true;
-template <class S>
-inline constexpr bool is_value<EulerZY<S>> = true;
-template <class A, class B>
-inline constexpr bool is_value<EulerZYX<A, B>> = true;
 template <>
 inline constexpr bool is_value<Angle> = true;
 template <>

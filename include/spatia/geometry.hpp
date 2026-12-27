@@ -3,7 +3,6 @@
 #include "spatia/geometry/coordinate_system.hpp"
 #include "spatia/geometry/dir.hpp"
 #include "spatia/geometry/dir_utils.hpp"
-#include "spatia/geometry/euler.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/line_utils.hpp"
 #include "spatia/geometry/plane.hpp"

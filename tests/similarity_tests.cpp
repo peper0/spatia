@@ -380,7 +380,7 @@ TEST(CompositionTest, RejectsMismatchedFrames) {
 TEST(GraphTest, TraversesEveryKindBothWays) {
     const auto mirror = bidirectional(reflection_across<A3>(xy_plane<B3>(1.0)));
     const auto map = bidirectional(
-        similarity<B3>(Point<C3>{5.0, 0.0, 0.0}, EulerZYX<B3, C3>{from_degrees(90.0), Angle{}, Angle{}}, 2.0));
+        similarity(Point<C3>{5.0, 0.0, 0.0}, EulerZYX<B3, C3>{from_degrees(90.0), Angle{}, Angle{}}, 2.0));
     const auto graph = combine(mirror, map);
 
     const Point<A3> start{1.0, 2.0, 3.0};
