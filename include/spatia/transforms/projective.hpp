@@ -260,7 +260,7 @@ Plane<To> Projective<From, To>::operator()(const Plane<From>& plane, Tag<Plane<T
     if (!satisfies<invariant::positive>(length)) {
         throw std::invalid_argument("Projective transform maps this plane to infinity");
     }
-    return {dir_of(Vector<To>{normal}), -coefficients[3] / length};
+    return spatia::plane(dir_of(Vector<To>{normal}), -coefficients[3] / length);
 }
 
 template <class From, class To>

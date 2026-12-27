@@ -429,7 +429,7 @@ or lies in it, the result is `std::nullopt`.
 | Expression | Result |
 | --- | --- |
 | `plane_through(a, normal)` | Plane through point *a* perpendicular to the direction *normal*. |
-| `Plane<S>{normal, offset}` | Plane perpendicular to *normal* at signed distance *offset* from the origin. |
+| `plane(normal, offset)` | Plane perpendicular to *normal* at signed distance *offset* from the origin. |
 | `xy_plane<S>(z)` | Plane parallel to XY at Z coordinate *z*. |
 | `xz_plane<S>(y)` | Plane parallel to XZ at Y coordinate *y*. |
 | `yz_plane<S>(x)` | Plane parallel to YZ at X coordinate *x*. |

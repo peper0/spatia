@@ -237,7 +237,7 @@ template <class From, class To>
 Plane<To> Rotation<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>>) const
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 {
-    return {(*this)(plane.normal()), plane.offset()};
+    return spatia::plane((*this)(plane.normal()), plane.offset());
 }
 
 template <class From, class To>

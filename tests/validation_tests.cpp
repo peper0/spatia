@@ -344,6 +344,11 @@ TEST(Validation, ChecksBothDirectionsOfBuiltInMaps) {
     check(map, false);
 }
 
+// Factories are the only way to turn data into geometry or a transform.
+static_assert(!std::constructible_from<Dir<A>, A::Vector>);
+static_assert(!std::constructible_from<Line<A>, A::Point, Dir<A>>);
+static_assert(!std::constructible_from<Plane<A>, Dir<A>, Scalar>);
+
 TEST(FiniteInput, RejectsInvalidCoefficientsAndOffsetsAtConstruction) {
     for (Scalar bad : {nan_value, infinity, -infinity}) {
         auto m = identity_matrix<3>();
@@ -364,6 +369,7 @@ TEST(FiniteInput, RejectsInvalidCoefficientsAndOffsetsAtConstruction) {
         EXPECT_THROW(similarity<A>(origin, Quaternion{1, 0, 0, 0}, 2), std::invalid_argument);
         EXPECT_THROW((Reflection<Image, Picture>{dir_of(Picture::Vector{1, 0}), bad}), std::invalid_argument);
         EXPECT_THROW((BiReflection<A, B>{dir_of(B::Vector{1, 0, 0}), bad}), std::invalid_argument);
+        EXPECT_THROW(plane(dir_of(B::Vector{1, 0, 0}), bad), std::invalid_argument);
         EXPECT_THROW((BiScaling<A, B>{bad}), std::invalid_argument);
         auto h = identity_matrix<4>();
         h(3, 1) = bad;

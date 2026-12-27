@@ -35,19 +35,25 @@ class Plane {
     static_assert(dimension_v<System> == 3, "A plane requires a 3D coordinate system");
 
    public:
-    /// Set the unit normal and signed distance along it from the origin.
-    /// @throws std::invalid_argument If the offset is non-finite.
-    constexpr Plane(Dir<System> normal, Scalar offset) : normal_(normal), offset_(offset) { validate(offset_); }
-
     /// Return the positive normal direction.
     constexpr Dir<System> normal() const { return normal_; }
     /// Return the signed offset in the unit-normal equation.
     constexpr Scalar offset() const { return offset_; }
 
    private:
+    constexpr Plane(const Dir<System>& normal, Scalar offset) : normal_(normal), offset_(offset) { validate(offset_); }
+
+    template <class S>
+    friend constexpr Plane<S> plane(const Dir<S>&, Scalar);
+
     Dir<System> normal_;
     Scalar offset_;
 };
+
+/// Construct a plane from its unit normal and the signed distance along it from the origin.
+/// @throws std::invalid_argument If the offset is non-finite.
+template <class S>
+constexpr Plane<S> plane(const Dir<S>& normal, Scalar offset);
 
 /// Plane parallel to XY at the given z coordinate, with normal +Z.
 template <class S>
@@ -97,23 +103,28 @@ template <class S>
 // Implementation ======================================================================================================
 
 template <class S>
+constexpr Plane<S> plane(const Dir<S>& normal, Scalar offset) {
+    return Plane<S>(normal, offset);
+}
+
+template <class S>
 Plane<S> xy_plane(Scalar z) {
-    return {dir_of(Vector<S>{0, 0, 1}), z};
+    return plane(dir_of(Vector<S>{0, 0, 1}), z);
 }
 
 template <class S>
 Plane<S> xz_plane(Scalar y) {
-    return {dir_of(Vector<S>{0, 1, 0}), y};
+    return plane(dir_of(Vector<S>{0, 1, 0}), y);
 }
 
 template <class S>
 Plane<S> yz_plane(Scalar x) {
-    return {dir_of(Vector<S>{1, 0, 0}), x};
+    return plane(dir_of(Vector<S>{1, 0, 0}), x);
 }
 
 template <class S>
 constexpr Plane<S> plane_through(const Point<S>& point, const Dir<S>& normal) {
-    return {normal, dot(point - Point<S>{}, to_vector(normal))};
+    return plane(normal, dot(point - Point<S>{}, to_vector(normal)));
 }
 
 template <class S>
