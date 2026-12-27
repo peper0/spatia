@@ -30,10 +30,10 @@ class AziElev final : public EulerZY<GndNed> {
    public:
     AziElev(Base value) : Base{std::move(value)} {}
 
-    Angle& azimuth() noexcept { return z(); }
-    const Angle& azimuth() const noexcept { return z(); }
-    Angle& elevation() noexcept { return y(); }
-    const Angle& elevation() const noexcept { return y(); }
+    Angle& azimuth() noexcept { return angle_z; }
+    const Angle& azimuth() const noexcept { return angle_z; }
+    Angle& elevation() noexcept { return angle_y; }
+    const Angle& elevation() const noexcept { return angle_y; }
 };
 
 class PanTilt final : public EulerZY<BodyNed> {
@@ -42,10 +42,10 @@ class PanTilt final : public EulerZY<BodyNed> {
    public:
     PanTilt(Base value) : Base{std::move(value)} {}
 
-    Angle& pan() noexcept { return z(); }
-    const Angle& pan() const noexcept { return z(); }
-    Angle& tilt() noexcept { return y(); }
-    const Angle& tilt() const noexcept { return y(); }
+    Angle& pan() noexcept { return angle_z; }
+    const Angle& pan() const noexcept { return angle_z; }
+    Angle& tilt() noexcept { return angle_y; }
+    const Angle& tilt() const noexcept { return angle_y; }
 };
 
 class YawPitchRoll final : public EulerZYX<BodyNed, GndNed> {
@@ -54,12 +54,12 @@ class YawPitchRoll final : public EulerZYX<BodyNed, GndNed> {
    public:
     YawPitchRoll(Base value) : Base{std::move(value)} {}
 
-    Angle& yaw() noexcept { return z(); }
-    const Angle& yaw() const noexcept { return z(); }
-    Angle& pitch() noexcept { return y(); }
-    const Angle& pitch() const noexcept { return y(); }
-    Angle& roll() noexcept { return x(); }
-    const Angle& roll() const noexcept { return x(); }
+    Angle& yaw() noexcept { return angle_z; }
+    const Angle& yaw() const noexcept { return angle_z; }
+    Angle& pitch() noexcept { return angle_y; }
+    const Angle& pitch() const noexcept { return angle_y; }
+    Angle& roll() noexcept { return angle_x; }
+    const Angle& roll() const noexcept { return angle_x; }
 
     static YawPitchRoll from_transform(const Rotation<BodyNed, GndNed>& transform) { return to_euler_zyx(transform); }
 };
@@ -70,12 +70,12 @@ class PanTiltRoll final : public EulerZYX<Camera, BodyNed> {
    public:
     PanTiltRoll(Base value) : Base{std::move(value)} {}
 
-    Angle& pan() noexcept { return z(); }
-    const Angle& pan() const noexcept { return z(); }
-    Angle& tilt() noexcept { return y(); }
-    const Angle& tilt() const noexcept { return y(); }
-    Angle& roll() noexcept { return x(); }
-    const Angle& roll() const noexcept { return x(); }
+    Angle& pan() noexcept { return angle_z; }
+    const Angle& pan() const noexcept { return angle_z; }
+    Angle& tilt() noexcept { return angle_y; }
+    const Angle& tilt() const noexcept { return angle_y; }
+    Angle& roll() noexcept { return angle_x; }
+    const Angle& roll() const noexcept { return angle_x; }
 
     static PanTiltRoll from_transform(const Rotation<Camera, BodyNed>& transform) { return to_euler_zyx(transform); }
 };

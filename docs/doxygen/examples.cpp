@@ -312,7 +312,7 @@ int main() {
 
         Angle azimuth = 90_deg;    // East
         Angle elevation = 30_deg;  // Above the horizon
-        EulerZY<Ned> sight{azimuth, elevation};
+        EulerZY<Ned> sight{.angle_z = azimuth, .angle_y = elevation};
         Dir<Ned> target = dir(sight);
         //! [direction_zy]
         const Vector<Ned> expected{0, std::sqrt(3.0) / 2, -0.5};
@@ -327,7 +327,7 @@ int main() {
         Angle yaw = 90_deg;    // Heading east
         Angle pitch = 30_deg;  // Nose up
         Angle roll = 20_deg;   // Right wing down
-        EulerZYX<Aircraft, Ned> attitude{yaw, pitch, roll};
+        EulerZYX<Aircraft, Ned> attitude{.angle_z = yaw, .angle_y = pitch, .angle_x = roll};
         auto body_to_ned = rotation(attitude);
         auto nose = body_to_ned(Vector<Aircraft>{1, 0, 0});
         //! [attitude_angles]

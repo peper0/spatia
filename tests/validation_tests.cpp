@@ -184,10 +184,12 @@ TEST(Validation, FindsExternalPredicateAndRechecksEdits) {
     EXPECT_EQ(reading.value, -1);
     EulerZYX<A, B> angles{};
     check(angles);
-    angles.y() = from_radians(nan_value);
+    angles.angle_y = from_radians(nan_value);
     check(angles, false);
     check(EulerZY<A>{from_radians(infinity), Angle{}}, false);
 }
+
+static_assert(std::is_aggregate_v<EulerZY<A>> && std::is_aggregate_v<EulerZYX<A, B>>);
 
 TEST(Validation, AlgebraIsEditableAndPropertiesAreExplicit) {
     Unit q{};
@@ -406,7 +408,7 @@ TEST(FiniteInput, RejectsInvalidDirectionsAnglesAndNorms) {
         EXPECT_THROW(dir(EulerZY<A>{Angle{}, angle}), std::invalid_argument);
         EulerZYX<A, B> angles{};
         validate(angles);
-        angles.z() = angle;
+        angles.angle_z = angle;
         EXPECT_THROW(rotation(angles), std::invalid_argument);
         EXPECT_THROW((rotation<A, B>(Quaternion{bad, 0, 0, 1})), std::invalid_argument);
         EXPECT_THROW(dir_of(A::Vector{bad, 0, 0}), std::invalid_argument);

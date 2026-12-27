@@ -172,10 +172,10 @@ class AziElev final : public EulerZY<Ground> {
    public:
     AziElev(Base value) : Base{std::move(value)} {}
 
-    Angle& azimuth() noexcept { return z(); }
-    const Angle& azimuth() const noexcept { return z(); }
-    Angle& elevation() noexcept { return y(); }
-    const Angle& elevation() const noexcept { return y(); }
+    Angle& azimuth() noexcept { return angle_z; }
+    const Angle& azimuth() const noexcept { return angle_z; }
+    Angle& elevation() noexcept { return angle_y; }
+    const Angle& elevation() const noexcept { return angle_y; }
 };
 
 class YawPitchRoll final : public EulerZYX<Body, Ground> {
@@ -184,12 +184,12 @@ class YawPitchRoll final : public EulerZYX<Body, Ground> {
    public:
     YawPitchRoll(Base value) : Base{std::move(value)} {}
 
-    Angle& yaw() noexcept { return z(); }
-    const Angle& yaw() const noexcept { return z(); }
-    Angle& pitch() noexcept { return y(); }
-    const Angle& pitch() const noexcept { return y(); }
-    Angle& roll() noexcept { return x(); }
-    const Angle& roll() const noexcept { return x(); }
+    Angle& yaw() noexcept { return angle_z; }
+    const Angle& yaw() const noexcept { return angle_z; }
+    Angle& pitch() noexcept { return angle_y; }
+    const Angle& pitch() const noexcept { return angle_y; }
+    Angle& roll() noexcept { return angle_x; }
+    const Angle& roll() const noexcept { return angle_x; }
 
     static YawPitchRoll from_transform(const Rotation<Body, Ground>& transform) { return to_euler_zyx(transform); }
 };

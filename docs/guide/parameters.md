@@ -12,8 +12,8 @@ therefore azimuth and elevation, with positive elevation pointing up.
 struct Ned : CoordinateSystem<Ned, 3> {};  // X north, Y east, Z down
 
 EulerZY<Ned> look_angles{
-    45.0_deg,
-    10.0_deg
+    .angle_z = 45.0_deg,
+    .angle_y = 10.0_deg,
 };
 
 Dir<Ned> look = dir(look_angles);
@@ -44,10 +44,10 @@ class AziElev final : public EulerZY<Ned> {
     using Base = EulerZY<Ned>;
 public:
     AziElev(Base value) : Base{std::move(value)} {}
-    Angle& azimuth() noexcept { return z(); }
-    Angle const& azimuth() const noexcept { return z(); }
-    Angle& elevation() noexcept { return y(); }
-    Angle const& elevation() const noexcept { return y(); }
+    Angle& azimuth() noexcept { return angle_z; }
+    Angle const& azimuth() const noexcept { return angle_z; }
+    Angle& elevation() noexcept { return angle_y; }
+    Angle const& elevation() const noexcept { return angle_y; }
 };
 
 AziElev named = to_euler_zy(look);
