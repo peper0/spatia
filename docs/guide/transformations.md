@@ -365,6 +365,18 @@ auto in_world = calibrated(right); // Vector<World>{0, 1, 0}
 // calibrated(in_world);           // Compile-time error
 ```
 
+The constructor throws `std::invalid_argument` if the matrix is not a proper rotation. A matrix saved with only a few decimals usually fails this check. Use `nearest_rotation_matrix` to replace it with the closest rotation.
+
+```cpp
+Matrix<3, 3> rounded{0.866, -0.5,   0,
+                     0.5,    0.866, 0,
+                     0,      0,     1};
+
+Rotation<Camera, World> fitted{nearest_rotation_matrix(rounded)};
+```
+
+A large difference between the input and the result usually means that the file uses a different convention.
+
 An orientation sensor might report a `Quaternion` instead. Once you know its convention and the two frames, you can use the same `Rotation<Camera, World>` type. The same frame checks apply.
 
 Continue with [Transform graphs](transform_graphs.md) to work with multiple connected frames.

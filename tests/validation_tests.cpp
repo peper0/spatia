@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <limits>
+#include <string>
 #include <type_traits>
 
 #include "spatia/spatia.hpp"
@@ -13,6 +14,15 @@ template <class T, invariant::Flags Properties>
 concept Checkable = requires(const T& value) {
     { satisfies<Properties>(value) } noexcept -> std::same_as<bool>;
 };
+
+template <class T, invariant::Flags Properties>
+concept Assurable = requires(const T& value) { assure<Properties>(value, "value"); };
+
+static_assert(Assurable<Matrix<3, 3>, invariant::special_orthogonal>);
+static_assert(Assurable<Quaternion, invariant::unit_length>);
+static_assert(!Assurable<Matrix<2, 3>, invariant::orthogonal>);
+static_assert(!Assurable<Scalar, invariant::unit_length>);
+static_assert(assure<invariant::positive | invariant::finite>(2.0, "value") == 2.0);
 
 using Proper = Constrained<Matrix<3, 3>, invariant::special_orthogonal>;
 using Unit = Constrained<Quaternion, invariant::unit_length>;
@@ -26,6 +36,8 @@ static_assert(!Checkable<Scalar, invariant::unit_length>);
 static_assert(satisfies<invariant::positive | invariant::finite>(1.0));
 static_assert(satisfies<invariant::special_orthogonal>(identity_matrix<3>()));
 static_assert(!satisfies<invariant::nonzero>(-0.0));
+static_assert(violations<invariant::special_orthogonal>(Matrix<2, 2>{1, 0, 0, -1}) == invariant::positive_determinant);
+static_assert(!violations<invariant::special_orthogonal>(identity_matrix<3>()));
 
 constexpr auto nan_value = std::numeric_limits<Scalar>::quiet_NaN();
 constexpr auto infinity = std::numeric_limits<Scalar>::infinity();
@@ -60,6 +72,55 @@ TEST(Invariants, OrthogonalityAndHandednessAreIndependent) {
     EXPECT_FALSE(satisfies<invariant::orthogonal>(scaled));
     EXPECT_FALSE(satisfies<invariant::invertible>(Matrix<2, 2>{1, 2, 2, 4}));
     EXPECT_TRUE(satisfies<invariant::special_orthogonal>(rotation_x(0.3) * rotation_z(0.2)));
+}
+
+TEST(Invariants, ViolationsListOnlyRequestedProperties) {
+    const Matrix<2, 2> zero{};
+    EXPECT_EQ(violations<invariant::orthogonal>(zero), invariant::orthogonal);
+    EXPECT_EQ(violations<invariant::special_orthogonal | invariant::invertible>(zero),
+              invariant::special_orthogonal | invariant::invertible);
+    EXPECT_EQ(violations<invariant::positive>(0.0), invariant::positive);
+    EXPECT_EQ(violations<invariant::nonzero>(-1.0), invariant::Flags{});
+    EXPECT_EQ(violations<invariant::unit_length | invariant::nonzero>(Vec<2>{2, 0}), invariant::unit_length);
+    EXPECT_EQ(violations<invariant::unit_length>(Quaternion{nan_value, 0, 0, 0}), invariant::finite);
+}
+
+template <class F>
+std::string error_of(F&& operation) {
+    try {
+        operation();
+    } catch (const std::invalid_argument& error) {
+        return error.what();
+    }
+    return "no error";
+}
+
+TEST(Invariants, AssureReturnsTheValueOrNamesWhatItLacks) {
+    const auto turn = rotation_x(0.3);
+    const Proper proper = assure<invariant::special_orthogonal>(turn, "turn");
+    EXPECT_EQ(proper, turn);
+
+    EXPECT_EQ(error_of([] { assure<invariant::unit_length>(Quaternion{2, 0, 0, 0}, "attitude"); }),
+              "attitude must have unit length");
+    EXPECT_EQ(error_of([] { assure<invariant::special_orthogonal>(Matrix<2, 2>{}, "axes"); }),
+              "axes must be orthogonal and have a positive determinant");
+    EXPECT_EQ(error_of([] { assure<invariant::positive>(nan_value, "step", "Cannot start tracking"); }),
+              "Cannot start tracking: step must be finite");
+}
+
+TEST(Invariants, ViolationMessageDoesNotRequireAnException) {
+    EXPECT_EQ(violation_message(violations<invariant::positive>(1.0), "step", "Cannot start tracking"), "");
+    EXPECT_EQ(violation_message(invariant::special_orthogonal, "axes", "Bad input"),
+              "Bad input: axes must be orthogonal and have a positive determinant");
+}
+
+TEST(Invariants, ConstructorsExplainWhyTheyRejectAMatrix) {
+    struct From : CoordinateSystem<From, 2> {};
+    struct To : CoordinateSystem<To, 2> {};
+    EXPECT_EQ(error_of([] { Rotation<From, To>{Matrix<2, 2>{1, 0, 0, -1}}; }),
+              "Cannot create a Rotation (nearest_rotation_matrix fits inexact data): "
+              "matrix must have a positive determinant");
+    EXPECT_EQ(error_of([] { Scaling<From, To>{-1}; }), "scale factor must be positive");
 }
 
 TEST(Invariants, TransposePreservesTheOrthogonalityDecision) {
@@ -102,6 +163,7 @@ static_assert(is_valid(Angle{}));
 struct A : CoordinateSystem<A, 3> {};
 struct B : CoordinateSystem<B, 3> {};
 struct Image : CoordinateSystem<Image, 2> {};
+struct Picture : CoordinateSystem<Picture, 2> {};
 
 template <class T>
 void check(const T& value, bool expected = true) {
@@ -142,20 +204,128 @@ TEST(Validation, AlgebraIsEditableAndPropertiesAreExplicit) {
     check(dir_of(A::Vector{1, 2, 3}));
 }
 
-TEST(Validation, ProperRotationAndSimilarityHaveDifferentContracts) {
+TEST(MatrixInvariant, ConstructorsRequireAProperRotationOrAnOrthogonalMatrix) {
     auto mirror = identity_matrix<3>();
     mirror(2, 2) = -1;
     check(mirror);
-    check(Rotation<A, B>{mirror}, false);
-    check(Rigid<A, B>{mirror, B::Point{}}, false);
+    EXPECT_THROW((Rotation<A, B>{mirror}), std::invalid_argument);
+    EXPECT_THROW((Rigid<A, B>{mirror, B::Point{}}), std::invalid_argument);
+    EXPECT_THROW((BiRotation<A, B>{mirror}), std::invalid_argument);
+    EXPECT_THROW((BiRigid<A, B>{mirror, B::Point{}}), std::invalid_argument);
+    check(BiSimilarity<A, B>{B::Point{}, mirror, 2});
     check(Similarity<A, B>{B::Point{}, mirror, 2});
     check(Affine<A, B>{Matrix<3, 3>{}, B::Vector{}});
     for (Scalar error : {0.5, 2.0}) {
         auto m = identity_matrix<3>();
         m(0, 1) = error * invariant::orthogonality_tolerance;
-        check(Rotation<A, B>{m}, error < 1);
-        check(Rigid<A, B>{m, B::Point{}}, error < 1);
-        check(Similarity<A, B>{B::Point{}, m, 1}, error < 1);
+        // The reverse mapping stores the transpose, so both orientations need the same decision.
+        for (const auto& matrix : {m, transposed(m)}) {
+            if (error < 1) {
+                check(BiRotation<A, B>{matrix});
+                check(BiRigid<A, B>{matrix, B::Point{}});
+                check(BiSimilarity<A, B>{B::Point{}, matrix, 1});
+            } else {
+                EXPECT_THROW((Rotation<A, B>{matrix}), std::invalid_argument);
+                EXPECT_THROW((Rigid<A, B>{matrix, B::Point{}}), std::invalid_argument);
+                EXPECT_THROW((Similarity<A, B>{B::Point{}, matrix, 1}), std::invalid_argument);
+            }
+        }
+    }
+    for (const auto& matrix : {Matrix<2, 2>{2, 0, 0, 2}, Matrix<2, 2>{1, 1, 0, 1}, Matrix<2, 2>{}}) {
+        EXPECT_THROW((Rotation<Image, Picture>{matrix}), std::invalid_argument);
+        EXPECT_THROW((Rigid<Image, Picture>{matrix, Picture::Point{}}), std::invalid_argument);
+        EXPECT_THROW((Similarity<Image, Picture>{Picture::Point{}, matrix, 1}), std::invalid_argument);
+    }
+    static_assert(Rotation<Image, Picture>{Matrix<2, 2>{0, -1, 1, 0}}.to_matrix()(1, 0) == 1);
+}
+
+TEST(MatrixInvariant, CompositionAcceptsProductsBeyondTheImportTolerance) {
+    // Each factor passes the import check. Their product accumulates a larger error than a new import may have.
+    auto stretched = identity_matrix<3>();
+    stretched(0, 0) = 1 + 0.4 * invariant::orthogonality_tolerance;
+    const Rotation<A, B> ab{stretched};
+    const Rotation<B, A> ba{stretched};
+    const auto product = ab * ba * ab;
+    EXPECT_FALSE(is_valid(product));
+    EXPECT_THROW((Rotation<A, B>{product.to_matrix()}), std::invalid_argument);
+    EXPECT_NO_THROW(static_cast<void>(to_bidirectional(inverse(product))));
+    EXPECT_NO_THROW(static_cast<void>(inverse(to_rigid(product) * to_rigid(ba))));
+    EXPECT_NO_THROW(static_cast<void>(inverse(to_similarity(product) * Scaling<B, A>{2})));
+}
+
+TEST(MatrixInvariant, NarrowingASimilarityComparesTheScaleOnly) {
+    const auto matrix = rotation_z(0.7);
+    const Similarity<A, B> nearly_unit{B::Point{1, 2, 3}, matrix, 1 + 1e-7};
+    EXPECT_THROW(as_rigid(nearly_unit), std::invalid_argument);
+    const auto rigid = as_rigid(nearly_unit, 1e-6);
+    check(rigid);
+    EXPECT_EQ(rigid.rotation(), matrix);
+}
+
+template <std::size_t N>
+void expect_near(const SquareMatrix<N>& actual, const SquareMatrix<N>& expected, Scalar tolerance = 1e-14) {
+    for (std::size_t i = 0; i < N; ++i)
+        for (std::size_t j = 0; j < N; ++j) EXPECT_NEAR(actual(i, j), expected(i, j), tolerance);
+}
+
+TEST(NearestRotation, RemovesASymmetricStretchAtAnyScale) {
+    const auto expected = rotation_z(0.6) * rotation_y(-1.0) * rotation_x(2.1);
+    // For a positive definite stretch S the unique closest rotation to R*S is R.
+    for (Scalar scale : {1e-200, 1.0, 1e200}) {
+        const Matrix<3, 3> stretch{3 * scale, scale, 0, scale, 2 * scale, 0, 0, 0, scale};
+        expect_near(nearest_rotation_matrix(expected * stretch), expected);
+    }
+    // The shear {1, 2, 0, 1} has the closest rotation of -45 degrees.
+    const Scalar s = std::sqrt(0.5);
+    expect_near(nearest_rotation_matrix(Matrix<2, 2>{1, 2, 0, 1}), Matrix<2, 2>{s, s, -s, s});
+}
+
+TEST(NearestRotation, ImportsAMatrixRoundedToFourDecimals) {
+    const auto exact = rotation_z(0.6) * rotation_y(-1.0) * rotation_x(2.1);
+    auto rounded = exact;
+    for (std::size_t i = 0; i < 3; ++i)
+        for (std::size_t j = 0; j < 3; ++j) rounded(i, j) = std::round(exact(i, j) * 1e4) / 1e4;
+    EXPECT_THROW((Rotation<A, B>{rounded}), std::invalid_argument);
+    const auto fitted = nearest_rotation_matrix(rounded);
+    check(Rotation<A, B>{fitted});
+    expect_near(fitted, exact, 1e-4);
+    expect_near(nearest_rotation_matrix(fitted), fitted);
+}
+
+TEST(NearestRotation, NoSampledRotationIsCloser) {
+    const auto distance = [](const Matrix<3, 3>& a, const Matrix<3, 3>& b) {
+        Scalar sum{};
+        for (std::size_t i = 0; i < 3; ++i)
+            for (std::size_t j = 0; j < 3; ++j) sum += (a(i, j) - b(i, j)) * (a(i, j) - b(i, j));
+        return sum;
+    };
+    for (const auto& m : {Matrix<3, 3>{1, 2, 0, -1, 0.5, 3, 0.2, 0, 1}, Matrix<3, 3>{3, 0, 0, 0, 2, 0, 0, 0, -0.5},
+                          Matrix<3, 3>{1, 2, 3, 4, 5, 6, 7, 8, 9}}) {
+        const auto best = distance(nearest_rotation_matrix(m), m);
+        for (int x = 0; x < 24; ++x)
+            for (int y = 0; y < 24; ++y)
+                for (int z = 0; z < 24; ++z) {
+                    const auto r = rotation_z(z * 0.2618) * rotation_y(y * 0.2618) * rotation_x(x * 0.2618);
+                    ASSERT_GE(distance(r, m), best - 1e-12);
+                }
+    }
+}
+
+TEST(NearestRotation, RejectsAmbiguousAndNonFiniteInput) {
+    const Matrix<3, 3> rank_one{1, 0, 0, 0, 0, 0, 0, 0, 0};
+    const Matrix<3, 3> mirror{1, 0, 0, 0, 1, 0, 0, 0, -1};
+    for (const auto& m : {Matrix<3, 3>{}, rank_one, mirror, rotation_y(0.4) * mirror}) {
+        EXPECT_THROW(nearest_rotation_matrix(m), std::invalid_argument);
+    }
+    EXPECT_THROW(nearest_rotation_matrix(Matrix<2, 2>{}), std::invalid_argument);
+    EXPECT_THROW(nearest_rotation_matrix(Matrix<2, 2>{1, 0, 0, -1}), std::invalid_argument);
+    // Two independent axes determine the third.
+    expect_near(nearest_rotation_matrix(Matrix<3, 3>{2, 0, 0, 0, 1, 0, 0, 0, 0}), identity_matrix<3>());
+    for (Scalar bad : {nan_value, infinity, -infinity}) {
+        auto m = identity_matrix<3>();
+        m(1, 2) = bad;
+        EXPECT_THROW(nearest_rotation_matrix(m), std::invalid_argument);
+        EXPECT_THROW(nearest_rotation_matrix(Matrix<2, 2>{1, 0, bad, 1}), std::invalid_argument);
     }
 }
 
@@ -170,11 +340,9 @@ TEST(Validation, ChecksBothDirectionsOfBuiltInMaps) {
     check(BiProjective<A, B>{});
     check(BiPerspectiveProjection<A, Image>{100, -120, 10, 20});
     auto map = BiRotation<A, B>{};
-    static_cast<Rotation<B, A>&>(map) = Rotation<B, A>{Matrix<3, 3>{}};
+    static_cast<Rotation<B, A>&>(map) = detail::Unchecked::construct<Rotation<B, A>>(Matrix<3, 3>{});
     check(map, false);
 }
-
-struct Picture : CoordinateSystem<Picture, 2> {};
 
 TEST(FiniteInput, RejectsInvalidCoefficientsAndOffsetsAtConstruction) {
     for (Scalar bad : {nan_value, infinity, -infinity}) {
@@ -248,16 +416,14 @@ TEST(FiniteInput, NarrowingRequiresFiniteNonnegativeTolerance) {
     const Affine<A, B> affine{};
     const Rigid<A, B> rigid{};
     for (Scalar bad : {nan_value, infinity, -infinity, -1.0}) {
-        EXPECT_THROW(as_rigid(affine, bad), std::invalid_argument);
-        EXPECT_THROW(as_similarity(affine, bad), std::invalid_argument);
         EXPECT_THROW(as_rigid(Similarity<A, B>{}, bad), std::invalid_argument);
         EXPECT_THROW(as_rotation(affine, bad), std::invalid_argument);
         EXPECT_THROW(as_rotation(rigid, bad), std::invalid_argument);
         EXPECT_THROW(as_translation(affine, bad), std::invalid_argument);
         EXPECT_THROW(as_translation(rigid, bad), std::invalid_argument);
     }
-    check(as_similarity(affine, 0));
-    check(as_rigid(affine, 0));
+    check(as_similarity(affine));
+    check(as_rigid(affine));
     check(as_rotation(rigid, 0));
     check(as_translation(rigid, 0));
 }

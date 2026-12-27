@@ -452,22 +452,22 @@ BiProjective<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab);
 
 template <class A, class B, class C>
 constexpr Rotation<A, C> operator*(const Rotation<B, C>& bc, const Rotation<A, B>& ab) {
-    return Rotation<A, C>{bc.to_matrix() * ab.to_matrix()};
+    return detail::Unchecked::construct<Rotation<A, C>>(bc.to_matrix() * ab.to_matrix());
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rigid<A, B>& ab) {
-    return {bc.rotation() * ab.rotation(), bc(ab.origin_of_from_in_to())};
+    return detail::Unchecked::construct<Rigid<A, C>>(bc.rotation() * ab.rotation(), bc(ab.origin_of_from_in_to()));
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rotation<A, B>& ab) {
-    return {bc.rotation() * ab.to_matrix(), bc.origin_of_from_in_to()};
+    return detail::Unchecked::construct<Rigid<A, C>>(bc.rotation() * ab.to_matrix(), bc.origin_of_from_in_to());
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Rigid<A, B>& ab) {
-    return {bc.to_matrix() * ab.rotation(), bc(ab.origin_of_from_in_to())};
+    return detail::Unchecked::construct<Rigid<A, C>>(bc.to_matrix() * ab.rotation(), bc(ab.origin_of_from_in_to()));
 }
 
 template <class A, class B, class C>
@@ -485,22 +485,22 @@ constexpr Translation<A, C> operator*(const Translation<B, C>& bc, const Transla
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Translation<A, B>& ab) {
-    return {bc.rotation(), bc(ab(Point<A>{}))};
+    return detail::Unchecked::construct<Rigid<A, C>>(bc.rotation(), bc(ab(Point<A>{})));
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rigid<A, B>& ab) {
-    return {ab.rotation(), bc(ab.origin_of_from_in_to())};
+    return detail::Unchecked::construct<Rigid<A, C>>(ab.rotation(), bc(ab.origin_of_from_in_to()));
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rotation<A, B>& ab) {
-    return {ab.to_matrix(), bc(Point<B>{})};
+    return detail::Unchecked::construct<Rigid<A, C>>(ab.to_matrix(), bc(Point<B>{}));
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Translation<A, B>& ab) {
-    return {bc.to_matrix(), bc(ab(Point<A>{}))};
+    return detail::Unchecked::construct<Rigid<A, C>>(bc.to_matrix(), bc(ab(Point<A>{})));
 }
 
 // A product with an affine map widens the other operand to its affine form.
@@ -697,12 +697,14 @@ constexpr Scaling<A, C> operator*(const Scaling<B, C>& bc, const Scaling<A, B>& 
 // they are parallel.
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Reflection<B, C>& bc, const Reflection<A, B>& ab) {
-    return {to_similarity(bc).orthogonal() * to_similarity(ab).orthogonal(), bc(ab(Point<A>{}))};
+    return detail::Unchecked::construct<Rigid<A, C>>(to_similarity(bc).orthogonal() * to_similarity(ab).orthogonal(),
+                                                     bc(ab(Point<A>{})));
 }
 
 template <class A, class B, class C>
 constexpr Similarity<A, C> operator*(const Similarity<B, C>& bc, const Similarity<A, B>& ab) {
-    return {bc(ab.origin_of_from_in_to()), bc.orthogonal() * ab.orthogonal(), bc.scale() * ab.scale()};
+    return detail::Unchecked::construct<Similarity<A, C>>(bc(ab.origin_of_from_in_to()),
+                                                          bc.orthogonal() * ab.orthogonal(), bc.scale() * ab.scale());
 }
 
 template <class A, class B, class C>

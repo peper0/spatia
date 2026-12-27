@@ -6,13 +6,13 @@
 #include <numbers>
 #include <stdexcept>
 
+#include "spatia/algebra/detail/quaternion_matrix.hpp"
 #include "spatia/algebra/matrix_utils.hpp"
 #include "spatia/algebra/quaternion.hpp"
 #include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/euler.hpp"
 #include "spatia/transforms/affine.hpp"
 #include "spatia/transforms/detail/angle_matrix.hpp"
-#include "spatia/transforms/detail/quaternion_matrix.hpp"
 #include "spatia/transforms/perspective_projection.hpp"
 #include "spatia/transforms/projective.hpp"
 #include "spatia/transforms/reflection.hpp"
@@ -217,9 +217,7 @@ BiPerspectiveProjection<ToSpace, FromPlane> to_bidirectional(
     const PerspectiveUnprojection<FromPlane, ToSpace>& transform);
 /// @}
 
-/// The default tolerance of the narrowing conversions below, expressed as an
-/// absolute error on matrix entries and translation coordinates. For orthogonality the error
-/// applies to each entry of both Gram matrices relative to identity.
+/// The default absolute tolerance of the narrowing conversions below.
 inline constexpr Scalar default_narrowing_tolerance = invariant::orthogonality_tolerance;
 
 // Widening conversions: every transform kind is a special case of the more
@@ -310,34 +308,34 @@ Projective<FromSpace, ToPlane> to_projective(const PerspectiveProjection<FromSpa
 /// @}
 
 // Narrowing conversions: the general transform must already satisfy the
-// invariant of the narrower kind, up to `tolerance`, otherwise the conversion
-// throws `std::invalid_argument`.
+// invariant of the narrower kind, otherwise the conversion throws
+// `std::invalid_argument`. A tolerance covers only the part that the narrower
+// kind drops.
 
 /// Recover a similarity from an affine map, retaining its offset.
-/// The tolerance applies after dividing the linear part by the scale.
-/// @throws std::invalid_argument If the tolerance is negative or non-finite, or the linear part is outside tolerance
-/// of a positive multiple of an orthogonal matrix. The orthogonal matrix can be a reflection.
+/// @throws std::invalid_argument If the linear part is not a positive multiple of an orthogonal matrix. The orthogonal
+/// matrix can be a reflection.
 template <class From, class To>
-Similarity<From, To> as_similarity(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
+Similarity<From, To> as_similarity(const Affine<From, To>& transform);
 
 /// @name Narrowing to a rigid motion (as_rigid)
-/// Recover a rigid motion from a more general map, retaining its offset.
+/// Recover a rigid motion from a map that preserves distances and handedness, retaining its offset. The tolerance
+/// applies to the scale of a similarity.
 /// A reflection reverses handedness, so no angle,
 /// quaternion or Euler angles can describe it. Keep such a map as a @ref spatia::Similarity "Similarity" or an
 /// @ref spatia::Affine "Affine".
-/// @throws std::invalid_argument If the tolerance is negative or non-finite, or the linear part is outside
-/// tolerance of a proper rotation.
+/// @throws std::invalid_argument If the tolerance is negative or non-finite, or the transform fails these checks.
 /// @{
 template <class From, class To>
-Rigid<From, To> as_rigid(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
+Rigid<From, To> as_rigid(const Affine<From, To>& transform);
 
 template <class From, class To>
 Rigid<From, To> as_rigid(const Similarity<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
 /// @}
 
 /// @name Narrowing to a rotation (as_rotation)
-/// Recover a pure rotation about the origin. The offset must vanish within tolerance and an affine
-/// map must also have an orthonormal linear part with positive determinant.
+/// Recover a pure rotation about the origin. The offset must vanish within tolerance and the linear part must be a
+/// proper rotation.
 /// @throws std::invalid_argument If the tolerance is negative or non-finite, or the transform fails these checks.
 /// @{
 template <class From, class To>
@@ -367,13 +365,15 @@ Translation<From, To> as_translation(const Rigid<From, To>& transform, Scalar to
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Rotation<From, To> make_rotation(const EulerZYX<From, To>& angles_of_from_in_to) {
-    return Rotation<From, To>{rotation_z(angles_of_from_in_to.z()) * rotation_y(angles_of_from_in_to.y()) *
-                              rotation_x(angles_of_from_in_to.x())};
+    return detail::Unchecked::construct<Rotation<From, To>>(rotation_z(angles_of_from_in_to.z()) *
+                                                            rotation_y(angles_of_from_in_to.y()) *
+                                                            rotation_x(angles_of_from_in_to.x()));
 }
 
 template <class From, class To>
 Rotation<From, To> make_rotation(const Quaternion& orientation_of_from_in_to) {
-    return Rotation<From, To>{detail::quaternion_rotation_matrix(orientation_of_from_in_to)};
+    return detail::Unchecked::construct<Rotation<From, To>>(
+        detail::quaternion_rotation_matrix(orientation_of_from_in_to));
 }
 
 template <class From, class To>
@@ -384,39 +384,43 @@ constexpr Translation<From, To> make_translation(const Point<To>& origin_of_from
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, Angle angle_of_from_in_to) {
-    return {make_rotation<From, To>(angle_of_from_in_to).to_matrix(), origin_of_from_in_to};
+    return detail::Unchecked::construct<Rigid<From, To>>(make_rotation<From, To>(angle_of_from_in_to).to_matrix(),
+                                                         origin_of_from_in_to);
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const Quaternion& orientation_of_from_in_to) {
-    return {to_matrix(orientation_of_from_in_to), origin_of_from_in_to};
+    return detail::Unchecked::construct<Rigid<From, To>>(to_matrix(orientation_of_from_in_to), origin_of_from_in_to);
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const EulerZYX<From, To>& angles_of_from_in_to) {
-    return {to_matrix(angles_of_from_in_to), origin_of_from_in_to};
+    return detail::Unchecked::construct<Rigid<From, To>>(to_matrix(angles_of_from_in_to), origin_of_from_in_to);
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to, Angle angle_of_from_in_to, Scalar scale) {
-    return {origin_of_from_in_to, make_rotation<From, To>(angle_of_from_in_to).to_matrix(), scale};
+    return detail::Unchecked::construct<Similarity<From, To>>(
+        origin_of_from_in_to, make_rotation<From, To>(angle_of_from_in_to).to_matrix(), scale);
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to, const Quaternion& orientation_of_from_in_to,
                                      Scalar scale) {
-    return {origin_of_from_in_to, to_matrix(orientation_of_from_in_to), scale};
+    return detail::Unchecked::construct<Similarity<From, To>>(origin_of_from_in_to,
+                                                              to_matrix(orientation_of_from_in_to), scale);
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to,
                                      const EulerZYX<From, To>& angles_of_from_in_to, Scalar scale) {
-    return {origin_of_from_in_to, to_matrix(angles_of_from_in_to), scale};
+    return detail::Unchecked::construct<Similarity<From, To>>(origin_of_from_in_to, to_matrix(angles_of_from_in_to),
+                                                              scale);
 }
 
 template <class From, class To>
@@ -456,7 +460,7 @@ Rotation<From, To> make_rotation(Angle angle_of_from_in_to) {
     validate(angle_of_from_in_to.to_radians());
     const Scalar cosine = cos(angle_of_from_in_to);
     const Scalar sine = sin(angle_of_from_in_to);
-    return Rotation<From, To>{Matrix<2, 2>{cosine, -sine, sine, cosine}};
+    return detail::Unchecked::construct<Rotation<From, To>>(Matrix<2, 2>{cosine, -sine, sine, cosine});
 }
 
 template <class From, class To>
@@ -601,28 +605,32 @@ constexpr Similarity<From, To> to_similarity(const Translation<From, To>& transf
 
 template <class From, class To>
 constexpr Similarity<From, To> to_similarity(const Rigid<From, To>& transform) {
-    return {transform.origin_of_from_in_to(), transform.rotation(), Scalar{1}};
+    return detail::Unchecked::construct<Similarity<From, To>>(transform.origin_of_from_in_to(), transform.rotation(),
+                                                              Scalar{1});
 }
 
 template <class From, class To>
 constexpr Similarity<From, To> to_similarity(const Scaling<From, To>& transform) {
-    return {Point<To>{}, identity_matrix<dimension_v<From>>(), transform.factor()};
+    return detail::Unchecked::construct<Similarity<From, To>>(Point<To>{}, identity_matrix<dimension_v<From>>(),
+                                                              transform.factor());
 }
 
 template <class From, class To>
 constexpr Similarity<From, To> to_similarity(const Reflection<From, To>& transform) {
-    return {transform(Point<From>{}),
-            detail::reflection_matrix<dimension_v<From>>(to_vector(transform.normal()).to_vec()), Scalar{1}};
+    return detail::Unchecked::construct<Similarity<From, To>>(
+        transform(Point<From>{}), detail::reflection_matrix<dimension_v<From>>(to_vector(transform.normal()).to_vec()),
+        Scalar{1});
 }
 
 template <class From, class To>
 constexpr Rigid<From, To> to_rigid(const Rotation<From, To>& transform) {
-    return {transform.to_matrix(), Point<To>{}};
+    return detail::Unchecked::construct<Rigid<From, To>>(transform.to_matrix(), Point<To>{});
 }
 
 template <class From, class To>
 constexpr Rigid<From, To> to_rigid(const Translation<From, To>& transform) {
-    return {identity_matrix<dimension_v<From>>(), transform(Point<From>{})};
+    return detail::Unchecked::construct<Rigid<From, To>>(identity_matrix<dimension_v<From>>(),
+                                                         transform(Point<From>{}));
 }
 
 namespace detail {
@@ -709,8 +717,7 @@ bool is_near_zero(const Vec<Dimension>& coordinates, Scalar tolerance) {
 }  // namespace detail
 
 template <class From, class To>
-Similarity<From, To> as_similarity(const Affine<From, To>& transform, Scalar tolerance) {
-    detail::check_tolerance(tolerance);
+Similarity<From, To> as_similarity(const Affine<From, To>& transform) {
     constexpr std::size_t dimension = dimension_v<From>;
     // Every column of sQ has length s. The largest one is zero only for a zero matrix.
     Scalar scale{};
@@ -721,42 +728,37 @@ Similarity<From, To> as_similarity(const Affine<From, To>& transform, Scalar tol
         }
         scale = std::max(scale, norm(axis));
     }
-    if (!satisfies<detail::scale_properties>(scale)) {
-        throw std::invalid_argument("The linear part must have a positive finite scale");
-    }
-    const auto orthogonal = detail::scaled<dimension>(transform.linear(), Scalar{1} / scale);
-    if (!detail::is_orthonormal(orthogonal, tolerance)) {
-        throw std::invalid_argument("Affine transform is not a similarity: it does not preserve angles");
-    }
-    return {Point<To>{} + transform.translation(), orthogonal, scale};
+    constexpr auto error = "Affine transform is not a similarity";
+    assure<detail::scale_properties>(scale, "scale", error);
+    const auto orthogonal = assure<invariant::orthogonal>(
+        detail::scaled<dimension>(transform.linear(), Scalar{1} / scale), "linear part without the scale", error);
+    return detail::Unchecked::construct<Similarity<From, To>>(Point<To>{} + transform.translation(), orthogonal, scale);
 }
 
 template <class From, class To>
 Rigid<From, To> as_rigid(const Similarity<From, To>& transform, Scalar tolerance) {
-    return as_rigid(to_affine(transform), tolerance);
+    detail::check_tolerance(tolerance);
+    if (!(std::abs(transform.scale() - Scalar{1}) <= tolerance)) {
+        throw std::invalid_argument("Similarity transform is not rigid: it changes distances");
+    }
+    if (transform.reverses_orientation()) {
+        throw std::invalid_argument("Similarity transform is not rigid: it includes a reflection");
+    }
+    return detail::Unchecked::construct<Rigid<From, To>>(transform.orthogonal(), transform.origin_of_from_in_to());
 }
 
 template <class From, class To>
-Rigid<From, To> as_rigid(const Affine<From, To>& transform, Scalar tolerance) {
-    detail::check_tolerance(tolerance);
-    if (!detail::is_orthonormal(transform.linear(), tolerance)) {
-        throw std::invalid_argument("Affine transform is not rigid: its linear part is not a rotation");
-    }
-    // An orthonormal matrix has determinant +1 for a rotation and -1 for a reflection. Accepting a reflection
-    // would break every later reading of the orientation without an error: the quaternion of diag(1, 1, -1)
-    // comes out as the identity, and so does the 2D angle of diag(1, -1).
-    if (!satisfies<invariant::positive>(detail::determinant(transform.linear()))) {
-        throw std::invalid_argument("Affine transform is not rigid: its linear part is a reflection");
-    }
-    return {transform.linear(), Point<To>{} + transform.translation()};
+Rigid<From, To> as_rigid(const Affine<From, To>& transform) {
+    // Accepting a reflection would break every later reading of the orientation without an error: the quaternion of
+    // diag(1, 1, -1) comes out as the identity, and so does the 2D angle of diag(1, -1).
+    return detail::Unchecked::construct<Rigid<From, To>>(
+        assure<invariant::special_orthogonal>(transform.linear(), "linear part", "Affine transform is not rigid"),
+        Point<To>{} + transform.translation());
 }
 
 template <class From, class To>
 Rotation<From, To> as_rotation(const Affine<From, To>& transform, Scalar tolerance) {
-    if (!detail::is_near_zero(transform.translation().to_vec(), tolerance)) {
-        throw std::invalid_argument("Affine transform is not a rotation: it translates the origin");
-    }
-    return as_rotation(as_rigid(transform, tolerance), tolerance);
+    return as_rotation(as_rigid(transform), tolerance);
 }
 
 template <class From, class To>
@@ -765,27 +767,25 @@ Rotation<From, To> as_rotation(const Rigid<From, To>& transform, Scalar toleranc
     if (!detail::is_near_zero(transform.origin_of_from_in_to().to_vec(), tolerance)) {
         throw std::invalid_argument("Rigid transform is not a rotation: it translates the origin");
     }
-    return Rotation<From, To>{transform.rotation()};
+    return detail::Unchecked::construct<Rotation<From, To>>(transform.rotation());
 }
 
 template <class From, class To>
 Translation<From, To> as_translation(const Affine<From, To>& transform, Scalar tolerance) {
-    return as_translation(as_rigid(transform, tolerance), tolerance);
+    detail::check_tolerance(tolerance);
+    for (std::size_t i = 0; i < dimension_v<From>; ++i) {
+        Vec<dimension_v<From>> axis{};
+        axis[i] = 1;
+        if (!detail::is_near_zero(transform.linear() * axis - axis, tolerance)) {
+            throw std::invalid_argument("The transform is not a translation: it changes the axes");
+        }
+    }
+    return Translation<From, To>{transform.translation()};
 }
 
 template <class From, class To>
 Translation<From, To> as_translation(const Rigid<From, To>& transform, Scalar tolerance) {
-    detail::check_tolerance(tolerance);
-    const auto difference = transform.rotation();
-    const auto identity = identity_matrix<dimension_v<From>>();
-    for (std::size_t row = 0; row < dimension_v<From>; ++row) {
-        for (std::size_t column = 0; column < dimension_v<From>; ++column) {
-            if (!(std::abs(difference(row, column) - identity(row, column)) <= tolerance)) {
-                throw std::invalid_argument("Rigid transform is not a translation: it rotates the axes");
-            }
-        }
-    }
-    return make_translation<From>(transform.origin_of_from_in_to());
+    return as_translation(to_affine(transform), tolerance);
 }
 
 }  // namespace spatia

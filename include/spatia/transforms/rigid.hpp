@@ -5,6 +5,7 @@
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
+#include "spatia/transforms/detail/unchecked.hpp"
 #include "spatia/transforms/inverse.hpp"
 
 namespace spatia {
@@ -77,19 +78,20 @@ class Rigid {
     constexpr Rigid() : rotation_(identity_matrix<dimension>()) {}
     /// Low-level, prefer @ref spatia::make_rigid "make_rigid" unless you already have a rotation matrix.
     ///
-    /// Supply a proper rotation and the source origin in the destination frame. Only finiteness is checked.
+    /// Supply a proper rotation and the source origin in the destination frame. The matrix must meet the same
+    /// requirements as in @ref spatia::Rotation "Rotation".
     /// These functions are usually a better choice.
     /// - @ref spatia::make_rigid "make_rigid" takes the source origin and an angle in 2D, a quaternion or Euler angles.
     /// - @ref spatia::to_rigid "to_rigid" converts a rotation or a translation.
     /// - @ref spatia::as_rigid "as_rigid" converts an affine transform.
     ///
     /// Combine a separate rotation and translation with `|` or `*`.
-    /// @throws std::invalid_argument If an entry or coordinate is non-finite.
+    /// @throws std::invalid_argument If the matrix is not a proper rotation or a coordinate is non-finite.
     constexpr Rigid(Matrix<dimension, dimension> rotation, Point<To> origin_of_from_in_to)
-        : rotation_(rotation), origin_of_from_in_to_(origin_of_from_in_to) {
-        validate(rotation_);
-        validate(origin_of_from_in_to_.to_vec());
-    }
+        : Rigid(detail::Unchecked{},
+                assure<invariant::special_orthogonal>(
+                    rotation, "matrix", "Cannot create a Rigid (nearest_rotation_matrix fits inexact data)"),
+                origin_of_from_in_to) {}
 
     /// Return the matrix applied to displacements.
     constexpr const Matrix<dimension, dimension>& rotation() const noexcept { return rotation_; }
@@ -126,7 +128,17 @@ class Rigid {
     constexpr Rigid<To, From> inverse() const;
 
    private:
-    Matrix<dimension, dimension> rotation_;
+    /// @cond
+    friend struct detail::Unchecked;
+    /// @endcond
+    constexpr Rigid(detail::Unchecked,
+                    const Constrained<Matrix<dimension, dimension>, invariant::special_orthogonal>& rotation,
+                    const Point<To>& origin_of_from_in_to)
+        : rotation_(rotation), origin_of_from_in_to_(origin_of_from_in_to) {
+        validate(origin_of_from_in_to_.to_vec());
+    }
+
+    Constrained<Matrix<dimension, dimension>, invariant::special_orthogonal> rotation_;
     Point<To> origin_of_from_in_to_;
 };
 
@@ -191,8 +203,8 @@ class BiRigid : public Rigid<A, B>, public Rigid<B, A> {
     constexpr BiRigid() : BiRigid(Rigid<A, B>{}) {}
     /// Low-level, prefer @ref spatia::make_rigid "make_rigid" with @ref spatia::to_bidirectional "to_bidirectional".
     ///
-    /// Supply a proper rotation from A to B and the A origin in B. Only finiteness is checked.
-    /// The reverse motion follows from them.
+    /// Supply a proper rotation from A to B and the A origin in B. The reverse motion follows from them.
+    /// @throws std::invalid_argument If the matrix is not a proper rotation or a coordinate is non-finite.
     constexpr BiRigid(Matrix<dimension, dimension> rotation, Point<B> origin_of_a_in_b)
         : BiRigid(Rigid<A, B>{rotation, origin_of_a_in_b}) {}
 
@@ -225,7 +237,8 @@ Line<To> Rigid<From, To>::operator()(const Dir<From>& direction, Tag<Line<To>>) 
 template <class From, class To>
 constexpr Rigid<To, From> Rigid<From, To>::inverse() const {
     const auto inverse_rotation = transposed(rotation_);
-    return {inverse_rotation, Point<From>{inverse_rotation * (-origin_of_from_in_to_.to_vec())}};
+    return detail::Unchecked::construct<Rigid<To, From>>(
+        inverse_rotation, Point<From>{inverse_rotation * (-origin_of_from_in_to_.to_vec())});
 }
 
 template <class From, class To>
