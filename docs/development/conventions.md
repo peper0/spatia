@@ -58,11 +58,14 @@ one source unit to two destination units. In `rigid(r)` the origins coincide.
 
 ## Construction and conversion
 
-Prefer free functions. Keep the order of geometric operations explicit.
+**Prefer named free factory functions** for geometry and transforms.
+Treat public constructors that take input data as exceptions. For example,
+in `dir_of(Vector<Body>{1, 0})`, the vector takes coordinates directly
+and the factory constructs the direction.
 
-**Planned** ([#33], [#49]) — Hide storage constructors in geometry and
-transforms. Keep direct coordinate construction such as `Point<World>{10, 20}`
-and `Vector<Body>{1, 0}`, meaningful defaults, copying and moving.
+**Planned** ([#33], [#49]) — Keep storage constructors private. Allow direct
+coordinate construction for points and vectors, meaningful default
+construction, copying and moving.
 
 **Planned** ([#14], [#18], [#25], [#42]) — Name the result first in
 snake_case. Add a qualifier only when it clarifies a geometric relation.
@@ -161,7 +164,8 @@ auto same = graph.to<World::Dir>(p);       // Same direction
 
 ### Composing transforms
 
-- For compatible maps, `ab | bc` and `bc * ab` both apply `ab` first.
+- Keep the order of operations explicit. For compatible maps, `ab | bc` and
+  `bc * ab` both apply `ab` first.
   For built-in maps, choose the narrowest concrete family that covers all
   products of the operand types. A rotation followed by a translation yields
   a rigid map.
