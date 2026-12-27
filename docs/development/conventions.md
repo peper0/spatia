@@ -50,22 +50,19 @@ The header for `Dir` can then stand alone.
   `Rigid<Body, World>`, the origin of Body is a `Point<World>`. Orientation
   describes the axes alone. A rotation that maps points assumes a shared origin.
 
-**Planned** ([#33], [#43]) — Give pose factories the origin first, then
-orientation data and any uniform scale. A complete rotation already fixes the
-origin, so accept it only when preserving that mapping. For example,
+Give pose factories the origin first, then orientation data and any
+uniform scale. A complete rotation already fixes the origin, so accept it
+only when preserving that mapping. For example,
 `similarity(origin, axes, 2)` places the source origin at `origin` and maps
 one source unit to two destination units. In `rigid(r)` the origins coincide.
 
 ## Construction and conversion
 
-**Prefer named free factory functions** for geometry and transforms.
-Treat public constructors that take input data as exceptions. For example,
-in `dir_of(Vector<Body>{1, 0})`, the vector takes coordinates directly
-and the factory constructs the direction.
-
-**Planned** ([#33], [#49]) — Keep storage constructors private. Allow direct
-coordinate construction for points and vectors, meaningful default
-construction, copying and moving.
+**Construct geometry and transforms with named free functions.** Keep
+constructors that take data private. Points and vectors are the exceptions and
+take coordinates directly, as in `dir_of(Vector<Body>{1, 0})`. Default
+construction is fine when it has an obvious meaning, such as identity.
+**Planned** ([#45]): perspective projections.
 
 Name functions after their result, in snake_case. Add `to_` when turning an
 object into plain data that its type no longer protects.
@@ -231,7 +228,7 @@ editing an Euler angle, `is_valid(angles)` can flag a bad sample and
 `rotation(angles)` must still check the angles it receives.
 
 Use one criterion per invariant across validation, construction and
-narrowing. For example, `Rotation<A, B>{m}` accepts `m` exactly when
+narrowing. For example, `rotation<A, B>(m)` accepts `m` exactly when
 `satisfies<invariant::special_orthogonal>(m)` holds. Fitting other
 matrices requires an explicit call such as `nearest_rotation_matrix(m)`.
 
@@ -252,11 +249,10 @@ angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 [#14]: https://github.com/peper0/spatia/issues/14
 [#18]: https://github.com/peper0/spatia/issues/18
 [#25]: https://github.com/peper0/spatia/issues/25
-[#33]: https://github.com/peper0/spatia/issues/33
 [#37]: https://github.com/peper0/spatia/issues/37
 [#40]: https://github.com/peper0/spatia/issues/40
 [#42]: https://github.com/peper0/spatia/issues/42
 [#43]: https://github.com/peper0/spatia/issues/43
 [#44]: https://github.com/peper0/spatia/issues/44
+[#45]: https://github.com/peper0/spatia/issues/45
 [#48]: https://github.com/peper0/spatia/issues/48
-[#49]: https://github.com/peper0/spatia/issues/49

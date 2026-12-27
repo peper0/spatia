@@ -45,7 +45,7 @@ template <class Left, class Right>
 concept Subtractable = requires(const Left& left, const Right& right) { left - right; };
 
 auto view_to_picture_transform() {
-    return ViewPictureTransform{SquareMatrix<2>{2.0, 0.0, 0.0, 2.0}, Picture::Vector{320.0, 240.0}};
+    return bidirectional(affine<View>(Picture::Point{320.0, 240.0}, SquareMatrix<2>{2.0, 0.0, 0.0, 2.0}));
 }
 
 auto picture_camera_projection() { return PictureCameraTransform{100.0, 100.0, 320.0, 240.0}; }
@@ -53,17 +53,17 @@ auto picture_camera_projection() { return PictureCameraTransform{100.0, 100.0, 3
 auto camera_to_uav_frb_transform() {
     // Maps camera (x right, y down, z forward) to FRB
     // (x forward, y right, z down): (x, y, z) -> (z, x, y).
-    return CameraUavFrbTransform{Matrix<3, 3>{0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0}};
+    return bidirectional(rotation<Camera, UavFrb>(Matrix<3, 3>{0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0}));
 }
 
 auto uav_frb_to_uav_ned_transform() {
     // The example UAV points north without roll or pitch, so FRD and NED axes
     // are aligned at this instant.
-    return UavFrbUavNedTransform{identity_matrix<3>()};
+    return bidirectional(rotation<UavFrb, UavNed>(identity_matrix<3>()));
 }
 
 auto uav_ned_to_ground_transform() {
-    return UavNedGndNedTransform{identity_matrix<3>(), Point<GndNed>{10.0, 20.0, 30.0}};
+    return bidirectional(rigid<UavNed>(Point<GndNed>{10.0, 20.0, 30.0}, identity_matrix<3>()));
 }
 
 auto coordinate_transforms() {

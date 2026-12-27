@@ -24,8 +24,8 @@ struct World   { static constexpr std::size_t dimension = 3; };
 auto camera_to_world = rigid(Point<World>{10.0, 20.0, 30.0}, EulerZYX<Camera, World>{});
 
 auto transforms = combine(
-    BiAffine<View, Picture>{Matrix<2, 2>{2.0, 0.0, 0.0, 2.0},
-                            Vector<Picture>{320.0, 240.0}},
+    bidirectional(affine<View>(Point<Picture>{320.0, 240.0},
+                               Matrix<2, 2>{2.0, 0.0, 0.0, 2.0})),
     BiPerspectiveProjection<Camera, Picture>{100.0, 100.0, 320.0, 240.0},
     bidirectional(camera_to_world));
 

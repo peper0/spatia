@@ -27,7 +27,9 @@ struct Plane {
     static constexpr std::size_t dimension = 2;
 };
 
-Rigid<Space, OtherSpace> sample_pose() { return {rotation_z(from_degrees(90.0)), Point<OtherSpace>{1.0, 2.0, 3.0}}; }
+Rigid<Space, OtherSpace> sample_pose() {
+    return rigid<Space>(Point<OtherSpace>{1.0, 2.0, 3.0}, rotation_z(from_degrees(90.0)));
+}
 
 TEST(MatrixUtilsTest, InvertsMatricesOfAnyDimension) {
     const SquareMatrix<4> matrix{2.0, 0.0, 0.0, 1.0, 0.0, 3.0, 0.0, -2.0, 0.0, 0.0, 4.0, 5.0, 0.0, 0.0, 0.0, 1.0};
@@ -77,16 +79,16 @@ TEST(MatrixTest, RejectsSingularMatricesOfAnyScale) {
 }
 
 TEST(AffineTest, ReversesMillimetresToKilometres) {
-    const Affine<Space, OtherSpace> to_kilometres{SquareMatrix<3>{1e-6, 0.0, 0.0, 0.0, 1e-6, 0.0, 0.0, 0.0, 1e-6},
-                                                  Vector<OtherSpace>{1.0, 2.0, 3.0}};
+    const auto to_kilometres = affine<Space>(Point<OtherSpace>{1.0, 2.0, 3.0},
+                                             SquareMatrix<3>{1e-6, 0.0, 0.0, 0.0, 1e-6, 0.0, 0.0, 0.0, 1e-6});
     const auto both_ways = bidirectional(to_kilometres);
     const Point<Space> millimetres{4e6, 5e6, 6e6};
     EXPECT_THAT(both_ways(both_ways(millimetres)), coordinates_near(millimetres, 1e-6));
 }
 
 TEST(ProjectiveTest, AgreesWithTheAffineTransformItWidens) {
-    const Affine<Space, OtherSpace> affine{SquareMatrix<3>{2.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 4.0},
-                                           Vector<OtherSpace>{1.0, 2.0, 3.0}};
+    const auto affine = spatia::affine<Space>(Point<OtherSpace>{1.0, 2.0, 3.0},
+                                              SquareMatrix<3>{2.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 4.0});
     const auto widened = projective(affine);
     const Point<Space> input{1.0, 1.0, 1.0};
 
@@ -135,7 +137,7 @@ TEST(ProjectiveTest, PreservesTheDirectionOfALineCrossingTheCameraPlane) {
 
 TEST(ProjectiveTest, MapsLinesThroughAComposedCameraPose) {
     const PerspectiveProjection<OtherSpace, Plane> projection{200, 200, 100, 60};
-    const Rigid<Space, OtherSpace> pose{identity_matrix<3>(), Point<OtherSpace>{1, 0, 0}};
+    const auto pose = rigid<Space>(Point<OtherSpace>{1, 0, 0}, identity_matrix<3>());
     const auto line = line_through(Point<Space>{0, 0, 5}, Point<Space>{0, 0, 10});
 
     EXPECT_EQ(line | (pose | projection), (line | pose) | projection);
@@ -147,7 +149,7 @@ TEST(ProjectiveTest, MapsLinesIndependentlyOfHomographyScale) {
     const auto line = line_through(Point<Space>{1, 0, -0.5}, dir_of(Vector<Space>{0.2, 0.1, 1}));
 
     for (const Scalar scale : {1e-200, -1.0, 1e200}) {
-        const Projective<Space, Plane> projective{scaled(homography, scale)};
+        const auto projective = spatia::projective<Space, Plane>(scaled(homography, scale));
         EXPECT_EQ(projective(line), projection(line)) << scale;
     }
 }
@@ -160,7 +162,7 @@ TEST(ProjectiveTest, RejectsLinesAtInfinity) {
 }
 
 TEST(ProjectiveTest, RejectsLinesThatCollapseToAPoint) {
-    const Projective<Plane, Plane> projective{Matrix<3, 3>{0, 0, 2, 0, 0, 3, 0, 0, 1}};
+    const auto projective = spatia::projective<Plane, Plane>(Matrix<3, 3>{0, 0, 2, 0, 0, 3, 0, 0, 1});
     const auto line = line_through(Point<Plane>{0, 1}, Point<Plane>{1, 1});
 
     EXPECT_THROW(static_cast<void>(projective(line)), std::invalid_argument);
@@ -185,8 +187,8 @@ TEST(ProjectiveTest, PerspectiveProjectionBecomesProjectiveWhenComposed) {
 }
 
 TEST(ProjectiveTest, MapsBetweenDimensionsWithNegativeHomogeneousWeight) {
-    const Projective<Plane, Space> projective{
-        Matrix<4, 3>{2.0, 0.0, 4.0, 0.0, 3.0, -2.0, 0.0, 0.0, 6.0, 0.0, 0.0, -2.0}};
+    const auto projective =
+        spatia::projective<Plane, Space>(Matrix<4, 3>{2.0, 0.0, 4.0, 0.0, 3.0, -2.0, 0.0, 0.0, 6.0, 0.0, 0.0, -2.0});
 
     EXPECT_THAT(projective(Point<Plane>{3.0, 4.0}), coordinates_near(Point<Space>{-5.0, -5.0, -3.0}, tolerance));
 }
@@ -196,7 +198,7 @@ TEST(ProjectiveTest, RejectsPointsAtInfinity) {
     for (const Scalar weight : {Scalar{}, epsilon, -epsilon}) {
         auto matrix = identity_matrix<3>();
         matrix(2, 2) = weight;
-        const Projective<Plane, Plane> projective{matrix};
+        const auto projective = spatia::projective<Plane, Plane>(matrix);
 
         EXPECT_THROW(static_cast<void>(projective(Point<Plane>{1.0, 2.0})), std::invalid_argument);
     }
@@ -209,20 +211,20 @@ TEST(NarrowingConversionTest, AcceptsTransformsThatSatisfyTheNarrowerInvariant) 
     const auto narrowed = as_rigid(widened);
     EXPECT_THAT(narrowed.origin_of_from_in_to(), coordinates_near(Point<OtherSpace>{1.0, 2.0, 3.0}, tolerance));
 
-    const Translation<Space, OtherSpace> shift{Vector<OtherSpace>{5.0, 6.0, 7.0}};
+    const auto shift = translation<Space>(Point<OtherSpace>{5.0, 6.0, 7.0});
     const auto only_translation = as_translation(rigid(shift));
     EXPECT_THAT(only_translation.translation(), coordinates_near(shift.translation(), tolerance));
     EXPECT_THAT(as_translation(affine(shift)).translation(), coordinates_near(shift.translation(), tolerance));
 
-    const Rotation<Space, OtherSpace> turn{rotation_z(from_degrees(90.0))};
+    const auto turn = rotation<Space, OtherSpace>(rotation_z(from_degrees(90.0)));
     const auto only_rotation = as_rotation(rigid(turn));
     EXPECT_THAT(to_matrix(only_rotation), matrix_near(to_matrix(turn), tolerance));
     EXPECT_THAT(to_matrix(as_rotation(affine(turn))), matrix_near(to_matrix(turn), tolerance));
 }
 
 TEST(NarrowingConversionTest, RejectsTransformsThatViolateTheNarrowerInvariant) {
-    const Affine<Space, OtherSpace> scaling{SquareMatrix<3>{2.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0},
-                                            Vector<OtherSpace>{}};
+    const auto scaling =
+        affine<Space>(Point<OtherSpace>{}, SquareMatrix<3>{2.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0});
     EXPECT_THROW(static_cast<void>(as_rigid(scaling)), std::invalid_argument);
     EXPECT_THROW(static_cast<void>(as_rotation(scaling)), std::invalid_argument);
 
@@ -232,23 +234,23 @@ TEST(NarrowingConversionTest, RejectsTransformsThatViolateTheNarrowerInvariant) 
     EXPECT_THROW(static_cast<void>(as_translation(pose)), std::invalid_argument);
 
     // A generous tolerance cannot store a matrix that breaks the invariant of the result.
-    const Affine<Space, OtherSpace> almost_rigid{SquareMatrix<3>{1.0 + 1e-7, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0},
-                                                 Vector<OtherSpace>{}};
+    const auto almost_rigid =
+        affine<Space>(Point<OtherSpace>{}, SquareMatrix<3>{1.0 + 1e-7, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0});
     EXPECT_THROW(static_cast<void>(as_rigid(almost_rigid)), std::invalid_argument);
     EXPECT_THROW(static_cast<void>(as_rotation(almost_rigid, 1e-5)), std::invalid_argument);
     EXPECT_THROW(static_cast<void>(as_similarity(almost_rigid)), std::invalid_argument);
     // A translation stores no matrix, and the offset of a rotation is dropped, so the tolerance applies in full.
     EXPECT_THROW(static_cast<void>(as_translation(almost_rigid)), std::invalid_argument);
     EXPECT_NO_THROW(static_cast<void>(as_translation(almost_rigid, 1e-5)));
-    const Rigid<Space, OtherSpace> nudged{rotation_x(0.3), Point<OtherSpace>{1e-6, 0, 0}};
+    const auto nudged = rigid<Space>(Point<OtherSpace>{1e-6, 0, 0}, rotation_x(0.3));
     EXPECT_THROW(static_cast<void>(as_rotation(nudged)), std::invalid_argument);
     EXPECT_EQ(to_matrix(as_rotation(nudged, 1e-5)), nudged.rotation());
 }
 
 // Reflections are orthonormal, so only the sign of the determinant tells them apart from rotations.
 TEST(NarrowingConversionTest, RejectsReflections) {
-    const Affine<Plane, Plane> flipped_y{SquareMatrix<2>{1.0, 0.0, 0.0, -1.0}, Vector<Plane>{}};
-    const Affine<Plane, Plane> swapped_xy{SquareMatrix<2>{0.0, 1.0, 1.0, 0.0}, Vector<Plane>{}};
+    const auto flipped_y = affine<Plane>(Point<Plane>{}, SquareMatrix<2>{1.0, 0.0, 0.0, -1.0});
+    const auto swapped_xy = affine<Plane>(Point<Plane>{}, SquareMatrix<2>{0.0, 1.0, 1.0, 0.0});
     for (const auto& reflection : {flipped_y, swapped_xy}) {
         EXPECT_THROW(static_cast<void>(as_rigid(reflection)), std::invalid_argument);
         EXPECT_THROW(static_cast<void>(as_rotation(reflection)), std::invalid_argument);
@@ -259,7 +261,7 @@ TEST(NarrowingConversionTest, RejectsReflections) {
     const SquareMatrix<3> swap_xy{0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0};
     const auto turn = rotation_x(from_degrees(35)) * rotation_z(from_degrees(110));
     for (const auto& matrix : {flip_z, flip_all, swap_xy, turn * flip_z}) {
-        const Affine<Space, OtherSpace> reflection{matrix, Vector<OtherSpace>{}};
+        const auto reflection = affine<Space>(Point<OtherSpace>{}, matrix);
         EXPECT_THROW(static_cast<void>(as_rigid(reflection)), std::invalid_argument);
         EXPECT_THROW(static_cast<void>(as_rotation(reflection)), std::invalid_argument);
     }
@@ -271,10 +273,10 @@ TEST(NarrowingConversionTest, AcceptsRotationsWithNegativeOrZeroDiagonalEntries)
     const SquareMatrix<3> cycle_axes{0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0};
     const auto turn = rotation_x(from_degrees(35)) * rotation_z(from_degrees(110));
     for (const auto& linear : {half_turn, cycle_axes, turn}) {
-        const Affine<Space, OtherSpace> rotation{linear, Vector<OtherSpace>{}};
+        const auto rotation = affine<Space>(Point<OtherSpace>{}, linear);
         EXPECT_THAT(to_matrix(as_rotation(rotation)), matrix_near(linear, tolerance));
     }
-    const Affine<Plane, Plane> quarter_turn{SquareMatrix<2>{0.0, -1.0, 1.0, 0.0}, Vector<Plane>{}};
+    const auto quarter_turn = affine<Plane>(Point<Plane>{}, SquareMatrix<2>{0.0, -1.0, 1.0, 0.0});
     EXPECT_NO_THROW(static_cast<void>(as_rigid(quarter_turn)));
 }
 
@@ -285,7 +287,7 @@ TEST(PerspectiveProjectionTest, TransformsTheViewingLineToWorldCoordinates) {
     const auto sightline = line_through_origin(a | project | inverse(project));
     EXPECT_EQ(sightline, line_through(Point<Space>{}, b));
 
-    const Rigid<Space, OtherSpace> pose{rotation_y(from_degrees(30)), Point<OtherSpace>{3, 1, 2}};
+    const auto pose = rigid<Space>(Point<OtherSpace>{3, 1, 2}, rotation_y(from_degrees(30)));
     const auto world_line = sightline | pose;
     EXPECT_EQ(world_line, line_through(pose(Point<Space>{}), pose(a)));
     EXPECT_EQ(world_line, line_through(pose(a), pose(b)));

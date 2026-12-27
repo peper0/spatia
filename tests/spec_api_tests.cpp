@@ -78,12 +78,12 @@ void expect_bidirectional(const Bc& bc, const Ab& ab) {
 }
 
 TEST(BidirectionalCompositionTest, CombinesRotationsTranslationsAndRigids) {
-    const BiRotation<Camera, Body> rotate_first{rotation_x(from_degrees(30))};
+    const auto rotate_first = bidirectional(rotation<Camera, Body>(rotation_x(from_degrees(30))));
     const auto shift_first = bidirectional(translation<Camera>(Point<Body>{4, -5, 6}));
-    const BiRigid<Camera, Body> move_first{rotation_y(from_degrees(40)), Point<Body>{1, 0, -2}};
-    const BiRotation<Body, Ground> rotate_second{rotation_z(from_degrees(70))};
+    const auto move_first = bidirectional(rigid<Camera>(Point<Body>{1, 0, -2}, rotation_y(from_degrees(40))));
+    const auto rotate_second = bidirectional(rotation<Body, Ground>(rotation_z(from_degrees(70))));
     const auto shift_second = bidirectional(translation<Body>(Point<Ground>{10, 20, 30}));
-    const BiRigid<Body, Ground> move_second{rotation_z(from_degrees(-25)), Point<Ground>{7, 8, 9}};
+    const auto move_second = bidirectional(rigid<Body>(Point<Ground>{7, 8, 9}, rotation_z(from_degrees(-25))));
 
     using Expected = BiRigid<Camera, Ground>;
     expect_bidirectional<Expected>(shift_second, rotate_first);
@@ -95,14 +95,16 @@ TEST(BidirectionalCompositionTest, CombinesRotationsTranslationsAndRigids) {
 }
 
 TEST(BidirectionalCompositionTest, CombinesAffinesWithEveryNarrowerKind) {
-    const BiRotation<Camera, Body> rotate_first{rotation_x(from_degrees(30))};
+    const auto rotate_first = bidirectional(rotation<Camera, Body>(rotation_x(from_degrees(30))));
     const auto shift_first = bidirectional(translation<Camera>(Point<Body>{4, -5, 6}));
-    const BiRigid<Camera, Body> move_first{rotation_y(from_degrees(40)), Point<Body>{1, 0, -2}};
-    const BiAffine<Camera, Body> scale_first{Matrix<3, 3>{2, 1, 0, 0, 3, 0, 0, 0, -1}, Vector<Body>{3, 2, 1}};
-    const BiRotation<Body, Ground> rotate_second{rotation_z(from_degrees(70))};
+    const auto move_first = bidirectional(rigid<Camera>(Point<Body>{1, 0, -2}, rotation_y(from_degrees(40))));
+    const auto scale_first =
+        bidirectional(affine<Camera>(Point<Body>{3, 2, 1}, Matrix<3, 3>{2, 1, 0, 0, 3, 0, 0, 0, -1}));
+    const auto rotate_second = bidirectional(rotation<Body, Ground>(rotation_z(from_degrees(70))));
     const auto shift_second = bidirectional(translation<Body>(Point<Ground>{10, 20, 30}));
-    const BiRigid<Body, Ground> move_second{rotation_z(from_degrees(-25)), Point<Ground>{7, 8, 9}};
-    const BiAffine<Body, Ground> scale_second{Matrix<3, 3>{1, 0, 2, 0, 4, 0, 0, 0, 2}, Vector<Ground>{-1, 5, 0}};
+    const auto move_second = bidirectional(rigid<Body>(Point<Ground>{7, 8, 9}, rotation_z(from_degrees(-25))));
+    const auto scale_second =
+        bidirectional(affine<Body>(Point<Ground>{-1, 5, 0}, Matrix<3, 3>{1, 0, 2, 0, 4, 0, 0, 0, 2}));
 
     using Expected = BiAffine<Camera, Ground>;
     expect_bidirectional<Expected>(scale_second, rotate_first);
@@ -352,7 +354,7 @@ TEST(SpecRotationTest, ConvertsAppliesInvertsAndComposesRotations) {
 }
 
 TEST(SpecTransformTest, AppliesRigidAndAffinesByGeometryKind) {
-    const Rigid<Body, Ground> rigid{rotation_z(from_degrees(90.0)), Point<Ground>{10.0, 20.0, 30.0}};
+    const auto rigid = spatia::rigid<Body>(Point<Ground>{10.0, 20.0, 30.0}, rotation_z(from_degrees(90.0)));
 
     const auto point = rigid(Point<Body>{1.0, 0.0, 0.0});
     const auto vector = rigid(Vector<Body>{1.0, 0.0, 0.0});
@@ -366,7 +368,7 @@ TEST(SpecTransformTest, AppliesRigidAndAffinesByGeometryKind) {
     EXPECT_NEAR(original.x(), 1.0, 1e-12);
     EXPECT_NEAR(original.y(), 0.0, 1e-12);
 
-    const Affine<Image, Screen> image_to_screen{Matrix<2, 2>{2.0, 0.0, 0.0, 3.0}, Vector<Screen>{100.0, 200.0}};
+    const auto image_to_screen = affine<Image>(Point<Screen>{100.0, 200.0}, Matrix<2, 2>{2.0, 0.0, 0.0, 3.0});
     const auto screen_point = image_to_screen(Point<Image>{4.0, 5.0});
     EXPECT_DOUBLE_EQ(screen_point.x(), 108.0);
     EXPECT_DOUBLE_EQ(screen_point.y(), 215.0);

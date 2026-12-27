@@ -72,18 +72,6 @@ class Rotation {
 
     /// Use the identity rotation.
     constexpr Rotation() : matrix_(identity_matrix<dimension>()) {}
-    /// Low-level, prefer @ref spatia::rotation "rotation" unless you already have a rotation matrix.
-    ///
-    /// Supply a matrix with orthonormal columns and determinant +1.
-    /// Use one of the following functions when starting with other data.
-    /// - @ref spatia::rotation "rotation" takes an angle in 2D, a quaternion or Euler angles.
-    /// - @ref spatia::as_rotation "as_rotation" converts a rigid or affine transform that has no offset.
-    /// - @ref spatia::nearest_rotation_matrix "nearest_rotation_matrix" fits a proper rotation to a measured or
-    ///   rounded matrix.
-    /// @throws std::invalid_argument If the matrix is not a proper rotation.
-    constexpr explicit Rotation(Matrix<dimension, dimension> matrix)
-        : matrix_(assure<invariant::special_orthogonal>(
-              matrix, "matrix", "Cannot create a Rotation (nearest_rotation_matrix fits inexact data)")) {}
 
     // The destination tag defaults, so each conversion is a single overload
     // that both plain calls and the transform graph can use.
@@ -178,12 +166,6 @@ class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     constexpr BiRotation() = default;
-    /// Low-level, prefer @ref spatia::rotation "rotation" with
-    /// @ref spatia::bidirectional "bidirectional".
-    ///
-    /// Supply a proper rotation from A to B. The reverse stores its transpose.
-    /// @throws std::invalid_argument If the matrix is not a proper rotation.
-    constexpr explicit BiRotation(Matrix<dimension, dimension> matrix) : BiRotation(Rotation<A, B>{matrix}) {}
     /// Make the given mapping available in both directions.
     constexpr BiRotation(Rotation<A, B> forward) : Rotation<A, B>(forward), Rotation<B, A>(forward.inverse()) {}
 
@@ -237,7 +219,7 @@ template <class From, class To>
 Plane<To> Rotation<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>>) const
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 {
-    return {(*this)(plane.normal()), plane.offset()};
+    return spatia::plane((*this)(plane.normal()), plane.offset());
 }
 
 template <class From, class To>

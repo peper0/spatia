@@ -41,6 +41,7 @@ constexpr ScaleFactor positive_scale(Scalar factor) { return assure<scale_proper
 /// @snippet{trimleft} examples.cpp scaling_about_point
 ///
 /// @par Related functions
+/// - Create with @ref spatia::scaling "scaling".
 /// - Convert with @ref spatia::similarity "similarity", @ref spatia::affine "affine" and
 ///   @ref spatia::projective "projective".
 /// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::bidirectional "bidirectional".
@@ -65,9 +66,6 @@ class Scaling {
 
     /// Use equal units in both frames.
     constexpr Scaling() = default;
-    /// Set the length of one source unit in destination units.
-    /// A factor that is not positive and finite throws std::invalid_argument.
-    constexpr explicit Scaling(Scalar factor) : factor_(detail::positive_scale(factor)) {}
 
     /// Return the length of one source unit in destination units.
     constexpr Scalar factor() const noexcept { return factor_; }
@@ -94,6 +92,14 @@ class Scaling {
     constexpr Scaling<To, From> inverse() const { return Scaling<To, From>{Scalar{1} / factor_}; }
 
    private:
+    template <class, class>
+    friend class Scaling;
+
+    template <class A, class B>
+    friend constexpr Scaling<A, B> scaling(Scalar);
+
+    constexpr explicit Scaling(Scalar factor) : factor_(detail::positive_scale(factor)) {}
+
     detail::ScaleFactor factor_{1};
 };
 
@@ -110,7 +116,7 @@ class Scaling {
 /// @f]
 ///
 /// @par Related functions
-/// - Create with @ref spatia::bidirectional "bidirectional".
+/// - Create with @ref spatia::scaling "scaling" followed by @ref spatia::bidirectional "bidirectional".
 /// - Swap the frames with @ref spatia::inverse "inverse".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 /// @see @ref spatia::Scaling for the forward mapping.
@@ -133,8 +139,6 @@ class BiScaling : public Scaling<A, B>, public Scaling<B, A> {
 
     /// Use equal units in both frames.
     constexpr BiScaling() = default;
-    /// Set the length of one unit of A in units of B.
-    constexpr explicit BiScaling(Scalar factor) : BiScaling(Scaling<A, B>{factor}) {}
     /// Make the given mapping available in both directions.
     constexpr BiScaling(Scaling<A, B> forward) : Scaling<A, B>(forward), Scaling<B, A>(forward.inverse()) {}
 
@@ -159,7 +163,7 @@ template <class From, class To>
 Plane<To> Scaling<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>>) const
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 {
-    return {(*this)(plane.normal()), plane.offset() * factor_};
+    return spatia::plane((*this)(plane.normal()), plane.offset() * factor_);
 }
 
 }  // namespace spatia

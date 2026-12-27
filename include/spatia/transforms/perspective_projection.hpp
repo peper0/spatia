@@ -330,7 +330,8 @@ Plane<ToSpace> PerspectiveUnprojection<FromPlane, ToSpace>::operator()(const Lin
     // a*(u - p.x) + b*(v - p.y) = 0 and multiply through by depth.
     const Scalar a = -d.dy();
     const Scalar b = d.dx();
-    return {dir_of(Vector<ToSpace>{a * scale_x_, b * scale_y_, a * (center_x_ - p.x()) + b * (center_y_ - p.y())}), 0};
+    return plane(dir_of(Vector<ToSpace>{a * scale_x_, b * scale_y_, a * (center_x_ - p.x()) + b * (center_y_ - p.y())}),
+                 0);
 }
 
 template <class FromPlane, class ToSpace>

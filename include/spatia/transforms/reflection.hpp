@@ -50,11 +50,6 @@ class Reflection {
                       TransformSpec<Dir<To>, Dir<From>>, TransformSpec<Line<To>, Line<From>>,
                       If<dimension == 3, TransformSpec<Plane<To>, Plane<From>>>>;
 
-    /// Set the unit normal of the mirror and its signed distance along the normal from the origin.
-    /// To use a mirror given as a line or a plane, call @ref spatia::reflection_across "reflection_across" instead.
-    /// @throws std::invalid_argument If the offset is non-finite.
-    constexpr Reflection(Dir<To> normal, Scalar offset) : normal_(normal), offset_(offset) { validate(offset_); }
-
     /// Return the unit normal of the mirror.
     constexpr const Dir<To>& normal() const noexcept { return normal_; }
     /// Return the signed distance of the mirror from the origin along the normal.
@@ -79,9 +74,24 @@ class Reflection {
         requires(dimension_v<From> == 3 && dimension_v<To> == 3);
 
     /// Reflect across the same mirror from the destination frame back to the source frame.
-    Reflection<To, From> inverse() const { return {dir_of(Vector<From>{to_vector(normal_).to_vec()}), offset_}; }
+    Reflection<To, From> inverse() const {
+        return Reflection<To, From>(dir_of(Vector<From>{to_vector(normal_).to_vec()}), offset_);
+    }
 
    private:
+    template <class, class>
+    friend class Reflection;
+
+    template <class A, class B>
+        requires(dimension_v<A> == 2 && dimension_v<B> == 2)
+    friend Reflection<A, B> reflection_across(const Line<B>&);
+
+    template <class A, class B>
+        requires(dimension_v<A> == 3 && dimension_v<B> == 3)
+    friend constexpr Reflection<A, B> reflection_across(const Plane<B>&);
+
+    constexpr Reflection(const Dir<To>& normal, Scalar offset) : normal_(normal), offset_(offset) { validate(offset_); }
+
     constexpr Vec<dimension> reflected(const Vec<dimension>& coordinates, Scalar offset) const {
         const Vec<dimension> normal = to_vector(normal_).to_vec();
         return coordinates - normal * (Scalar{2} * (dot(normal, coordinates) - offset));
@@ -137,9 +147,6 @@ class BiReflection : public Reflection<A, B>, public Reflection<B, A> {
                       TransformSpec<Line<A>, Line<B>>, If<dimension == 3, TransformSpec<Plane<B>, Plane<A>>>,
                       If<dimension == 3, TransformSpec<Plane<A>, Plane<B>>>>;
 
-    /// Set the unit normal of the mirror and its signed distance along the normal from the origin.
-    /// @throws std::invalid_argument If the offset is non-finite.
-    BiReflection(Dir<B> normal, Scalar offset) : BiReflection(Reflection<A, B>{normal, offset}) {}
     /// Make the given mapping available in both directions.
     BiReflection(Reflection<A, B> forward) : Reflection<A, B>(forward), Reflection<B, A>(forward.inverse()) {}
 
@@ -173,13 +180,13 @@ template <class From, class To>
 Reflection<From, To> reflection_across(const Line<To>& mirror) {
     const Vector<To> along = to_vector(dir_of(mirror));
     const Dir<To> normal = dir_of(Vector<To>{-along.dy(), along.dx()});
-    return {normal, dot(origin_projection_on(mirror) - Point<To>{}, to_vector(normal))};
+    return Reflection<From, To>(normal, dot(origin_projection_on(mirror) - Point<To>{}, to_vector(normal)));
 }
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 constexpr Reflection<From, To> reflection_across(const Plane<To>& mirror) {
-    return {mirror.normal(), mirror.offset()};
+    return Reflection<From, To>(mirror.normal(), mirror.offset());
 }
 
 }  // namespace spatia

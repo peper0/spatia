@@ -60,15 +60,6 @@ class Similarity {
 
     /// Use equal units, aligned axes and coincident origins.
     constexpr Similarity() : orthogonal_(identity_matrix<dimension>()) {}
-    /// Low-level, prefer @ref spatia::similarity "similarity" unless you already have an orthogonal matrix.
-    ///
-    /// Supply the source origin in the destination frame, an orthogonal matrix and a positive scale.
-    /// The matrix can include a reflection.
-    /// @throws std::invalid_argument If the matrix is not orthogonal, the scale is nonpositive or an input is
-    /// non-finite.
-    constexpr Similarity(Point<To> origin_of_from_in_to, Matrix<dimension, dimension> orthogonal, Scalar scale)
-        : Similarity(detail::Unchecked{}, origin_of_from_in_to,
-                     assure<invariant::orthogonal>(orthogonal, "matrix", "Cannot create a Similarity"), scale) {}
 
     /// Return the image of the source origin.
     constexpr const Point<To>& origin_of_from_in_to() const noexcept { return origin_of_from_in_to_; }
@@ -154,14 +145,6 @@ class BiSimilarity : public Similarity<A, B>, public Similarity<B, A> {
 
     /// Use equal units, aligned axes and coincident origins.
     constexpr BiSimilarity() = default;
-    /// Low-level, prefer @ref spatia::similarity "similarity" with
-    /// @ref spatia::bidirectional "bidirectional".
-    ///
-    /// Supply the A origin in B, an orthogonal matrix from A to B and the length of one unit of A in units of B.
-    /// @throws std::invalid_argument If the matrix is not orthogonal, the scale is nonpositive or an input is
-    /// non-finite.
-    constexpr BiSimilarity(Point<B> origin_of_a_in_b, Matrix<dimension, dimension> orthogonal, Scalar scale)
-        : BiSimilarity(Similarity<A, B>{origin_of_a_in_b, orthogonal, scale}) {}
     /// Make the given mapping available in both directions.
     constexpr BiSimilarity(Similarity<A, B> forward) : Similarity<A, B>(forward), Similarity<B, A>(forward.inverse()) {}
 

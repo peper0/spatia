@@ -117,10 +117,10 @@ TEST(Invariants, ViolationMessageDoesNotRequireAnException) {
 TEST(Invariants, ConstructorsExplainWhyTheyRejectAMatrix) {
     struct From : CoordinateSystem<From, 2> {};
     struct To : CoordinateSystem<To, 2> {};
-    EXPECT_EQ(error_of([] { Rotation<From, To>{Matrix<2, 2>{1, 0, 0, -1}}; }),
+    EXPECT_EQ(error_of([] { rotation<From, To>(Matrix<2, 2>{1, 0, 0, -1}); }),
               "Cannot create a Rotation (nearest_rotation_matrix fits inexact data): "
               "matrix must have a positive determinant");
-    EXPECT_EQ(error_of([] { Scaling<From, To>{-1}; }), "scale factor must be positive");
+    EXPECT_EQ(error_of([] { scaling<From, To>(-1); }), "scale factor must be positive");
 }
 
 TEST(Invariants, TransposePreservesTheOrthogonalityDecision) {
@@ -204,58 +204,56 @@ TEST(Validation, AlgebraIsEditableAndPropertiesAreExplicit) {
     check(dir_of(A::Vector{1, 2, 3}));
 }
 
-TEST(MatrixInvariant, ConstructorsRequireAProperRotationOrAnOrthogonalMatrix) {
+TEST(MatrixInvariant, FactoriesRequireAProperRotationOrAnOrthogonalMatrix) {
     auto mirror = identity_matrix<3>();
     mirror(2, 2) = -1;
     check(mirror);
-    EXPECT_THROW((Rotation<A, B>{mirror}), std::invalid_argument);
-    EXPECT_THROW((Rigid<A, B>{mirror, B::Point{}}), std::invalid_argument);
-    EXPECT_THROW((BiRotation<A, B>{mirror}), std::invalid_argument);
-    EXPECT_THROW((BiRigid<A, B>{mirror, B::Point{}}), std::invalid_argument);
-    check(BiSimilarity<A, B>{B::Point{}, mirror, 2});
-    check(Similarity<A, B>{B::Point{}, mirror, 2});
-    check(Affine<A, B>{Matrix<3, 3>{}, B::Vector{}});
+    EXPECT_THROW((rotation<A, B>(mirror)), std::invalid_argument);
+    EXPECT_THROW((rigid<A>(B::Point{}, mirror)), std::invalid_argument);
+    check(bidirectional(similarity<A>(B::Point{}, mirror, 2)));
+    check(similarity<A>(B::Point{}, mirror, 2));
+    check(affine<A>(B::Point{}, Matrix<3, 3>{}));
     for (Scalar error : {0.5, 2.0}) {
         auto m = identity_matrix<3>();
         m(0, 1) = error * invariant::orthogonality_tolerance;
         // The reverse mapping stores the transpose, so both orientations need the same decision.
         for (const auto& matrix : {m, transposed(m)}) {
             if (error < 1) {
-                check(BiRotation<A, B>{matrix});
-                check(BiRigid<A, B>{matrix, B::Point{}});
-                check(BiSimilarity<A, B>{B::Point{}, matrix, 1});
+                check(bidirectional(rotation<A, B>(matrix)));
+                check(bidirectional(rigid<A>(B::Point{}, matrix)));
+                check(bidirectional(similarity<A>(B::Point{}, matrix, 1)));
             } else {
-                EXPECT_THROW((Rotation<A, B>{matrix}), std::invalid_argument);
-                EXPECT_THROW((Rigid<A, B>{matrix, B::Point{}}), std::invalid_argument);
-                EXPECT_THROW((Similarity<A, B>{B::Point{}, matrix, 1}), std::invalid_argument);
+                EXPECT_THROW((rotation<A, B>(matrix)), std::invalid_argument);
+                EXPECT_THROW((rigid<A>(B::Point{}, matrix)), std::invalid_argument);
+                EXPECT_THROW((similarity<A>(B::Point{}, matrix, 1)), std::invalid_argument);
             }
         }
     }
     for (const auto& matrix : {Matrix<2, 2>{2, 0, 0, 2}, Matrix<2, 2>{1, 1, 0, 1}, Matrix<2, 2>{}}) {
-        EXPECT_THROW((Rotation<Image, Picture>{matrix}), std::invalid_argument);
-        EXPECT_THROW((Rigid<Image, Picture>{matrix, Picture::Point{}}), std::invalid_argument);
-        EXPECT_THROW((Similarity<Image, Picture>{Picture::Point{}, matrix, 1}), std::invalid_argument);
+        EXPECT_THROW((rotation<Image, Picture>(matrix)), std::invalid_argument);
+        EXPECT_THROW((rigid<Image>(Picture::Point{}, matrix)), std::invalid_argument);
+        EXPECT_THROW((similarity<Image>(Picture::Point{}, matrix, 1)), std::invalid_argument);
     }
-    static_assert(to_matrix(Rotation<Image, Picture>{Matrix<2, 2>{0, -1, 1, 0}})(1, 0) == 1);
+    static_assert(to_matrix(rotation<Image, Picture>(Matrix<2, 2>{0, -1, 1, 0}))(1, 0) == 1);
 }
 
 TEST(MatrixInvariant, CompositionAcceptsProductsBeyondTheImportTolerance) {
     // Each factor passes the import check. Their product accumulates a larger error than a new import may have.
     auto stretched = identity_matrix<3>();
     stretched(0, 0) = 1 + 0.4 * invariant::orthogonality_tolerance;
-    const Rotation<A, B> ab{stretched};
-    const Rotation<B, A> ba{stretched};
+    const auto ab = rotation<A, B>(stretched);
+    const auto ba = rotation<B, A>(stretched);
     const auto product = ab * ba * ab;
     EXPECT_FALSE(is_valid(product));
-    EXPECT_THROW((Rotation<A, B>{to_matrix(product)}), std::invalid_argument);
+    EXPECT_THROW((rotation<A, B>(to_matrix(product))), std::invalid_argument);
     EXPECT_NO_THROW(static_cast<void>(bidirectional(inverse(product))));
     EXPECT_NO_THROW(static_cast<void>(inverse(rigid(product) * rigid(ba))));
-    EXPECT_NO_THROW(static_cast<void>(inverse(similarity(product) * Scaling<B, A>{2})));
+    EXPECT_NO_THROW(static_cast<void>(inverse(similarity(product) * scaling<B, A>(2))));
 }
 
 TEST(MatrixInvariant, NarrowingASimilarityComparesTheScaleOnly) {
     const auto matrix = rotation_z(0.7);
-    const Similarity<A, B> nearly_unit{B::Point{1, 2, 3}, matrix, 1 + 1e-7};
+    const auto nearly_unit = similarity<A>(B::Point{1, 2, 3}, matrix, 1 + 1e-7);
     EXPECT_THROW(as_rigid(nearly_unit), std::invalid_argument);
     const auto rigid = as_rigid(nearly_unit, 1e-6);
     check(rigid);
@@ -285,9 +283,9 @@ TEST(NearestRotation, ImportsAMatrixRoundedToFourDecimals) {
     auto rounded = exact;
     for (std::size_t i = 0; i < 3; ++i)
         for (std::size_t j = 0; j < 3; ++j) rounded(i, j) = std::round(exact(i, j) * 1e4) / 1e4;
-    EXPECT_THROW((Rotation<A, B>{rounded}), std::invalid_argument);
+    EXPECT_THROW((rotation<A, B>(rounded)), std::invalid_argument);
     const auto fitted = nearest_rotation_matrix(rounded);
-    check(Rotation<A, B>{fitted});
+    check(rotation<A, B>(fitted));
     expect_near(fitted, exact, 1e-4);
     expect_near(nearest_rotation_matrix(fitted), fitted);
 }
@@ -333,8 +331,8 @@ TEST(Validation, ChecksBothDirectionsOfBuiltInMaps) {
     check(BiRotation<A, B>{});
     check(BiTranslation<A, B>{});
     check(BiRigid<A, B>{});
-    check(BiScaling<A, B>{2});
-    check(BiReflection<A, B>{dir_of(B::Vector{1, 0, 0}), 1});
+    check(bidirectional(scaling<A, B>(2)));
+    check(bidirectional(reflection_across<A>(plane(dir_of(B::Vector{1, 0, 0}), 1))));
     check(BiSimilarity<A, B>{});
     check(BiAffine<A, B>{});
     check(BiProjective<A, B>{});
@@ -344,31 +342,51 @@ TEST(Validation, ChecksBothDirectionsOfBuiltInMaps) {
     check(map, false);
 }
 
+// Factories are the only way to turn data into geometry or a transform.
+static_assert(!std::constructible_from<Dir<A>, A::Vector>);
+static_assert(!std::constructible_from<Line<A>, A::Point, Dir<A>>);
+static_assert(!std::constructible_from<Plane<A>, Dir<A>, Scalar>);
+static_assert(!std::constructible_from<Rotation<A, B>, Matrix<3, 3>>);
+static_assert(!std::constructible_from<Translation<A, B>, B::Vector>);
+static_assert(!std::constructible_from<Scaling<A, B>, Scalar>);
+static_assert(!std::constructible_from<Reflection<A, B>, Dir<B>, Scalar>);
+static_assert(!std::constructible_from<Rigid<A, B>, Matrix<3, 3>, B::Point>);
+static_assert(!std::constructible_from<Similarity<A, B>, B::Point, Matrix<3, 3>, Scalar>);
+static_assert(!std::constructible_from<Affine<A, B>, Matrix<3, 3>, B::Vector>);
+static_assert(!std::constructible_from<Projective<A, B>, Matrix<4, 4>>);
+static_assert(!std::constructible_from<BiRotation<A, B>, Matrix<3, 3>>);
+static_assert(!std::constructible_from<BiScaling<A, B>, Scalar>);
+
+TEST(Factories, PlaceTheOriginBeforeApplyingTheMatrix) {
+    const B::Point origin{10, 20, 30};
+    const auto quarter_turn = rotation_z(from_degrees(90));
+    const A::Point x{1, 0, 0};
+    EXPECT_NEAR(norm(rotation<A, B>(quarter_turn)(x) - B::Point{0, 1, 0}), 0, 1e-12);
+    EXPECT_NEAR(norm(rigid<A>(origin, quarter_turn)(x) - B::Point{10, 21, 30}), 0, 1e-12);
+    EXPECT_NEAR(norm(similarity<A>(origin, quarter_turn, 2)(x) - B::Point{10, 22, 30}), 0, 1e-12);
+    EXPECT_NEAR(norm(affine<A>(origin, Matrix<3, 3>{2, 0, 0, 5, 1, 0, 0, 0, 1})(x) - B::Point{12, 25, 30}), 0, 1e-12);
+}
+
 TEST(FiniteInput, RejectsInvalidCoefficientsAndOffsetsAtConstruction) {
     for (Scalar bad : {nan_value, infinity, -infinity}) {
         auto m = identity_matrix<3>();
         validate(m);
         m(0, 0) = bad;
-        EXPECT_THROW((as_rigid(Affine<A, B>{m, B::Vector{}})), std::invalid_argument);
-        EXPECT_THROW((as_similarity(Affine<A, B>{m, B::Vector{}})), std::invalid_argument);
-        EXPECT_THROW((as_rotation(Affine<A, B>{identity_matrix<3>(), B::Vector{bad, 0, 0}})), std::invalid_argument);
-        EXPECT_THROW((BiAffine<A, B>{m, B::Vector{}}), std::invalid_argument);
-        EXPECT_THROW((BiRotation<A, B>{m}), std::invalid_argument);
-        EXPECT_THROW((BiRigid<A, B>{m, B::Point{}}), std::invalid_argument);
-        EXPECT_THROW((BiSimilarity<A, B>{B::Point{}, m, 1}), std::invalid_argument);
-        EXPECT_THROW((BiTranslation<A, B>{B::Vector{0, bad, 0}}), std::invalid_argument);
+        EXPECT_THROW(affine<A>(B::Point{}, m), std::invalid_argument);
+        EXPECT_THROW(affine<A>(B::Point{bad, 0, 0}, identity_matrix<3>()), std::invalid_argument);
+        EXPECT_THROW((rotation<A, B>(m)), std::invalid_argument);
+        EXPECT_THROW(rigid<A>(B::Point{}, m), std::invalid_argument);
+        EXPECT_THROW(similarity<A>(B::Point{}, m, 1), std::invalid_argument);
         EXPECT_THROW((axis_scaling<A, B>(1, 1, bad)), std::invalid_argument);
         const B::Point origin{0, 0, bad};
         EXPECT_THROW(translation<A>(origin), std::invalid_argument);
         EXPECT_THROW(rigid<A>(origin, Quaternion{1, 0, 0, 0}), std::invalid_argument);
         EXPECT_THROW(similarity<A>(origin, Quaternion{1, 0, 0, 0}, 2), std::invalid_argument);
-        EXPECT_THROW((Reflection<Image, Picture>{dir_of(Picture::Vector{1, 0}), bad}), std::invalid_argument);
-        EXPECT_THROW((BiReflection<A, B>{dir_of(B::Vector{1, 0, 0}), bad}), std::invalid_argument);
-        EXPECT_THROW((BiScaling<A, B>{bad}), std::invalid_argument);
+        EXPECT_THROW(plane(dir_of(B::Vector{1, 0, 0}), bad), std::invalid_argument);
+        EXPECT_THROW((scaling<A, B>(bad)), std::invalid_argument);
         auto h = identity_matrix<4>();
         h(3, 1) = bad;
-        EXPECT_THROW((Projective<A, B>{h}), std::invalid_argument);
-        EXPECT_THROW((BiProjective<A, B>{h}), std::invalid_argument);
+        EXPECT_THROW((projective<A, B>(h)), std::invalid_argument);
         EXPECT_THROW(inverse(m), std::invalid_argument);
         EXPECT_THROW(inverse(h), std::invalid_argument);
     }
