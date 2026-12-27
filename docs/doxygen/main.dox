@@ -98,6 +98,7 @@ Browse the <a href="annotated.html">class index</a> or
  * Function | Creates | From
  * -------- | ------- | ----
  * @ref spatia::rotation "rotation" | @ref spatia::Rotation "Rotation" | orientation @ref parameters "parameters", or an angle, quaternion or matrix with both frames named
+ * @ref spatia::rotation_around_x "rotation_around_x", @ref spatia::rotation_around_y "rotation_around_y", @ref spatia::rotation_around_z "rotation_around_z" | @ref spatia::Rotation "Rotation" | an angle about a shared axis
  * @ref spatia::translation "translation" | @ref spatia::Translation "Translation" | the position of the source origin
  * @ref spatia::rigid "rigid" | @ref spatia::Rigid "Rigid" | the position of the source origin and an orientation, given as for a rotation
  * @ref spatia::scaling "scaling" | @ref spatia::Scaling "Scaling" | one positive factor

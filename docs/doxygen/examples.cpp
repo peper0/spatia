@@ -399,6 +399,17 @@ int main() {
     }
 
     {
+        //! [rotation_around]
+        struct Body : CoordinateSystem<Body, 3> {};
+        struct World : CoordinateSystem<World, 3> {};
+
+        auto body_to_world = rotation_around_z<Body, World>(90_deg);
+        auto direction = body_to_world(Vector<Body>{1, 0, 0});  // Approximately (0, 1, 0)
+        //! [rotation_around]
+        if (norm(direction - Vector<World>{0, 1, 0}) > 1e-12) return 1;
+    }
+
+    {
         //! [compose_transforms]
         struct Gripper : CoordinateSystem<Gripper, 2> {};
         struct Robot : CoordinateSystem<Robot, 2> {};

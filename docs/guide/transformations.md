@@ -214,12 +214,12 @@ Positive rotations follow the <a href="../api/group__angle.html#rotation_signs">
 
 ![Positive rotations about X, Y and Z.](images/rotation-axes.svg)
 
-Each rotation uses an axis shared by `Body` and `World`. The axis functions return matrices. Pass each one to `rotation` to specify the frames.
+Each rotation uses an axis shared by `Body` and `World`.
 
 ```cpp
-auto rx = rotation<Body, World>(rotation_x(40_deg)); // About the X axis, from Y toward Z
-auto ry = rotation<Body, World>(rotation_y(30_deg)); // About the Y axis, from Z toward X
-auto rz = rotation<Body, World>(rotation_z(35_deg)); // About the Z axis, from X toward Y
+auto rx = rotation_around_x<Body, World>(40_deg); // About the X axis, from Y toward Z
+auto ry = rotation_around_y<Body, World>(30_deg); // About the Y axis, from Z toward X
+auto rz = rotation_around_z<Body, World>(35_deg); // About the Z axis, from X toward Y
 ```
 
 ### Composing rotations
@@ -234,16 +234,16 @@ First rotate about X, then about Z.
 
 ```cpp
 auto x_then_z =
-    rotation<Body, Intermediate>(rotation_x(90_deg)) |
-    rotation<Intermediate, World>(rotation_z(90_deg));
+    rotation_around_x<Body, Intermediate>(90_deg) |
+    rotation_around_z<Intermediate, World>(90_deg);
 ```
 
 Now reverse the order.
 
 ```cpp
 auto z_then_x =
-    rotation<Body, Intermediate>(rotation_z(90_deg)) |
-    rotation<Intermediate, World>(rotation_x(90_deg));
+    rotation_around_z<Body, Intermediate>(90_deg) |
+    rotation_around_x<Intermediate, World>(90_deg);
 ```
 
 The two rotations send the positive Y axis of `Body` to different axes of `World`.
@@ -264,16 +264,16 @@ EulerZYX<Body, World> angles{.angle_z = 35_deg, .angle_y = 30_deg, .angle_x = 40
 auto body_to_world = rotation(angles);
 ```
 
-The matrix product is $R_z(z) R_y(y) R_x(x)$. The rightmost matrix acts first on a column vector, so the equivalent pipeline applies the X, Y and Z matrices in that order.
+The matrix product is $R_z(z) R_y(y) R_x(x)$. The rightmost matrix acts first on a column vector, so the equivalent pipeline turns about X, Y and Z in that order.
 
 ```cpp
 struct AfterZ  : CoordinateSystem<AfterZ, 3> {};
 struct AfterZY : CoordinateSystem<AfterZY, 3> {};
 
 auto body_to_world_2 =
-    rotation<Body, AfterZY>(rotation_x(angles.angle_x)) |
-    rotation<AfterZY, AfterZ>(rotation_y(angles.angle_y)) |
-    rotation<AfterZ, World>(rotation_z(angles.angle_z));
+    rotation_around_x<Body, AfterZY>(angles.angle_x) |
+    rotation_around_y<AfterZY, AfterZ>(angles.angle_y) |
+    rotation_around_z<AfterZ, World>(angles.angle_z);
 ```
 
 ### Quaternions

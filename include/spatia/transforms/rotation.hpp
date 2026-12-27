@@ -48,6 +48,9 @@ namespace spatia {
 ///
 /// @par Related functions
 /// - Create with @ref spatia::rotation "rotation" or @ref spatia::as_rotation "as_rotation".
+/// - Turn about one axis with @ref spatia::rotation_around_x "rotation_around_x",
+///   @ref spatia::rotation_around_y "rotation_around_y" or
+///   @ref spatia::rotation_around_z "rotation_around_z" (3D).
 /// - Describe it with @ref parameters "geometric parameters" using @ref spatia::to_euler_zyx "to_euler_zyx",
 ///   @ref spatia::to_rotation_quaternion "to_rotation_quaternion",
 ///   @ref spatia::to_rotation_matrix "to_rotation_matrix" and
@@ -148,6 +151,25 @@ Rotation<From, To> rotation(Angle angle_of_from_in_to);
 /// @throws std::invalid_argument If the matrix is not a proper rotation.
 template <class From, class To>
 constexpr Rotation<From, To> rotation(const Matrix<dimension_v<From>, dimension_v<From>>& axes_of_from_in_to);
+/// @}
+
+/// @name Rotating about a coordinate axis (rotation_around_x, rotation_around_y, rotation_around_z)
+/// Build a 3D rotation about an axis shared by both frames. Use the @ref rotation_signs "right-hand rule" about the
+/// positive axis.
+/// @throws std::invalid_argument If the angle is non-finite.
+/// @snippet{trimleft} examples.cpp rotation_around
+/// @{
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> rotation_around_x(Angle angle_of_from_in_to);
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> rotation_around_y(Angle angle_of_from_in_to);
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> rotation_around_z(Angle angle_of_from_in_to);
 /// @}
 
 /// @}
@@ -254,6 +276,24 @@ template <class From, class To>
 constexpr Rotation<From, To> rotation(const Matrix<dimension_v<From>, dimension_v<From>>& axes_of_from_in_to) {
     return detail::Unchecked::construct<Rotation<From, To>>(assure<invariant::special_orthogonal>(
         axes_of_from_in_to, "matrix", "Cannot create a Rotation (nearest_rotation_matrix fits inexact data)"));
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> rotation_around_x(Angle angle_of_from_in_to) {
+    return rotation<From, To>(rotation_x(angle_of_from_in_to));
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> rotation_around_y(Angle angle_of_from_in_to) {
+    return rotation<From, To>(rotation_y(angle_of_from_in_to));
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> rotation_around_z(Angle angle_of_from_in_to) {
+    return rotation<From, To>(rotation_z(angle_of_from_in_to));
 }
 
 template <class From, class To>
