@@ -14,20 +14,24 @@ only if it applies across the project or to a family of types.
 - Teach workflows in the [guide](../guide/index.rst). Keep C++ formatting and
   spelling rules in [Coding style](coding_style.md).
 
+For example, document frame order here and component order on `Quaternion`.
+Show how to use a quaternion from a sensor in the guide.
+
 ## Architecture and representations
 
-A direction is a geometric object. Angles can represent it, while the
-numbers used to calculate them carry no frame information.
+**Planned** ([#40], [#42]) — The first three layers form the core. Each layer
+may use the public APIs listed below. Applications can add representations
+and their conversions without changing the core.
 
-**Planned** ([#40], [#42]) — Keep geometry and transforms usable with algebra
-alone. Put optional representations and their conversions in separate headers
-that depend only on public core APIs. Applications can then add their own.
+| Layer | Depends on | Examples | Responsibility |
+| --- | --- | --- | --- |
+| Algebra | None | `Vec<2>`, `Matrix<3, 3>`, `Quaternion` | Provide editable, unframed values and numerical checks. |
+| Geometry | Algebra | `Point<World>`, `Dir<Body>` | Describe objects in one frame and preserve their invariants. |
+| Transforms | Algebra, geometry | `Rotation<Body, World>`, `Rigid<Body, World>` | Map objects between frames and preserve the guarantees of each mapping. |
+| Optional representations | Public core APIs | `Heading<World>`, `RotationMatrix<Body, World>` | Expose editable, frame-aware fields. Validate them when constructing geometry or transforms. |
 
-| Layer | Frames | Responsibility |
-| --- | --- | --- |
-| Algebra | None | Allow edits and check numerical properties on demand. |
-| Geometry and transforms | Named frames | Protect geometric invariants during construction and operations. |
-| Optional representations | Relevant frames | Callers edit public fields. Factories validate them before use. |
+For example, define `dir(h)` and `heading(d)` alongside `Heading`.
+The header for `Dir` can then stand alone.
 
 ## Frames and orientation
 
@@ -39,6 +43,10 @@ that depend only on public core APIs. Applications can then add their own.
 - Express the source origin as a point in the destination frame. Orientation
   describes the axes alone. A rotation that maps points assumes a shared origin.
 
+Given a `Rotation<Body, World> r`, calling `r(body_point)` returns a
+`Point<World>`. Calling `r(world_point)` fails to compile. Use
+`inverse(r)(world_point)` to go back.
+
 **Planned** ([#33], [#43]) — Give pose factories the origin first, then
 orientation data and any uniform scale. A complete rotation already fixes the
 origin, so accept it only when preserving that mapping.
@@ -46,26 +54,45 @@ origin, so accept it only when preserving that mapping.
 ## Construction and conversion
 
 Prefer free functions. Keep the order of geometric operations explicit.
-Widening preserves the mapping. Checked narrowing asks whether the **whole**
-mapping fits the target within tolerance. Extracting a component discards
-the other parts.
 
 **Planned** ([#33], [#49]) — Hide storage constructors in geometry and
-transforms. Keep direct coordinate construction for points and vectors,
-meaningful defaults, copying and moving.
+transforms. Keep direct coordinate construction such as `Point<World>{10, 20}`
+and `Vector<Body>{1, 0}`, meaningful defaults, copying and moving.
 
-**Planned** ([#14], [#18]) — Name the result first as existing `make_*`
-and `to_*` functions migrate. Add a qualifier when it clarifies a geometric
-relation. Keep `as_*` for checked narrowing.
+**Planned** ([#14], [#18], [#42]) — Name the result first. Add a qualifier
+when it clarifies a geometric relation. Use `*_of` for components. Reserve
+`as_*` and `try_as_*` for checked narrowing. These examples show the target
+API as existing `make_*` and `to_*` functions migrate.
 
-| Intent | Example |
-| --- | --- |
-| Construct, widen or change representation | `line_through(a, b)`, `rigid(r)`, `rotation_matrix(r)` |
-| Extract a component | `origin_of(pose)` |
-| Narrow with a check | `as_rotation(pose)` throws on failure, `try_as_rotation(pose)` returns an empty optional |
+| Intent | Examples | What the caller gets |
+| --- | --- | --- |
+| Construct from geometric inputs | `line_through(a, b)`, `plane_through(p, normal)` | A new object with the stated relation to its inputs. |
+| Construct from algebra | `rotation<Camera, World>(q)` | A rotation with explicit frames and a geometric interpretation of the quaternion. |
+| Widen | `rigid(r)`, `affine(pose)` | The same mapping in a more general family. |
+| Change representation | `rotation_matrix(r)`, `rotation(axes)` | The same orientation and frame tags. |
+| Export raw data | `matrix(r)`, `quaternion(camera_rotation)` | Numerical data with frame tags explicitly removed. |
+| Extract a component | `origin_of(pose)`, `orientation_of(pose)` | Only the requested part of the pose. |
+| Narrow with a check | `as_rotation(pose)`, `try_as_rotation(pose)` | A rotation if the **whole** mapping fits within tolerance. |
 
-**Planned** ([#18], [#42]) — Change representations explicitly through the
-geometric object. Require an explicit operation to drop frame information.
+Change representations through the geometric object. In 3D,
+`euler_zyx(rotation(camera_axes))` converts a framed matrix to Euler angles.
+Require explicit export to drop frame tags. For example,
+`matrix(rotation<Camera, World>(q))` gives the quaternion a geometric
+interpretation before exporting an unframed matrix.
+
+**Planned** ([#18], [#43]) — Consider a 2D pose whose source origin lies at
+`(10, 20)` in World. The offset matters when narrowing the whole pose.
+
+```cpp
+auto r = rotation<Body, World>(90_deg);
+auto axes = rotation_matrix(r);
+auto pose = rigid(Point<World>{10, 20}, axes);
+
+orientation_of(pose);        // The axes still describe a quarter turn.
+try_as_rotation(pose);       // std::nullopt because the origin moved.
+as_rotation(rigid(r));       // Succeeds because widening r kept the shared origin.
+as_rotation(pose);           // Throws GeometryError because the origin moved.
+```
 
 ## Transforms and composition
 
@@ -85,21 +112,36 @@ geometric object. Require an explicit operation to drop frame information.
 frames. Endpoints only bind frames. Write every translation explicitly.
 Only completed maps can transform objects or enter a graph.
 
+```cpp
+auto turn = rotate_by(90_deg);
+auto pose = from<Body>() | turn | translate_by(10, 20) | to<World>();
+```
+
+This builds the same pose as above. The point `(1, 0)` turns to `(0, 1)`
+and ends at `(10, 21)`. Swapping the two steps gives `(-20, 11)`.
+
 ## Validation and numerical invariants
 
 **Planned** ([#46]) — Annotate internal algebraic requirements with
 `Constrained`. The initial alias erases its properties. Check them explicitly
-with `satisfies`.
+with `satisfies`. For example, `Constrained<Quaternion, invariant::unit_length>`
+records the requirement and `satisfies<invariant::unit_length>(q)` tests it.
 
 **Planned** ([#25], [#31], [#41]) — Provide a non-throwing `is_valid` and one
 `validate` that calls it and throws `GeometryError` on failure. Public factories
 check their inputs even after earlier validation. Keep assertions for internal
 preconditions.
 
+For a bad sensor sample, `is_valid(axes)` returns `false` and `validate(axes)`
+throws. Even if a sample passed validation before an edit, `rotation(axes)`
+checks its current entries.
+
 **Planned** ([#30], [#37], [#48]) — Use one criterion per invariant across
 validation, construction and operations. Each operation must preserve the
 invariants of its result, correcting roundoff internally when necessary.
-Fitting external data to a geometric model requires an explicit request.
+For example, composing two rotations may require correcting a small loss
+of orthogonality. Fitting an arbitrary measured matrix to a rotation requires
+an explicit request.
 
 ## Before adding a type
 
