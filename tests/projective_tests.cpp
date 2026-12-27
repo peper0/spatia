@@ -122,21 +122,24 @@ TEST(ProjectiveTest, MapsLinesToLines) {
 }
 
 TEST(ProjectiveTest, MapsALineWhoseClosestPointProjectsToInfinity) {
-    const PerspectiveProjection<Space, Plane> projection{200, 200, 100, 60};
+    const auto projection = perspective_projection<Space>(PerspectiveIntrinsics<Plane>{
+        .focal_length_x = 200, .focal_length_y = 200, .principal_point = Point<Plane>{100, 60}});
     const auto line = line_through(Point<Space>{1, 0, 5}, Point<Space>{1, 0, 10});
 
     EXPECT_EQ(projective(projection)(line), projection(line));
 }
 
 TEST(ProjectiveTest, PreservesTheDirectionOfALineCrossingTheCameraPlane) {
-    const PerspectiveProjection<Space, Plane> projection{200, 200, 100, 60};
+    const auto projection = perspective_projection<Space>(PerspectiveIntrinsics<Plane>{
+        .focal_length_x = 200, .focal_length_y = 200, .principal_point = Point<Plane>{100, 60}});
     const auto line = line_through(Point<Space>{1, 0, -0.5}, dir_of(Vector<Space>{0.2, 0.1, 1}));
 
     EXPECT_EQ(projective(projection)(line), projection(line));
 }
 
 TEST(ProjectiveTest, MapsLinesThroughAComposedCameraPose) {
-    const PerspectiveProjection<OtherSpace, Plane> projection{200, 200, 100, 60};
+    const auto projection = perspective_projection<OtherSpace>(PerspectiveIntrinsics<Plane>{
+        .focal_length_x = 200, .focal_length_y = 200, .principal_point = Point<Plane>{100, 60}});
     const auto pose = rigid<Space>(Point<OtherSpace>{1, 0, 0}, identity_matrix<3>());
     const auto line = line_through(Point<Space>{0, 0, 5}, Point<Space>{0, 0, 10});
 
@@ -144,7 +147,8 @@ TEST(ProjectiveTest, MapsLinesThroughAComposedCameraPose) {
 }
 
 TEST(ProjectiveTest, MapsLinesIndependentlyOfHomographyScale) {
-    const PerspectiveProjection<Space, Plane> projection{200, 200, 100, 60};
+    const auto projection = perspective_projection<Space>(PerspectiveIntrinsics<Plane>{
+        .focal_length_x = 200, .focal_length_y = 200, .principal_point = Point<Plane>{100, 60}});
     const auto homography = to_matrix(projective(projection));
     const auto line = line_through(Point<Space>{1, 0, -0.5}, dir_of(Vector<Space>{0.2, 0.1, 1}));
 
@@ -155,7 +159,8 @@ TEST(ProjectiveTest, MapsLinesIndependentlyOfHomographyScale) {
 }
 
 TEST(ProjectiveTest, RejectsLinesAtInfinity) {
-    const auto widened = projective(PerspectiveProjection<Space, Plane>{200, 200, 100, 60});
+    const auto widened = projective(perspective_projection<Space>(PerspectiveIntrinsics<Plane>{
+        .focal_length_x = 200, .focal_length_y = 200, .principal_point = Point<Plane>{100, 60}}));
     const auto line = line_through(Point<Space>{0, 1, 0}, Point<Space>{1, 1, 0});
 
     EXPECT_THROW(static_cast<void>(widened(line)), std::invalid_argument);
@@ -169,7 +174,8 @@ TEST(ProjectiveTest, RejectsLinesThatCollapseToAPoint) {
 }
 
 TEST(ProjectiveTest, PerspectiveProjectionBecomesProjectiveWhenComposed) {
-    const PerspectiveProjection<OtherSpace, Plane> projection{100.0, 100.0, 320.0, 240.0};
+    const auto projection = perspective_projection<OtherSpace>(PerspectiveIntrinsics<Plane>{
+        .focal_length_x = 100.0, .focal_length_y = 100.0, .principal_point = Point<Plane>{320.0, 240.0}});
     const auto pose = sample_pose();
 
     const auto composed = projection * pose;
@@ -281,7 +287,8 @@ TEST(NarrowingConversionTest, AcceptsRotationsWithNegativeOrZeroDiagonalEntries)
 }
 
 TEST(PerspectiveProjectionTest, TransformsTheViewingLineToWorldCoordinates) {
-    const PerspectiveProjection<Space, Plane> project{200, 200, 100, 60};
+    const auto project = perspective_projection<Space>(PerspectiveIntrinsics<Plane>{
+        .focal_length_x = 200, .focal_length_y = 200, .principal_point = Point<Plane>{100, 60}});
     const Point<Space> a{2, -2, 10};
     const Point<Space> b{4, -4, 20};
     const auto sightline = line_through_origin(a | project | inverse(project));

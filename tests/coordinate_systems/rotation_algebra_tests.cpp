@@ -61,9 +61,9 @@ TEST(EulerTest, RoundTripsZyxAndCanonicalizesGimbalLock) {
     const auto turn = rotation(angles);
     const auto recovered = to_euler_zyx(turn);
 
-    EXPECT_NEAR(recovered.x().to_radians(), angles.x().to_radians(), tolerance);
-    EXPECT_NEAR(recovered.y().to_radians(), angles.y().to_radians(), tolerance);
-    EXPECT_NEAR(recovered.z().to_radians(), angles.z().to_radians(), tolerance);
+    EXPECT_NEAR(recovered.angle_x.to_radians(), angles.angle_x.to_radians(), tolerance);
+    EXPECT_NEAR(recovered.angle_y.to_radians(), angles.angle_y.to_radians(), tolerance);
+    EXPECT_NEAR(recovered.angle_z.to_radians(), angles.angle_z.to_radians(), tolerance);
 
     const auto from_quaternion = rotation<FrameA, FrameB>(to_quaternion(turn));
     expect_matrix_near(to_matrix(from_quaternion), to_matrix(turn));
@@ -71,8 +71,8 @@ TEST(EulerTest, RoundTripsZyxAndCanonicalizesGimbalLock) {
     const auto locked =
         rotation(EulerZYX<FrameA, FrameB>{from_radians(-0.3), from_radians(std::numbers::pi / 2.0), from_radians(0.4)});
     const auto canonical = to_euler_zyx(locked);
-    EXPECT_NEAR(canonical.x().to_radians(), 0.0, tolerance);
-    EXPECT_NEAR(canonical.y().to_radians(), std::numbers::pi / 2.0, tolerance);
+    EXPECT_NEAR(canonical.angle_x.to_radians(), 0.0, tolerance);
+    EXPECT_NEAR(canonical.angle_y.to_radians(), std::numbers::pi / 2.0, tolerance);
     expect_matrix_near(to_matrix(rotation(canonical)), to_matrix(locked));
 }
 

@@ -28,8 +28,30 @@ static_assert(detail::SpecCount<detail::specs_of<Projective<Camera, Image>>>::va
 static_assert(detail::SpecCount<detail::specs_of<BiAffine<Image, Screen>>>::value == 8);
 static_assert(detail::SpecCount<detail::specs_of<BiAffine<Camera, World>>>::value == 10);
 
+template <class Picture>
+concept ProjectsOntoImage = requires(const PerspectiveIntrinsics<Picture>& intrinsics) {
+    { perspective_projection<Camera>(intrinsics) } -> std::same_as<PerspectiveProjection<Camera, Image>>;
+};
+static_assert(ProjectsOntoImage<Image> && !ProjectsOntoImage<Screen>);
+
+TEST(PerspectiveIntrinsicsTest, ScalesEachAxisAndRecoversTheViewingDirection) {
+    const PerspectiveIntrinsics<Image> intrinsics{
+        .focal_length_x = 200, .focal_length_y = -150, .principal_point = Image::Point{100, 60}};
+    const auto project = perspective_projection<Camera>(intrinsics);
+    const auto unproject = perspective_unprojection<Camera>(intrinsics);
+    EXPECT_EQ(to_perspective_intrinsics(perspective_projection<Camera>(200, -150, Image::Point{100, 60})), intrinsics);
+    const Camera::Point point{1, 2, 4};
+    EXPECT_EQ(project(point), (Image::Point{150, -15}));
+    EXPECT_NEAR(norm(to_vector(unproject(project(point))) - to_vector(dir_to(point))), 0, 1e-12);
+    EXPECT_EQ(to_perspective_intrinsics(project), intrinsics);
+    EXPECT_EQ(to_perspective_intrinsics(inverse(project)), intrinsics);
+    EXPECT_EQ(to_perspective_intrinsics(inverse(unproject)), intrinsics);
+    EXPECT_EQ(to_perspective_intrinsics(bidirectional(unproject)), intrinsics);
+}
+
 TEST(PlaneTest, ProjectsDirectedLinesAndRecoversTheirViewingPlane) {
-    const PerspectiveProjection<Camera, Image> project{200, 150, 100, 60};
+    const auto project = perspective_projection<Camera>(PerspectiveIntrinsics<Image>{
+        .focal_length_x = 200, .focal_length_y = 150, .principal_point = Point<Image>{100, 60}});
     const Camera::Point a{1, 2, 4}, b{3, -1, 6};
     const auto image = line_through(a, b) | project;
     EXPECT_EQ(image, line_through(project(a), project(b)));
@@ -42,7 +64,8 @@ TEST(PlaneTest, ProjectsDirectedLinesAndRecoversTheirViewingPlane) {
 }
 
 TEST(PlaneTest, HandlesZeroDepthAnchorsAndRejectsDegenerateProjections) {
-    const PerspectiveProjection<Camera, Image> project{200, 150, 100, 60};
+    const auto project = perspective_projection<Camera>(PerspectiveIntrinsics<Image>{
+        .focal_length_x = 200, .focal_length_y = 150, .principal_point = Point<Image>{100, 60}});
     const Camera::Point p{1, 0, 0};
     EXPECT_EQ(project(line_through(p, Camera::Point{1, 0, 1})),
               line_through(Image::Point{300, 60}, Image::Point{100, 60}));
@@ -51,7 +74,8 @@ TEST(PlaneTest, HandlesZeroDepthAnchorsAndRejectsDegenerateProjections) {
 }
 
 TEST(PlaneTest, ConnectsImageLinesToWorldPlanesThroughTheGraph) {
-    const BiPerspectiveProjection<Camera, Image> projection{200, 150, 100, 60};
+    const auto projection = bidirectional(perspective_projection<Camera>(PerspectiveIntrinsics<Image>{
+        .focal_length_x = 200, .focal_length_y = 150, .principal_point = Point<Image>{100, 60}}));
     const auto pose = bidirectional(translation<Camera>(World::Point{0, 3, 0}));
     const auto graph = combine(projection, pose);
     const auto line = line_through(World::Point{0, 3, 2}, World::Point{1, 3, 2});
@@ -100,7 +124,8 @@ TEST(PlaneTest, RejectsParallelAndContainedLines) {
 }
 
 TEST(PlaneTest, MapsAPixelToTheGroundInFrontOfTheCamera) {
-    const PerspectiveProjection<Camera, Image> project{200, 200, 100, 60};
+    const auto project = perspective_projection<Camera>(PerspectiveIntrinsics<Image>{
+        .focal_length_x = 200, .focal_length_y = 200, .principal_point = Point<Image>{100, 60}});
     const auto pose = rigid<Camera>(World::Point{3, 1, 2}, rotation_x(from_degrees(-135)));
     const auto direction = Image::Point{140, 20} | inverse(project);
     const auto world_line = line_through_origin(direction) | pose;

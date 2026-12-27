@@ -307,12 +307,52 @@ int main() {
     if (combined != Quaternion{0, 0, 0, -1}) return 1;
 
     {
+        //! [rotation_angle]
+        struct Robot : CoordinateSystem<Robot, 2> {};
+        struct World : CoordinateSystem<World, 2> {};
+
+        RotationAngle<Robot, World> turn{.angle = 90_deg};
+        auto robot_to_world = rigid(Point<World>{8, 6}, turn);
+        auto in_world = robot_to_world(Point<Robot>{2, 0});  // (8, 8)
+        //! [rotation_angle]
+        if (norm(in_world - Point<World>{8, 8}) > 1e-12) return 1;
+    }
+
+    {
+        //! [rotation_quaternion]
+        struct Imu : CoordinateSystem<Imu, 3> {};
+        struct World : CoordinateSystem<World, 3> {};
+
+        Quaternion measured{1, 0, 0, 1};  // w, x, y, z. Quarter turn about Z
+        RotationQuaternion<Imu, World> attitude{.quaternion = measured};
+        auto imu_to_world = rotation(attitude);
+        EulerZYX<Imu, World> angles = to_euler_zyx(imu_to_world);  // angle_z is 90°
+        //! [rotation_quaternion]
+        if (std::abs(angles.angle_z.to_degrees() - 90) > 1e-12) return 1;
+    }
+
+    {
+        //! [rotation_matrix]
+        struct Camera : CoordinateSystem<Camera, 3> {};
+        struct World : CoordinateSystem<World, 3> {};
+
+        Matrix<3, 3> calibration{0, -1, 0,  //
+                                 1, 0,  0,  //
+                                 0, 0,  1};
+        RotationMatrix<Camera, World> axes{.matrix = calibration};
+        auto camera_to_world = rigid(Point<World>{0, 0, 2}, axes);
+        auto in_world = camera_to_world(Point<Camera>{1, 0, 0});  // (0, 1, 2)
+        //! [rotation_matrix]
+        if (in_world != Point<World>{0, 1, 2}) return 1;
+    }
+
+    {
         //! [direction_zy]
         struct Ned : CoordinateSystem<Ned, 3> {};  // X north, Y east, Z down
 
         Angle azimuth = 90_deg;    // East
         Angle elevation = 30_deg;  // Above the horizon
-        EulerZY<Ned> sight{azimuth, elevation};
+        EulerZY<Ned> sight{.angle_z = azimuth, .angle_y = elevation};
         Dir<Ned> target = dir(sight);
         //! [direction_zy]
         const Vector<Ned> expected{0, std::sqrt(3.0) / 2, -0.5};
@@ -327,7 +367,7 @@ int main() {
         Angle yaw = 90_deg;    // Heading east
         Angle pitch = 30_deg;  // Nose up
         Angle roll = 20_deg;   // Right wing down
-        EulerZYX<Aircraft, Ned> attitude{yaw, pitch, roll};
+        EulerZYX<Aircraft, Ned> attitude{.angle_z = yaw, .angle_y = pitch, .angle_x = roll};
         auto body_to_ned = rotation(attitude);
         auto nose = body_to_ned(Vector<Aircraft>{1, 0, 0});
         //! [attitude_angles]
@@ -559,11 +599,30 @@ int main() {
     }
 
     {
+        struct Camera : CoordinateSystem<Camera, 3> {};
+        struct Image : CoordinateSystem<Image, 2> {};
+
+        //! [intrinsics]
+        PerspectiveIntrinsics<Image> intrinsics{
+            .focal_length_x = 100,
+            .focal_length_y = -100,  // Camera +Y points up, image +Y points down
+            .principal_point = Point<Image>{320, 240},
+        };
+        auto project = perspective_projection<Camera>(intrinsics);
+        auto pixel = project(Point<Camera>{1, 1, 4});  // (345, 215)
+        auto ray = inverse(project)(pixel);            // Along (1, 1, 4)
+        //! [intrinsics]
+        if (pixel != Point<Image>{345, 215}) return 1;
+        if (norm(to_vector(ray) - to_vector(dir_of(Vector<Camera>{1, 1, 4}))) > 1e-12) return 1;
+    }
+
+    {
         //! [projection]
         struct Camera : CoordinateSystem<Camera, 3> {};
         struct Image : CoordinateSystem<Image, 2> {};
 
-        PerspectiveProjection<Camera, Image> camera_to_image{100, 100, 320, 240};
+        auto camera_to_image = perspective_projection<Camera>(PerspectiveIntrinsics<Image>{
+            .focal_length_x = 100, .focal_length_y = 100, .principal_point = Point<Image>{320, 240}});
         auto pixel = camera_to_image(Point<Camera>{2, 1, 5});  // (360, 260)
         Dir<Camera> ray = inverse(camera_to_image)(pixel);
         //! [projection]
@@ -575,7 +634,8 @@ int main() {
         struct Image : CoordinateSystem<Image, 2> {};
         struct Camera : CoordinateSystem<Camera, 3> {};
 
-        PerspectiveUnprojection<Image, Camera> image_to_camera{100, 100, 320, 240};
+        auto image_to_camera = perspective_unprojection<Camera>(PerspectiveIntrinsics<Image>{
+            .focal_length_x = 100, .focal_length_y = 100, .principal_point = Point<Image>{320, 240}});
         auto centre_ray = image_to_camera(Point<Image>{320, 240});  // Along +Z
         //! [unproject]
         if (to_vector(centre_ray) != Vector<Camera>{0, 0, 1}) return 1;
@@ -586,7 +646,8 @@ int main() {
         struct Camera : CoordinateSystem<Camera, 3> {};
         struct Image : CoordinateSystem<Image, 2> {};
 
-        PerspectiveProjection<Camera, Image> lens{100, 100, 320, 240};
+        auto lens = perspective_projection<Camera>(PerspectiveIntrinsics<Image>{
+            .focal_length_x = 100, .focal_length_y = 100, .principal_point = Point<Image>{320, 240}});
         Projective<Camera, Image> camera_to_image = projective(lens);
         auto pixel = camera_to_image(Point<Camera>{4, 2, 10});  // (360, 260)
         //! [projective]
@@ -607,7 +668,8 @@ int main() {
         struct Image : CoordinateSystem<Image, 2> {};
 
         auto world_to_camera = translation<World>(Point<Camera>{0, 0, 5});
-        PerspectiveProjection<Camera, Image> project{100, 100, 320, 240};
+        auto project = perspective_projection<Camera>(PerspectiveIntrinsics<Image>{
+            .focal_length_x = 100, .focal_length_y = 100, .principal_point = Point<Image>{320, 240}});
         auto path = line_through(Point<World>{0, 0, 3}, Point<World>{1, 0, 2});
 
         auto hit = intersection(path, xy_plane<World>());  // (3, 0, 0)
@@ -648,7 +710,8 @@ int main() {
         struct Image : CoordinateSystem<Image, 2> {};
 
         auto camera_robot = bidirectional(translation<Camera>(Point<Robot>{1, 0, 0}));
-        BiPerspectiveProjection<Camera, Image> camera_image{100, 100, 320, 240};
+        auto camera_image = bidirectional(perspective_projection<Camera>(PerspectiveIntrinsics<Image>{
+            .focal_length_x = 100, .focal_length_y = 100, .principal_point = Point<Image>{320, 240}}));
         auto graph = combine(camera_robot, camera_image);
 
         auto pixel = graph.to<Point<Image>>(Point<Robot>{3, 1, 5});  // (360, 260)

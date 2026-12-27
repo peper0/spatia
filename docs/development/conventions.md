@@ -21,21 +21,22 @@ the intended boundary is still unclear.
 For example, document frame order here and component order on `Quaternion`.
 Show how to use a quaternion from a sensor in the guide.
 
-## Architecture and representations
+## Architecture
 
-**Planned** ([#40], [#42]) — The first three layers form the core. Each layer
-may use the public APIs listed below. Applications can add representations
-and their conversions without changing the core.
+The first three layers form the core. Each layer may use the public APIs
+listed below. Applications can add their own parameters and conversions
+without changing the core.
 
 | Layer | Depends on | Examples | Responsibility |
 | --- | --- | --- | --- |
-| Algebra | None | `Vec<2>`, `Matrix<3, 3>`, `Quaternion` | Provide editable, unframed values and numerical checks. |
+| Algebra | None | `Angle`, `Vec<2>`, `Matrix<3, 3>`, `Quaternion` | Provide editable, unframed values and numerical checks. |
 | Geometry | Algebra | `Point<World>`, `Dir<Body>` | Describe objects in one frame and preserve their invariants. |
 | Transforms | Algebra, geometry | `Rotation<Body, World>`, `Rigid<Body, World>` | Map objects between frames and preserve the guarantees of each mapping. |
-| Optional representations | Public core APIs | `Heading<World>`, `RotationMatrix<Body, World>` | Expose editable, frame-aware fields. Validate them when constructing geometry or transforms. |
+| Parameters | Public core APIs | `EulerZY<World>`, `RotationMatrix<Body, World>` | Describe directions and orientations with editable, frame-aware fields. Factories validate them. |
 
-For example, define `dir(h)` and `heading(d)` alongside `Heading`.
-The header for `Dir` can then stand alone.
+For example, `dir(angles)` is defined alongside `EulerZY` and
+`perspective_projection(intrinsics)` alongside `PerspectiveIntrinsics`.
+The headers for `Dir` and `PerspectiveProjection` do not depend on them.
 
 ## Frames and orientation
 
@@ -62,19 +63,18 @@ one source unit to two destination units. In `rigid(r)` the origins coincide.
 constructors that take data private. Points and vectors are the exceptions and
 take coordinates directly, as in `dir_of(Vector<Body>{1, 0})`. Default
 construction is fine when it has an obvious meaning, such as identity.
-**Planned** ([#45]): perspective projections.
 
 Name functions after their result, in snake_case. Add `to_` when turning an
 object into plain data that its type no longer protects.
-**Planned** ([#18], [#42]): `to_rotation_matrix`, `*_of(pose)` and `try_as_*`.
+**Planned** ([#18]): `*_of(pose)` and `try_as_*`.
 
 | Intent | Naming pattern (*placeholders*) | Examples | Contract |
 | --- | --- | --- | --- |
 | Construct from geometry | *result*(…) | `rigid(origin, axes)`, `similarity(origin, axes, 2)` | Build a new object from its defining parts. |
 | Construct from algebra | *result*(…) | `rotation<Camera, World>(q)` | Give raw data a geometric meaning and explicit frames. |
-| Construct from a representation | *result*(…) | `rotation(angles)`, `dir(angles)` | Take the frames from the representation. |
+| Construct from parameters | *result*(…) | `rotation(angles)`, `rigid(origin, axes)` | Take the frames from the parameters. |
 | Widen | *result*(…) | `rigid(r)`, `affine(pose)` | Preserve the mapping in a more general family. |
-| Change representation | to\_*result*(x) | `to_euler_zyx(r)`, `to_rotation_matrix(r)` | Preserve geometric meaning and frame tags. |
+| Recover parameters | to\_*result*(x) | `to_euler_zyx(r)`, `to_rotation_matrix(r)` | Preserve geometric meaning and frame tags. |
 | Export raw data | to\_*result*(x) | `to_matrix(r)`, `to_quaternion(camera_rotation)` | Explicitly drop frame tags. |
 | Construct by relation | *result*\_*relation*(…) | `line_through(a, b)`, `rotation_around_x(roll)` | State how the inputs define the result. |
 | Extract a component | *component*\_of(x) | `origin_of(pose)`, `orientation_of(pose)` | Return only the named part. |
@@ -84,7 +84,7 @@ object into plain data that its type no longer protects.
 Both narrowing forms check whether the **whole** mapping fits the target
 type `T` within the same tolerance.
 
-Change representations through the geometric object. In 3D,
+Change parameters through the geometric object. In 3D,
 `to_euler_zyx(rotation(camera_axes))` converts a framed matrix to Euler angles.
 Require explicit export to drop frame tags. For example,
 `to_matrix(rotation<Camera, World>(q))` gives the quaternion a geometric
@@ -242,7 +242,7 @@ Identify its layer and frames, who maintains each invariant and which
 conversions preserve information. Test incompatible frames, numerical
 boundaries and failure cases. Document the contract at the declaration.
 
-For example, when adding a direction representation, check that converting
+For example, when adding direction parameters, check that converting
 to a direction and back preserves the frame and direction even if the
 angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 
@@ -250,9 +250,6 @@ angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 [#18]: https://github.com/peper0/spatia/issues/18
 [#25]: https://github.com/peper0/spatia/issues/25
 [#37]: https://github.com/peper0/spatia/issues/37
-[#40]: https://github.com/peper0/spatia/issues/40
-[#42]: https://github.com/peper0/spatia/issues/42
 [#43]: https://github.com/peper0/spatia/issues/43
 [#44]: https://github.com/peper0/spatia/issues/44
-[#45]: https://github.com/peper0/spatia/issues/45
 [#48]: https://github.com/peper0/spatia/issues/48

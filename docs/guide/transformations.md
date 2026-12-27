@@ -214,7 +214,7 @@ Positive rotations follow the <a href="../api/group__angle.html#rotation_signs">
 
 ![Positive rotations about X, Y and Z.](images/rotation-axes.svg)
 
-Each rotation uses an axis shared by `Body` and `World`. The axis functions return matrices. Wrap each one in `Rotation` to specify the frames.
+Each rotation uses an axis shared by `Body` and `World`. The axis functions return matrices. Pass each one to `rotation` to specify the frames.
 
 ```cpp
 auto rx = rotation<Body, World>(rotation_x(40_deg)); // About the X axis, from Y toward Z
@@ -257,10 +257,10 @@ auto after_zx = body_y | z_then_x; // −X in World ≈ (-1, 0, 0)
 
 ### Euler angles
 
-`EulerZYX` uses the [intrinsic Z–Y′–X″ convention for Tait–Bryan angles](https://en.wikipedia.org/wiki/Euler_angles#Tait%E2%80%93Bryan_angles). Start with the frames aligned. Rotate about Z, then about the rotated Y axis (Y′), then about the twice-rotated X axis (X″). The accessors `z()`, `y()` and `x()` return those angles in the same order.
+`EulerZYX` uses the [intrinsic Z–Y′–X″ convention for Tait–Bryan angles](https://en.wikipedia.org/wiki/Euler_angles#Tait%E2%80%93Bryan_angles). Start with the frames aligned. Rotate about Z, then about the rotated Y axis (Y′), then about the twice-rotated X axis (X″). The fields `angle_z`, `angle_y` and `angle_x` hold those angles in the same order.
 
 ```cpp
-EulerZYX<Body, World> angles{35_deg, 30_deg, 40_deg};
+EulerZYX<Body, World> angles{.angle_z = 35_deg, .angle_y = 30_deg, .angle_x = 40_deg};
 auto body_to_world = rotation(angles);
 ```
 
@@ -271,9 +271,9 @@ struct AfterZ  : CoordinateSystem<AfterZ, 3> {};
 struct AfterZY : CoordinateSystem<AfterZY, 3> {};
 
 auto body_to_world_2 =
-    rotation<Body, AfterZY>(rotation_x(angles.x())) |
-    rotation<AfterZY, AfterZ>(rotation_y(angles.y())) |
-    rotation<AfterZ, World>(rotation_z(angles.z()));
+    rotation<Body, AfterZY>(rotation_x(angles.angle_x)) |
+    rotation<AfterZY, AfterZ>(rotation_y(angles.angle_y)) |
+    rotation<AfterZ, World>(rotation_z(angles.angle_z));
 ```
 
 ### Quaternions
@@ -333,14 +333,15 @@ Point<World> sensor = pose(Point<Body>{1, 0, 0});
 Vector<World> velocity = pose(Vector<Body>{5, 0, 0});
 ```
 
-The orientation can also be a quaternion. It carries no frame information, so name the source frame, as in `rigid<Body>(origin, attitude)`.
+The orientation can also be a quaternion. It carries no frame information, so name the source frame, as in `rigid<Body>(origin, attitude)`, or attach both frames with a
+[`RotationQuaternion`](parameters.md#describe-an-orientation).
 
 Inverting and composing work as in 2D. For example, add a camera mounted on the body.
 
 ```cpp
 struct Camera : CoordinateSystem<Camera, 3> {};
 
-EulerZYX<Camera, Body> camera_angles{2_deg, Angle{}, Angle{}};
+EulerZYX<Camera, Body> camera_angles{.angle_z = 2_deg};
 auto camera_to_body = rigid(Point<Body>{0.5, 0, 0}, camera_angles);
 
 auto camera_to_world = camera_to_body | pose;    // Rigid<Camera, World>
@@ -360,7 +361,8 @@ Matrix<3, 3> calibration{0, -1, 0,
 If the file specifies a valid rotation from `Camera` to `World`, give it those frames. The compiler can now check which vectors you pass in.
 
 ```cpp
-auto calibrated = rotation<Camera, World>(calibration);
+RotationMatrix<Camera, World> axes{.matrix = calibration};
+auto calibrated = rotation(axes);
 
 Vector<Camera> right{1, 0, 0};
 auto in_world = calibrated(right); // Vector<World>{0, 1, 0}

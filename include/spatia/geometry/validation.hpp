@@ -1,28 +1,12 @@
 #pragma once
 
 #include "spatia/algebra/validation.hpp"
-#include "spatia/geometry/euler.hpp"
 #include "spatia/geometry/plane.hpp"
 
 namespace spatia {
 
 /// @addtogroup validation
 /// @{
-
-/// Any finite angle is valid, including angles spanning multiple turns.
-constexpr bool is_valid(Angle angle) noexcept { return is_valid(angle.to_radians()); }
-
-/// Both direction angles must be finite.
-template <class S>
-constexpr bool is_valid(const EulerZY<S>& angles) noexcept {
-    return is_valid(angles.z()) && is_valid(angles.y());
-}
-
-/// All orientation angles must be finite, including at a singularity.
-template <class From, class To>
-constexpr bool is_valid(const EulerZYX<From, To>& angles) noexcept {
-    return is_valid(angles.z()) && is_valid(angles.y()) && is_valid(angles.x());
-}
 
 /// A point must have finite coordinates.
 template <class S>

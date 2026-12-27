@@ -10,7 +10,6 @@
 #include "spatia/algebra/matrix_utils.hpp"
 #include "spatia/algebra/quaternion.hpp"
 #include "spatia/algebra/validation.hpp"
-#include "spatia/geometry/euler.hpp"
 #include "spatia/transforms/affine.hpp"
 #include "spatia/transforms/detail/angle_matrix.hpp"
 #include "spatia/transforms/perspective_projection.hpp"
@@ -29,16 +28,12 @@ namespace spatia {
 
 /// @name Constructing a rotation (rotation)
 /// Build a rotation from the source frame to the destination frame. In 2D a positive angle turns positive X
-/// toward positive Y. In 3D supply intrinsic angles about Z, Y′ and X″, or a quaternion.
-/// Apply the @ref rotation_signs "right-hand rule" to each moving axis in 3D. In 2D with +X right and
-/// +Y down, positive turns appear clockwise.
+/// toward positive Y. With +X right and +Y down, positive turns appear clockwise.
+/// Name both frames, because an angle, a quaternion and a matrix carry none.
+/// @ref parameters "Geometric parameters" such as @ref spatia::EulerZYX "EulerZYX" carry them already.
 /// @throws std::invalid_argument If an angle or the quaternion norm is non-finite.
 /// @see @ref spatia::Quaternion "Quaternion" for the scalar-first half-angle formula.
 /// @{
-template <class From, class To>
-    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-Rotation<From, To> rotation(const EulerZYX<From, To>& angles_of_from_in_to);
-
 /// Interpret the quaternion as the orientation of the source axes in the destination frame.
 ///
 /// The input is first normalized to a unit quaternion @f$q@f$.
@@ -79,9 +74,10 @@ constexpr Scaling<From, To> scaling(Scalar factor);
 /// Place the source frame by the position of its origin and the orientation of its axes, both in the destination
 /// frame. The source origin always maps to the given point.
 ///
-/// Give the orientation as an angle in 2D, as a quaternion or intrinsic Euler angles in 3D, or as a rotation matrix.
+/// Give the orientation as an angle in 2D, as a quaternion in 3D, or as a rotation matrix.
 /// They have the same meaning as in @ref spatia::rotation "rotation".
-/// The destination frame follows from the point. Euler angles determine the source frame as well.
+/// The destination frame follows from the point. Name the source frame, or supply it with the orientation in
+/// @ref parameters "geometric parameters" such as @ref spatia::EulerZYX "EulerZYX".
 /// @throws std::invalid_argument If an origin coordinate, angle or quaternion norm is non-finite.
 /// @snippet{trimleft} examples.cpp rigid
 /// @{
@@ -101,10 +97,6 @@ Rigid<From, To> rigid(const Point<To>& origin_of_from_in_to, Angle angle_of_from
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Rigid<From, To> rigid(const Point<To>& origin_of_from_in_to, const Quaternion& orientation_of_from_in_to);
-
-template <class From, class To>
-    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-Rigid<From, To> rigid(const Point<To>& origin_of_from_in_to, const EulerZYX<From, To>& angles_of_from_in_to);
 
 /// @throws std::invalid_argument If the matrix is not a proper rotation or an origin coordinate is non-finite.
 template <class From, class To>
@@ -127,11 +119,6 @@ Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, Angle ang
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, const Quaternion& orientation_of_from_in_to,
-                                Scalar scale);
-
-template <class From, class To>
-    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, const EulerZYX<From, To>& angles_of_from_in_to,
                                 Scalar scale);
 
 /// Take an orthogonal matrix, which can include a reflection.
@@ -175,39 +162,16 @@ template <class From, class To>
 constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y, Scalar z);
 /// @}
 
-/// Recover the intrinsic angles about Z, Y′ and X″ using the @ref rotation_signs "right-hand rule".
-/// With zero-based matrix indices, let @f$h=\sqrt{R_{00}^2+R_{10}^2}@f$.
-/// @f[
-/// \begin{aligned}
-/// z &= \operatorname{atan2}(R_{10},R_{00}),\\[2pt]
-/// y &= \operatorname{atan2}(-R_{20},h),\\[2pt]
-/// x &= \operatorname{atan2}(R_{21},R_{22}).
-/// \end{aligned}
-/// @f]
-/// The angles `z()` and `x()` lie in [−pi, pi] and `y()` in [−pi/2, pi/2].
-/// When h is at most the square root of machine epsilon, `x()` is zero, `y()` is the signed
-/// quarter turn indicated by −R(2,0) and `z()` is atan2(−R(0,1), R(1,1)).
-template <class From, class To>
-EulerZYX<From, To> to_euler_zyx(const Rotation<From, To>& transform);
-
 /// Recover the signed angle from +X of To to +X of From, positive toward +Y of To.
 /// With zero-based indices, atan2(R(1,0), R(0,0)) returns a value in [−pi, pi].
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Angle to_angle(const Rotation<From, To>& transform);
 
-/// @name Converting to a rotation matrix (to_matrix)
-/// Obtain the rotation matrix acting on column vectors. Euler angles produce the
-/// product of the Z, Y and X rotation matrices, in that order. A quaternion is normalized first and a
-/// near-zero norm throws std::invalid_argument.
-/// @see @ref spatia::Quaternion "Quaternion" for the matrix entries and @ref spatia::EulerZYX for the axis order.
-/// @{
+/// Obtain the rotation matrix acting on column vectors.
+/// The quaternion is normalized first and a near-zero norm throws std::invalid_argument.
+/// @see @ref spatia::Quaternion "Quaternion" for the matrix entries.
 Matrix<3, 3> to_matrix(const Quaternion& quaternion);
-
-template <class From, class To>
-    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-Matrix<3, 3> to_matrix(const EulerZYX<From, To>& angles);
-/// @}
 
 // Bidirectional conversions: expose the forward and reverse mappings in one
 // object, preserving the transform kind.
@@ -404,14 +368,6 @@ Translation<From, To> as_translation(const Rigid<From, To>& transform, Scalar to
 // Implementation ======================================================================================================
 
 template <class From, class To>
-    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-Rotation<From, To> rotation(const EulerZYX<From, To>& angles_of_from_in_to) {
-    return detail::Unchecked::construct<Rotation<From, To>>(rotation_z(angles_of_from_in_to.z()) *
-                                                            rotation_y(angles_of_from_in_to.y()) *
-                                                            rotation_x(angles_of_from_in_to.x()));
-}
-
-template <class From, class To>
 Rotation<From, To> rotation(const Quaternion& orientation_of_from_in_to) {
     return detail::Unchecked::construct<Rotation<From, To>>(
         detail::quaternion_rotation_matrix(orientation_of_from_in_to));
@@ -476,12 +432,6 @@ Rigid<From, To> rigid(const Point<To>& origin_of_from_in_to, const Quaternion& o
 }
 
 template <class From, class To>
-    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-Rigid<From, To> rigid(const Point<To>& origin_of_from_in_to, const EulerZYX<From, To>& angles_of_from_in_to) {
-    return detail::Unchecked::construct<Rigid<From, To>>(to_matrix(angles_of_from_in_to), origin_of_from_in_to);
-}
-
-template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, Angle angle_of_from_in_to, Scalar scale) {
     return detail::Unchecked::construct<Similarity<From, To>>(
@@ -497,14 +447,6 @@ Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, const Qua
 }
 
 template <class From, class To>
-    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, const EulerZYX<From, To>& angles_of_from_in_to,
-                                Scalar scale) {
-    return detail::Unchecked::construct<Similarity<From, To>>(origin_of_from_in_to, to_matrix(angles_of_from_in_to),
-                                                              scale);
-}
-
-template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y) {
     return affine<From>(Point<To>{}, Matrix<2, 2>{x, 0, 0, y});
@@ -514,22 +456,6 @@ template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y, Scalar z) {
     return affine<From>(Point<To>{}, Matrix<3, 3>{x, 0, 0, 0, y, 0, 0, 0, z});
-}
-
-template <class From, class To>
-EulerZYX<From, To> to_euler_zyx(const Rotation<From, To>& transform) {
-    const auto rotation = to_matrix(transform);
-    const Scalar horizontal = std::hypot(rotation(0, 0), rotation(1, 0));
-    const Scalar gimbal_lock_threshold = std::sqrt(std::numeric_limits<Scalar>::epsilon());
-
-    if (horizontal > gimbal_lock_threshold) {
-        return {from_radians(std::atan2(rotation(1, 0), rotation(0, 0))),
-                from_radians(std::atan2(-rotation(2, 0), horizontal)),
-                from_radians(std::atan2(rotation(2, 1), rotation(2, 2)))};
-    }
-
-    return {from_radians(std::atan2(-rotation(0, 1), rotation(1, 1))),
-            from_radians(std::copysign(std::numbers::pi_v<Scalar> / Scalar{2}, -rotation(2, 0))), Angle{}};
 }
 
 template <class From, class To>
@@ -549,12 +475,6 @@ Angle to_angle(const Rotation<From, To>& transform) {
 }
 
 inline Matrix<3, 3> to_matrix(const Quaternion& quaternion) { return detail::quaternion_rotation_matrix(quaternion); }
-
-template <class From, class To>
-    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-Matrix<3, 3> to_matrix(const EulerZYX<From, To>& angles) {
-    return to_matrix(rotation(angles));
-}
 
 template <class From, class To>
 constexpr BiRotation<From, To> bidirectional(const Rotation<From, To>& transform) {
@@ -599,13 +519,13 @@ BiProjective<From, To> bidirectional(const Projective<From, To>& transform) {
 
 template <class FromSpace, class ToPlane>
 BiPerspectiveProjection<FromSpace, ToPlane> bidirectional(const PerspectiveProjection<FromSpace, ToPlane>& transform) {
-    return {transform.scale_x(), transform.scale_y(), transform.center_x(), transform.center_y()};
+    return {transform};
 }
 
 template <class FromPlane, class ToSpace>
 BiPerspectiveProjection<ToSpace, FromPlane> bidirectional(
     const PerspectiveUnprojection<FromPlane, ToSpace>& transform) {
-    return {transform.scale_x(), transform.scale_y(), transform.center_x(), transform.center_y()};
+    return {transform.inverse()};
 }
 
 template <class From, class To>
@@ -765,9 +685,10 @@ Projective<FromSpace, ToPlane> projective(const PerspectiveProjection<FromSpace,
     // Dividing by the third coordinate is exactly what the homogeneous
     // representation does for free, so the projection is linear here: the
     // weight row copies that coordinate.
-    return projective<FromSpace, ToPlane>(Matrix<3, 4>{transform.scale_x(), Scalar{}, transform.center_x(), Scalar{},
-                                                       Scalar{}, transform.scale_y(), transform.center_y(), Scalar{},
-                                                       Scalar{}, Scalar{}, Scalar{1}, Scalar{}});
+    const auto& centre = transform.principal_point();
+    return projective<FromSpace, ToPlane>(Matrix<3, 4>{transform.focal_length_x(), 0, centre.x(), 0,  //
+                                                       0, transform.focal_length_y(), centre.y(), 0,  //
+                                                       0, 0, 1, 0});
 }
 
 namespace detail {

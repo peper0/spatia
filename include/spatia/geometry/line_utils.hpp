@@ -3,7 +3,7 @@
 #include <cmath>
 #include <limits>
 
-#include "spatia/geometry/angle.hpp"
+#include "spatia/algebra/angle.hpp"
 #include "spatia/geometry/line.hpp"
 
 namespace spatia {

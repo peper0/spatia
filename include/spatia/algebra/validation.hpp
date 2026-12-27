@@ -3,6 +3,7 @@
 #include <concepts>
 #include <stdexcept>
 
+#include "spatia/algebra/angle.hpp"
 #include "spatia/algebra/invariants.hpp"
 
 namespace spatia {
@@ -17,6 +18,9 @@ template <class T>
 constexpr bool is_valid(const T& value) noexcept {
     return satisfies<invariant::finite>(value);
 }
+
+/// Any finite angle is valid, including angles spanning multiple turns.
+constexpr bool is_valid(Angle angle) noexcept { return is_valid(angle.to_radians()); }
 
 /// Check the current value.
 /// To support a user type, provide a non-throwing bool is_valid(const T&) in its namespace.

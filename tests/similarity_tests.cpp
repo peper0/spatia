@@ -346,7 +346,8 @@ TEST(CompositionTest, ProjectiveProductsWithExistingKindsGainAReverse) {
 }
 
 TEST(CompositionTest, ScalesTheInputAndOutputOfAPerspectiveProjection) {
-    const PerspectiveProjection<B3, A2> lens{100.0, 100.0, 320.0, 240.0};
+    const auto lens = perspective_projection<B3>(PerspectiveIntrinsics<A2>{
+        .focal_length_x = 100.0, .focal_length_y = 100.0, .principal_point = Point<A2>{320.0, 240.0}});
     const Projective<A3, A2> from_other_units = scaling<A3, B3>(0.001) | lens;
     EXPECT_THAT(from_other_units(Point<A3>{2000.0, 1000.0, 5000.0}),
                 coordinates_near(Point<A2>{360.0, 260.0}, tolerance));
@@ -379,7 +380,7 @@ TEST(CompositionTest, RejectsMismatchedFrames) {
 TEST(GraphTest, TraversesEveryKindBothWays) {
     const auto mirror = bidirectional(reflection_across<A3>(xy_plane<B3>(1.0)));
     const auto map = bidirectional(
-        similarity<B3>(Point<C3>{5.0, 0.0, 0.0}, EulerZYX<B3, C3>{from_degrees(90.0), Angle{}, Angle{}}, 2.0));
+        similarity(Point<C3>{5.0, 0.0, 0.0}, EulerZYX<B3, C3>{from_degrees(90.0), Angle{}, Angle{}}, 2.0));
     const auto graph = combine(mirror, map);
 
     const Point<A3> start{1.0, 2.0, 3.0};

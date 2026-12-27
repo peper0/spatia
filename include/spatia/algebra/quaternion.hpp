@@ -139,9 +139,18 @@ constexpr Scalar squared_norm(const Quaternion& quaternion) {
 
 inline Scalar norm(const Quaternion& quaternion) { return std::sqrt(squared_norm(quaternion)); }
 
+namespace detail {
+
+inline bool is_normalizable(const Quaternion& quaternion) noexcept {
+    const Scalar length = norm(quaternion);
+    return std::isfinite(length) && length > std::numeric_limits<Scalar>::epsilon();
+}
+
+}  // namespace detail
+
 inline Quaternion normalized(const Quaternion& quaternion) {
     const Scalar quaternion_norm = norm(quaternion);
-    if (!std::isfinite(quaternion_norm) || quaternion_norm <= std::numeric_limits<Scalar>::epsilon()) {
+    if (!detail::is_normalizable(quaternion)) {
         throw std::invalid_argument("Cannot normalize a quaternion with a near-zero or non-finite norm");
     }
     return {quaternion.w / quaternion_norm, quaternion.x / quaternion_norm, quaternion.y / quaternion_norm,

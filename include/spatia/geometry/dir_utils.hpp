@@ -3,10 +3,9 @@
 #include <cmath>
 #include <limits>
 
+#include "spatia/algebra/angle.hpp"
 #include "spatia/algebra/validation.hpp"
-#include "spatia/geometry/angle.hpp"
 #include "spatia/geometry/dir.hpp"
-#include "spatia/geometry/euler.hpp"
 
 namespace spatia {
 
@@ -42,21 +41,6 @@ template <class System>
     requires(dimension_v<System> == 2)
 Dir<System> dir(Angle angle);
 
-/// Rotate +X by z about Z, then by y about the rotated Y axis, using the @ref rotation_signs "right-hand rule".
-/// @throws std::invalid_argument If an angle is non-finite.
-/// @f[
-/// d=(\cos z\cos y,\ \sin z\cos y,\ -\sin y).
-/// @f]
-template <class System>
-Dir<System> dir(const EulerZY<System>& angles);
-
-/// Recover the angles about Z and the rotated Y axis using the @ref rotation_signs "right-hand rule".
-/// For direction (dx, dy, dz), `z()` is atan2(dy, dx) in [−pi, pi] and
-/// `y()` is atan2(−dz, hypot(dx, dy)) in [−pi/2, pi/2].
-/// The result has `z() = 0` when the horizontal projection is within machine epsilon of zero.
-template <class System>
-EulerZY<System> to_euler_zy(const Dir<System>& direction);
-
 /// @}
 
 // Implementation ======================================================================================================
@@ -85,23 +69,6 @@ template <class System>
 Dir<System> dir(Angle angle) {
     validate(angle.to_radians());
     return dir_of(Vector<System>{cos(angle), sin(angle)});
-}
-
-template <class System>
-Dir<System> dir(const EulerZY<System>& angles) {
-    validate(angles.z().to_radians());
-    validate(angles.y().to_radians());
-    const Scalar cos_y = cos(angles.y());
-    return dir_of(Vector<System>{cos(angles.z()) * cos_y, sin(angles.z()) * cos_y, -sin(angles.y())});
-}
-
-template <class System>
-EulerZY<System> to_euler_zy(const Dir<System>& direction) {
-    const Vector<System>& unit = to_vector(direction);
-    const Scalar horizontal = std::hypot(unit.dx(), unit.dy());
-    const Scalar z = horizontal > std::numeric_limits<Scalar>::epsilon() ? std::atan2(unit.dy(), unit.dx()) : Scalar{};
-    const Scalar y = std::atan2(-unit.dz(), horizontal);
-    return {from_radians(z), from_radians(y)};
 }
 
 }  // namespace spatia

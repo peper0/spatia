@@ -165,7 +165,12 @@ A transform can connect coordinate systems of different dimensions.
 struct Camera { static constexpr std::size_t dimension = 3; };
 struct Image  { static constexpr std::size_t dimension = 2; };
 
-PerspectiveProjection<Camera, Image> project{200, 200, 100, 60};  // fx, fy, cx, cy
+PerspectiveIntrinsics<Image> intrinsics{
+    .focal_length_x = 200,  // In pixels
+    .focal_length_y = 200,
+    .principal_point = Point<Image>{100, 60},
+};
+auto project = perspective_projection<Camera>(intrinsics);  // PerspectiveProjection<Camera, Image>
 ```
 
 Perspective projection discards depth. Projecting a 3D point and then unprojecting the pixel recovers only the viewing direction.

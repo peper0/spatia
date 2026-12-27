@@ -7,6 +7,7 @@
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/geometry/coordinate_system.hpp"
 #include "spatia/geometry/line_utils.hpp"
+#include "spatia/parameters/perspective_intrinsics.hpp"
 #include "spatia/testing/matchers.hpp"
 #include "spatia/transforms.hpp"
 
@@ -48,7 +49,10 @@ auto view_to_picture_transform() {
     return bidirectional(affine<View>(Picture::Point{320.0, 240.0}, SquareMatrix<2>{2.0, 0.0, 0.0, 2.0}));
 }
 
-auto picture_camera_projection() { return PictureCameraTransform{100.0, 100.0, 320.0, 240.0}; }
+auto picture_camera_projection() {
+    return bidirectional(perspective_projection<Camera>(PerspectiveIntrinsics<Picture>{
+        .focal_length_x = 100.0, .focal_length_y = 100.0, .principal_point = Picture::Point{320.0, 240.0}}));
+}
 
 auto camera_to_uav_frb_transform() {
     // Maps camera (x right, y down, z forward) to FRB

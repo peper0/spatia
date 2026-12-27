@@ -1,7 +1,7 @@
 #pragma once
 
+#include "spatia/algebra/angle.hpp"
 #include "spatia/algebra/matrix_utils.hpp"
-#include "spatia/geometry/angle.hpp"
 
 namespace spatia {
 
