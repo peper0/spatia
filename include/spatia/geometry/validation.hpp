@@ -45,7 +45,7 @@ constexpr bool is_valid(const Dir<S>& direction) noexcept {
 /// Check the line's stored point and unit direction.
 template <class S>
 bool is_valid(const Line<S>& line) noexcept {
-    return is_valid(closest_point_to_origin(line)) && is_valid(dir_of(line));
+    return is_valid(origin_projection_on(line)) && is_valid(dir_of(line));
 }
 
 /// A plane requires a unit normal and a finite signed offset.

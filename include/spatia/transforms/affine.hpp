@@ -192,7 +192,7 @@ class BiAffine : public Affine<A, B>, public Affine<B, A> {
 
 template <class From, class To>
 Line<To> Affine<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
-    return line_through((*this)(closest_point_to_origin(line)), (*this)(dir_of(line)));
+    return line_through((*this)(origin_projection_on(line)), (*this)(dir_of(line)));
 }
 
 template <class From, class To>
@@ -207,7 +207,7 @@ Plane<To> Affine<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>>)
 {
     // Normals transform by the inverse transpose, including under shear.
     const auto normal = transposed(spatia::inverse(linear_)) * to_vector(plane.normal()).to_vec();
-    return plane_through((*this)(closest_point_to_origin(plane)), dir_of(Vector<To>{normal}));
+    return plane_through((*this)(origin_projection_on(plane)), dir_of(Vector<To>{normal}));
 }
 
 }  // namespace spatia

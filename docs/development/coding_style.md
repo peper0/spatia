@@ -22,7 +22,7 @@ each access section the order is: types, then functions, then variables.
 
 All types and type aliases use CamelCase (`Rotation`, `TransformSpec`,
 `Transformations`). Variables and function names use snake_case (`to_matrix`,
-`closest_point_to_origin`).
+`origin_projection_on`).
 
 Non-public member variables end with a trailing underscore (`matrix_`,
 `closest_`).

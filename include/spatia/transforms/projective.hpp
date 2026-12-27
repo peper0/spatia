@@ -211,7 +211,7 @@ Point<To> Projective<From, To>::operator()(const Point<From>& point, Tag<Point<T
 
 template <class From, class To>
 Line<To> Projective<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
-    const auto anchor = matrix_ * detail::to_homogeneous(closest_point_to_origin(line).to_vec());
+    const auto anchor = matrix_ * detail::to_homogeneous(origin_projection_on(line).to_vec());
     const auto direction = matrix_ * detail::to_homogeneous(to_vector(dir_of(line)).to_vec(), Scalar{});
     const Scalar anchor_weight = anchor[to_dimension];
     const Scalar direction_weight = direction[to_dimension];

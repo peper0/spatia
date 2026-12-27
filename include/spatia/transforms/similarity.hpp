@@ -184,7 +184,7 @@ class BiSimilarity : public Similarity<A, B>, public Similarity<B, A> {
 
 template <class From, class To>
 Line<To> Similarity<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
-    return line_through((*this)(closest_point_to_origin(line)), (*this)(dir_of(line)));
+    return line_through((*this)(origin_projection_on(line)), (*this)(dir_of(line)));
 }
 
 template <class From, class To>
@@ -192,7 +192,7 @@ Plane<To> Similarity<From, To>::operator()(const Plane<From>& plane, Tag<Plane<T
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 {
     // The inverse transpose of sQ is Q / s, so normals transform like directions.
-    return plane_through((*this)(closest_point_to_origin(plane)), (*this)(plane.normal()));
+    return plane_through((*this)(origin_projection_on(plane)), (*this)(plane.normal()));
 }
 
 template <class From, class To>

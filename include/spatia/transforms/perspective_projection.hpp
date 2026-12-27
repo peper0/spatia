@@ -281,7 +281,7 @@ Point<ToPlane> PerspectiveProjection<FromSpace, ToPlane>::project(Scalar x, Scal
 
 template <class From, class To>
 Line<To> PerspectiveProjection<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
-    const auto p = closest_point_to_origin(line);
+    const auto p = origin_projection_on(line);
     const auto d = to_vector(dir_of(line));
     // Differentiate the projection of p + t*d and drop the positive depth
     // squared denominator. This also works when p itself has zero depth.
@@ -324,7 +324,7 @@ Dir<ToSpace> PerspectiveUnprojection<FromPlane, ToSpace>::operator()(const Point
 template <class FromPlane, class ToSpace>
 Plane<ToSpace> PerspectiveUnprojection<FromPlane, ToSpace>::operator()(const Line<FromPlane>& line,
                                                                        Tag<Plane<ToSpace>>) const {
-    const auto p = closest_point_to_origin(line);
+    const auto p = origin_projection_on(line);
     const auto d = to_vector(dir_of(line));
     // Substitute the projection equations into the image line equation
     // a*(u - p.x) + b*(v - p.y) = 0 and multiply through by depth.

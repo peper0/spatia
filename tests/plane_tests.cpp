@@ -75,9 +75,9 @@ TEST(PlaneTest, CoordinatePlanesDefaultToTheOriginAndUsePositiveNormals) {
 }
 
 TEST(PlaneTest, CoordinatePlanesFixTheMissingCoordinate) {
-    EXPECT_EQ(closest_point_to_origin(xy_plane<World>(-3)), (World::Point{0, 0, -3}));
-    EXPECT_EQ(closest_point_to_origin(xz_plane<World>(2)), (World::Point{0, 2, 0}));
-    EXPECT_EQ(closest_point_to_origin(yz_plane<World>(-1)), (World::Point{-1, 0, 0}));
+    EXPECT_EQ(origin_projection_on(xy_plane<World>(-3)), (World::Point{0, 0, -3}));
+    EXPECT_EQ(origin_projection_on(xz_plane<World>(2)), (World::Point{0, 2, 0}));
+    EXPECT_EQ(origin_projection_on(yz_plane<World>(-1)), (World::Point{-1, 0, 0}));
 }
 
 TEST(PlaneTest, IntersectsInEitherOrderAndAlongEitherDirection) {
@@ -122,7 +122,7 @@ TEST(PlaneTest, TransformsPlanesThroughBidirectionalGraphs) {
     const auto graph = combine(lift, rotate);
     const auto source = xy_plane<Camera>(1);
     const auto world = source | graph | to<World::Plane>;
-    EXPECT_NEAR(closest_point_to_origin(world).y(), -3, 1e-12);
+    EXPECT_NEAR(origin_projection_on(world).y(), -3, 1e-12);
     EXPECT_NEAR(graph.to<Camera::Plane>(world).offset(), 1, 1e-12);
     const BiRigid<Camera, World> pose{rotation_x(from_degrees(90)), World::Point{0, 1, 2}};
     const auto transformed = source | pose;
@@ -145,7 +145,7 @@ TEST(PlaneTest, UsesInverseTransposeForShear) {
 TEST(PlaneTest, MapsProjectivePlanesAndRejectsInfinity) {
     const Projective<Camera, World> transform{Matrix<4, 4>{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1}};
     const auto plane = xy_plane<Camera>(3) | transform;
-    EXPECT_NEAR(closest_point_to_origin(plane).z(), 0.75, 1e-12);
+    EXPECT_NEAR(origin_projection_on(plane).z(), 0.75, 1e-12);
     EXPECT_NEAR((plane | inverse(transform)).offset(), 3, 1e-12);
     EXPECT_THROW(transform(xy_plane<Camera>(-1)), std::invalid_argument);
 }

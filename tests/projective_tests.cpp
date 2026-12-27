@@ -111,9 +111,9 @@ TEST(ProjectiveTest, MapsLinesToLines) {
     // Points of the original line must land on the image line, which here is
     // exact because the pose is rigid.
     for (const Scalar distance_along : {-2.0, 0.5, 3.0}) {
-        const Point<Space> on_line = closest_point_to_origin(line) + dir_of(line) * distance_along;
+        const Point<Space> on_line = origin_projection_on(line) + dir_of(line) * distance_along;
         const Point<OtherSpace> image_point = widened(on_line);
-        const auto offset = image_point - closest_point_to_origin(image);
+        const auto offset = image_point - origin_projection_on(image);
         const auto along = to_vector(dir_of(image)) * dot(offset, to_vector(dir_of(image)));
         EXPECT_NEAR(norm(offset - along), 0.0, tolerance);
     }

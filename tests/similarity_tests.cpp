@@ -60,7 +60,7 @@ void expect_same(const Dir<S>& actual, const Dir<S>& expected) {
 template <class S>
 void expect_same(const Line<S>& actual, const Line<S>& expected) {
     expect_same(dir_of(actual), dir_of(expected));
-    EXPECT_THAT(closest_point_to_origin(actual), coordinates_near(closest_point_to_origin(expected), tolerance));
+    EXPECT_THAT(origin_projection_on(actual), coordinates_near(origin_projection_on(expected), tolerance));
 }
 
 template <class S>

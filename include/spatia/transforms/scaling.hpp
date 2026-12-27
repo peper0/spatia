@@ -152,7 +152,7 @@ class BiScaling : public Scaling<A, B>, public Scaling<B, A> {
 
 template <class From, class To>
 Line<To> Scaling<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {
-    return line_through((*this)(closest_point_to_origin(line)), (*this)(dir_of(line)));
+    return line_through((*this)(origin_projection_on(line)), (*this)(dir_of(line)));
 }
 
 template <class From, class To>

@@ -199,7 +199,7 @@ int main() {
         struct World : CoordinateSystem<World, 3> {};
 
         auto baseline = line_through(Point<World>{1, 2, 0}, Point<World>{3, 2, 0});
-        auto foot = closest_point_to_origin(baseline);  // (0, 2, 0), beyond the two points
+        auto foot = origin_projection_on(baseline);  // (0, 2, 0), beyond the two points
         //! [baseline]
         if (foot != Point<World>{0, 2, 0}) return 1;
     }
@@ -208,8 +208,8 @@ int main() {
         //! [floor_plane]
         struct World : CoordinateSystem<World, 3> {};
 
-        auto floor_plane = xy_plane<World>(-2);             // Normal +Z, offset -2
-        auto below = closest_point_to_origin(floor_plane);  // (0, 0, -2)
+        auto floor_plane = xy_plane<World>(-2);          // Normal +Z, offset -2
+        auto below = origin_projection_on(floor_plane);  // (0, 0, -2)
         //! [floor_plane]
         if (below != Point<World>{0, 0, -2}) return 1;
     }
@@ -403,7 +403,7 @@ int main() {
         auto forward = dir_of(Vector<Camera>{0, 0, 1});
         auto axis = camera_to_world(forward, Tag<Line<World>>{});  // Through the camera centre in World
         //! [sightline]
-        if (closest_point_to_origin(axis) != Point<World>{0, 2, 0}) return 1;
+        if (origin_projection_on(axis) != Point<World>{0, 2, 0}) return 1;
     }
 
     {

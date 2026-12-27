@@ -46,7 +46,7 @@ Scalar distance(const Line<System>& left, const Line<System>& right) {
     // means the lines are parallel.
     const auto left_direction = to_vector(dir_of(left));
     const auto right_direction = to_vector(dir_of(right));
-    const auto offset = closest_point_to_origin(left) - closest_point_to_origin(right);
+    const auto offset = origin_projection_on(left) - origin_projection_on(right);
 
     const Scalar alignment = dot(left_direction, right_direction);
     const Scalar along_left = dot(left_direction, offset);
