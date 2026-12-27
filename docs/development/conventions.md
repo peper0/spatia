@@ -10,7 +10,7 @@ Document a decision as close as possible to the code it governs. Keep it
 here when contributors could reasonably choose different conventions and
 the project or a family of types needs one consistent choice.
 
-- Document a type or operation at its [declaration](building.md#document-a-public-symbol).
+- Document a type or operation at its declaration.
   Its units, formulas, tolerances and failure cases belong in the [API reference](../reference.rst).
 - Teach workflows in the [guide](../guide/index.rst). Keep C++ formatting and
   spelling rules in [Coding style](coding_style.md).
@@ -67,7 +67,7 @@ and the factory constructs the direction.
 coordinate construction for points and vectors, meaningful default
 construction, copying and moving.
 
-**Planned** ([#14], [#18], [#25], [#42]) — Name the result first in
+**Planned** ([#14], [#18], [#42]) — Name the result first in
 snake_case. Add a qualifier only when it clarifies a geometric relation.
 These examples show the target API as `make_*` and `to_*` functions migrate.
 
@@ -80,7 +80,7 @@ These examples show the target API as `make_*` and `to_*` functions migrate.
 | Export raw data | *result*(…) | `matrix(r)`, `quaternion(camera_rotation)` | Explicitly drop frame tags. |
 | Construct by relation | *result*\_*relation*(…) | `line_through(a, b)`, `rotation_around_x(roll)` | State how the inputs define the result. |
 | Extract a component | *component*\_of(x) | `origin_of(pose)`, `orientation_of(pose)` | Return only the named part. |
-| Checked narrowing, throwing | as\_*result*(x) | `as_rotation(pose)` | Return `T` on success. Throw `GeometryError` on failure. |
+| Checked narrowing, throwing | as\_*result*(x) | `as_rotation(pose)` | Return `T` on success. Throw `std::invalid_argument` on failure. |
 | Checked narrowing, optional | try\_as\_*result*(x) | `try_as_rotation(pose)` | Return `std::optional<T>` containing the result or `std::nullopt` on failure. |
 
 Both narrowing forms check whether the **whole** mapping fits the target
@@ -103,7 +103,7 @@ auto pose = rigid(Point<World>{10, 20}, axes);
 orientation_of(pose);        // The axes still describe a quarter turn.
 try_as_rotation(pose);       // std::nullopt because the origin moved.
 as_rotation(rigid(r));       // Succeeds because widening r kept the shared origin.
-as_rotation(pose);           // Throws GeometryError because the origin moved.
+as_rotation(pose);           // Throws std::invalid_argument because the origin moved.
 ```
 
 ## Transforms and composition
@@ -208,19 +208,31 @@ Swapping the two steps gives `(-20, 11)`.
 
 ## Validation and numerical invariants
 
-**Planned** ([#46]) — Annotate internal algebraic requirements with
+Annotate internal algebraic requirements with
 `Constrained`. The initial alias erases its properties. Check them explicitly
 with `satisfies`. For example, `Constrained<Quaternion, invariant::unit_length>`
 records the requirement and `satisfies<invariant::unit_length>(q)` tests it.
 
-**Planned** ([#25], [#31], [#41]) — Provide a non-throwing `is_valid` and one
-`validate` that calls it and throws `GeometryError` on failure. Public factories
-check their inputs even after earlier validation. Keep assertions for internal
-preconditions.
+Use `std::invalid_argument` for all errors thrown by spatia, including a
+zero direction input and a projection with no finite image. Code that
+caught `std::domain_error` for projection failures must update its handlers.
+A dedicated exception type remains an open question in [#25].
 
-For a bad sensor sample, `is_valid(axes)` returns `false` and `validate(axes)`
-throws. Even if a sample passed validation before an edit, `rotation(axes)`
-checks its current entries.
+Define one non-throwing `bool is_valid(const T&) noexcept` alongside each
+type. The generic `validate` finds it by argument-dependent lookup and
+throws `std::invalid_argument` on failure. Basic algebra checks finiteness.
+Operations can require more. A zero quaternion passes `is_valid` but cannot
+be normalized.
+
+Reject non-finite inputs when constructing a transform, even after earlier
+validation. Keep assertions for internal preconditions. For example, after
+editing an Euler angle, `is_valid(angles)` can flag a bad sample and
+`make_rotation(angles)` must still check the angles it receives.
+
+For raw matrix constructors, finiteness alone cannot establish orthogonality.
+Until [#30], callers must supply the required matrix properties.
+For example, check `satisfies<invariant::special_orthogonal>(m)` before
+constructing a rotation.
 
 **Planned** ([#30], [#37], [#48]) — Use one criterion per invariant across
 validation, construction and operations. Each operation must preserve the
@@ -243,14 +255,11 @@ angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 [#18]: https://github.com/peper0/spatia/issues/18
 [#25]: https://github.com/peper0/spatia/issues/25
 [#30]: https://github.com/peper0/spatia/issues/30
-[#31]: https://github.com/peper0/spatia/issues/31
 [#33]: https://github.com/peper0/spatia/issues/33
 [#37]: https://github.com/peper0/spatia/issues/37
 [#40]: https://github.com/peper0/spatia/issues/40
-[#41]: https://github.com/peper0/spatia/issues/41
 [#42]: https://github.com/peper0/spatia/issues/42
 [#43]: https://github.com/peper0/spatia/issues/43
 [#44]: https://github.com/peper0/spatia/issues/44
-[#46]: https://github.com/peper0/spatia/issues/46
 [#48]: https://github.com/peper0/spatia/issues/48
 [#49]: https://github.com/peper0/spatia/issues/49

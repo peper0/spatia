@@ -23,6 +23,8 @@ Module | Use it to | Common types and operations
 @ref composition | Connect multiple frames | @ref spatia::Transform "Transform", @ref spatia::BiTransform "BiTransform", @ref spatia::combine "combine", @ref spatia::Composed "Composed"
 @ref testing | Compare values in tests | @ref spatia::matrix_near "matrix_near", @ref spatia::coordinates_near "coordinates_near"
 
+See @ref validation "Validation across modules" for `is_valid`, `validate` and `satisfies`.
+
 Browse the <a href="annotated.html">class index</a> or
 <a href="files.html">headers</a>. See the
 <a href="../development/conventions.html">conventions</a> for frame order and rotation signs.
@@ -305,4 +307,13 @@ Browse the <a href="annotated.html">class index</a> or
  * @snippet{trimleft} examples.cpp floor_plane
  *
  * See @ref spatia::intersection for a line crossing a plane.
+ */
+
+/** @defgroup validation Validation
+ * @brief Check values from algebra, geometry and transforms using their applicable contracts.
+ *
+ * Include the umbrella header for the layer you use. `<spatia/algebra.hpp>` also provides
+ * the generic validation protocol for application types. A successful check applies to the
+ * current value and imposes no restrictions on subsequent edits.
+ * @snippet{trimleft} examples.cpp validation
  */

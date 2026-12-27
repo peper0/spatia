@@ -1,6 +1,7 @@
 #pragma once
 
 #include "spatia/algebra/matrix.hpp"
+#include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
@@ -61,11 +62,14 @@ class Similarity {
     constexpr Similarity() : orthogonal_(identity_matrix<dimension>()) {}
     /// Low-level, prefer @ref spatia::make_similarity "make_similarity" unless you already have an orthogonal matrix.
     ///
-    /// Stores the position of the source origin in the destination frame, an orthogonal matrix, which is not checked,
-    /// and the length of one source unit in destination units.
-    /// A scale that is not positive and finite throws std::invalid_argument.
+    /// Supply the source origin in the destination frame, an orthogonal matrix and a positive scale.
+    /// The caller ensures orthogonality.
+    /// @throws std::invalid_argument If any input is non-finite or the scale is nonpositive.
     constexpr Similarity(Point<To> origin_of_from_in_to, Matrix<dimension, dimension> orthogonal, Scalar scale)
-        : origin_of_from_in_to_(origin_of_from_in_to), orthogonal_(orthogonal), scale_(detail::positive_scale(scale)) {}
+        : origin_of_from_in_to_(origin_of_from_in_to), orthogonal_(orthogonal), scale_(detail::positive_scale(scale)) {
+        validate(origin_of_from_in_to_.to_vec());
+        validate(orthogonal_);
+    }
 
     /// Return the image of the source origin.
     constexpr const Point<To>& origin_of_from_in_to() const noexcept { return origin_of_from_in_to_; }
@@ -101,7 +105,7 @@ class Similarity {
    private:
     Point<To> origin_of_from_in_to_;
     Matrix<dimension, dimension> orthogonal_;
-    Scalar scale_{1};
+    detail::ScaleFactor scale_{1};
 };
 
 /// @}
@@ -144,8 +148,8 @@ class BiSimilarity : public Similarity<A, B>, public Similarity<B, A> {
     /// Low-level, prefer @ref spatia::make_similarity "make_similarity" with
     /// @ref spatia::to_bidirectional "to_bidirectional".
     ///
-    /// Stores the position of the A origin in B, an orthogonal matrix from A to B, which is not checked, and the length
-    /// of one unit of A in units of B.
+    /// Supply the A origin in B, an orthogonal matrix from A to B and the length of one unit of A in units of B.
+    /// The caller ensures orthogonality.
     constexpr BiSimilarity(Point<B> origin_of_a_in_b, Matrix<dimension, dimension> orthogonal, Scalar scale)
         : BiSimilarity(Similarity<A, B>{origin_of_a_in_b, orthogonal, scale}) {}
     /// Make the given mapping available in both directions.

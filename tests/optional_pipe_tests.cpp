@@ -101,7 +101,7 @@ TEST(OptionalPipeTest, PassesTheOptionalToATransformThatAcceptsIt) {
 TEST(OptionalPipeTest, PropagatesExceptions) {
     const PerspectiveProjection<Camera, Image> project{100, 100, 320, 240};
     const std::optional<Camera::Point> on_image_plane{Camera::Point{1, 1, 0}};
-    EXPECT_THROW(static_cast<void>(on_image_plane | project), std::domain_error);
+    EXPECT_THROW(static_cast<void>(on_image_plane | project), std::invalid_argument);
     EXPECT_FALSE(std::optional<Camera::Point>{} | project);
 }
 

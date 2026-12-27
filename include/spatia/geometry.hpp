@@ -9,4 +9,5 @@
 #include "spatia/geometry/line_utils.hpp"
 #include "spatia/geometry/plane.hpp"
 #include "spatia/geometry/point.hpp"
+#include "spatia/geometry/validation.hpp"
 #include "spatia/geometry/vector.hpp"

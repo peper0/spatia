@@ -3,6 +3,7 @@
 #include <cmath>
 #include <limits>
 
+#include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/angle.hpp"
 #include "spatia/geometry/dir.hpp"
 #include "spatia/geometry/euler.hpp"
@@ -33,6 +34,7 @@ Angle angle_between(const Dir<System>& left, const Dir<System>& right);
 
 /// Return the 2D direction at a signed angle from +X toward +Y.
 /// Specify the frame explicitly, for example `to_dir<Map>(30_deg)`.
+/// @throws std::invalid_argument If an angle is non-finite.
 /// @f[
 /// d=(\cos\theta,\ \sin\theta).
 /// @f]
@@ -41,6 +43,7 @@ template <class System>
 Dir<System> to_dir(Angle angle);
 
 /// Rotate +X by z about Z, then by y about the rotated Y axis, using the @ref rotation_signs "right-hand rule".
+/// @throws std::invalid_argument If an angle is non-finite.
 /// @f[
 /// d=(\cos z\cos y,\ \sin z\cos y,\ -\sin y).
 /// @f]
@@ -80,11 +83,14 @@ Angle angle_between(const Dir<System>& left, const Dir<System>& right) {
 template <class System>
     requires(dimension_v<System> == 2)
 Dir<System> to_dir(Angle angle) {
+    validate(angle.to_radians());
     return dir_of(Vector<System>{cos(angle), sin(angle)});
 }
 
 template <class System>
 Dir<System> to_dir(const EulerZY<System>& angles) {
+    validate(angles.z().to_radians());
+    validate(angles.y().to_radians());
     const Scalar cos_y = cos(angles.y());
     return dir_of(Vector<System>{cos(angles.z()) * cos_y, sin(angles.z()) * cos_y, -sin(angles.y())});
 }

@@ -8,6 +8,7 @@
 
 #include "spatia/algebra/matrix_utils.hpp"
 #include "spatia/algebra/quaternion.hpp"
+#include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/euler.hpp"
 #include "spatia/transforms/affine.hpp"
 #include "spatia/transforms/detail/angle_matrix.hpp"
@@ -31,6 +32,7 @@ namespace spatia {
 /// toward positive Y. In 3D supply intrinsic angles about Z, Y′ and X″, or a quaternion.
 /// Apply the @ref rotation_signs "right-hand rule" to each moving axis in 3D. In 2D with +X right and
 /// +Y down, positive turns appear clockwise.
+/// @throws std::invalid_argument If an angle or the quaternion norm is non-finite.
 /// @see @ref spatia::Quaternion "Quaternion" for the scalar-first half-angle formula.
 /// @{
 template <class From, class To>
@@ -39,13 +41,14 @@ Rotation<From, To> make_rotation(const EulerZYX<From, To>& angles_of_from_in_to)
 
 /// Interpret the quaternion as the orientation of the source axes in the destination frame.
 ///
-/// The input is first normalized to a unit quaternion @f$q@f$. A near-zero norm throws std::invalid_argument.
+/// The input is first normalized to a unit quaternion @f$q@f$.
 /// The rotation then maps the coordinates of a vector @f$\mathbf v@f$ by the
 /// @ref hamilton_product "Hamilton product" with @f$q@f$ and its conjugate @f$\overline q@f$.
 /// @f[
 /// (0,\mathbf v_{\mathrm{To}})=q\,(0,\mathbf v_{\mathrm{From}})\,\overline q.
 /// @f]
 /// Both @f$q@f$ and @f$-q@f$ give the same rotation.
+/// @throws std::invalid_argument If the quaternion norm is non-finite or at most machine epsilon.
 template <class From, class To>
 Rotation<From, To> make_rotation(const Quaternion& orientation_of_from_in_to);
 
@@ -56,6 +59,7 @@ Rotation<From, To> make_rotation(Angle angle_of_from_in_to);
 
 /// Place the source frame by the position of its origin in the destination frame. Both frames have aligned axes.
 /// The destination frame follows from the point, so `make_translation<Robot>(Point<World>{8, 6})` is enough.
+/// @throws std::invalid_argument If an origin coordinate is non-finite.
 template <class From, class To>
 constexpr Translation<From, To> make_translation(const Point<To>& origin_of_from_in_to);
 
@@ -66,6 +70,7 @@ constexpr Translation<From, To> make_translation(const Point<To>& origin_of_from
 /// Give the orientation as an angle in 2D, or as a quaternion or intrinsic Euler angles in 3D.
 /// They have the same meaning as in @ref spatia::make_rotation "make_rotation".
 /// The destination frame follows from the point. Euler angles determine the source frame as well.
+/// @throws std::invalid_argument If an origin coordinate, angle or quaternion norm is non-finite.
 /// @snippet{trimleft} examples.cpp rigid
 /// @{
 template <class From, class To>
@@ -74,11 +79,13 @@ Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, Angle angle_of
 
 /// Interpret the quaternion as the orientation of the source axes in the destination frame.
 ///
-/// The input is first normalized to a unit quaternion @f$q@f$. A near-zero norm throws std::invalid_argument.
+/// The input is first normalized to a unit quaternion @f$q@f$.
 /// A point @f$\mathbf p@f$ is rotated by @f$q@f$ and then shifted by the source origin @f$\mathbf t@f$.
 /// @f[
 /// (0,\mathbf p_{\mathrm{To}})=q\,(0,\mathbf p_{\mathrm{From}})\,\overline q+(0,\mathbf t).
 /// @f]
+/// @throws std::invalid_argument If an origin coordinate or the quaternion norm is non-finite,
+/// or the norm is at most machine epsilon.
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const Quaternion& orientation_of_from_in_to);
@@ -91,7 +98,9 @@ Rigid<From, To> make_rigid(const Point<To>& origin_of_from_in_to, const EulerZYX
 /// @name Constructing a similarity (make_similarity)
 /// Combine the source origin and orientation expressed in the destination frame with a uniform scale. The origin and
 /// orientation have the same meaning as in @ref spatia::make_rigid "make_rigid". The scale is the length of one
-/// source unit in destination units. A scale that is not positive and finite throws std::invalid_argument.
+/// source unit in destination units.
+/// @throws std::invalid_argument If an input is non-finite, the scale is nonpositive, or the quaternion
+/// norm is non-finite or at most machine epsilon.
 /// @snippet{trimleft} examples.cpp similarity
 /// @{
 template <class From, class To>
@@ -117,6 +126,7 @@ Similarity<From, To> make_similarity(const Point<To>& origin_of_from_in_to,
 ///
 /// Use @ref spatia::Scaling "Scaling" for equal factors. It preserves angles and stays a
 /// @ref spatia::Similarity "Similarity" when composed with a rotation.
+/// @throws std::invalid_argument If a factor is non-finite.
 /// @snippet{trimleft} examples.cpp axis_scaling
 template <class From, class To>
     requires(dimension_v<From> == dimension_v<To>)
@@ -208,8 +218,9 @@ BiPerspectiveProjection<ToSpace, FromPlane> to_bidirectional(
 /// @}
 
 /// The default tolerance of the narrowing conversions below, expressed as an
-/// absolute error on matrix entries and translation coordinates.
-inline constexpr Scalar default_narrowing_tolerance = Scalar{1e-9};
+/// absolute error on matrix entries and translation coordinates. For orthogonality the error
+/// applies to each entry of both Gram matrices relative to identity.
+inline constexpr Scalar default_narrowing_tolerance = invariant::orthogonality_tolerance;
 
 // Widening conversions: every transform kind is a special case of the more
 // general ones, so these always succeed.
@@ -303,18 +314,19 @@ Projective<FromSpace, ToPlane> to_projective(const PerspectiveProjection<FromSpa
 // throws `std::invalid_argument`.
 
 /// Recover a similarity from an affine map, retaining its offset.
-/// The linear part must be a nonzero multiple of an orthogonal matrix, which may include a reflection. Otherwise the
-/// function throws std::invalid_argument. The tolerance applies after dividing the linear part by the scale.
+/// The tolerance applies after dividing the linear part by the scale.
+/// @throws std::invalid_argument If the tolerance is negative or non-finite, or the linear part is outside tolerance
+/// of a positive multiple of an orthogonal matrix. The orthogonal matrix can be a reflection.
 template <class From, class To>
 Similarity<From, To> as_similarity(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
 
 /// @name Narrowing to a rigid motion (as_rigid)
 /// Recover a rigid motion from a more general map, retaining its offset.
-/// A linear part that is not orthonormal within tolerance throws std::invalid_argument.
-///
-/// A reflection also throws, although it preserves distances. It reverses handedness, so no angle,
+/// A reflection reverses handedness, so no angle,
 /// quaternion or Euler angles can describe it. Keep such a map as a @ref spatia::Similarity "Similarity" or an
 /// @ref spatia::Affine "Affine".
+/// @throws std::invalid_argument If the tolerance is negative or non-finite, or the linear part is outside
+/// tolerance of a proper rotation.
 /// @{
 template <class From, class To>
 Rigid<From, To> as_rigid(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
@@ -325,8 +337,8 @@ Rigid<From, To> as_rigid(const Similarity<From, To>& transform, Scalar tolerance
 
 /// @name Narrowing to a rotation (as_rotation)
 /// Recover a pure rotation about the origin. The offset must vanish within tolerance and an affine
-/// map must also have an orthonormal linear part that is not a reflection. A failed check throws
-/// std::invalid_argument.
+/// map must also have an orthonormal linear part with positive determinant.
+/// @throws std::invalid_argument If the tolerance is negative or non-finite, or the transform fails these checks.
 /// @{
 template <class From, class To>
 Rotation<From, To> as_rotation(const Affine<From, To>& transform, Scalar tolerance = default_narrowing_tolerance);
@@ -337,7 +349,8 @@ Rotation<From, To> as_rotation(const Rigid<From, To>& transform, Scalar toleranc
 
 /// @name Narrowing to a translation (as_translation)
 /// Recover a pure shift between aligned frames. The linear part must agree with the identity within
-/// tolerance. A failed check throws std::invalid_argument.
+/// tolerance.
+/// @throws std::invalid_argument If the tolerance is negative or non-finite, or the transform fails this check.
 /// @snippet{trimleft} examples.cpp narrow
 /// @{
 template <class From, class To>
@@ -440,6 +453,7 @@ Quaternion to_quaternion(const Rotation<From, To>& transform) {
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
 Rotation<From, To> make_rotation(Angle angle_of_from_in_to) {
+    validate(angle_of_from_in_to.to_radians());
     const Scalar cosine = cos(angle_of_from_in_to);
     const Scalar sine = sin(angle_of_from_in_to);
     return Rotation<From, To>{Matrix<2, 2>{cosine, -sine, sine, cosine}};
@@ -678,24 +692,14 @@ Projective<FromSpace, ToPlane> to_projective(const PerspectiveProjection<FromSpa
 
 namespace detail {
 
-template <std::size_t Dimension>
-bool is_orthonormal(const Matrix<Dimension, Dimension>& matrix, Scalar tolerance) {
-    const auto product = transposed(matrix) * matrix;
-    const auto identity = identity_matrix<Dimension>();
-    for (std::size_t row = 0; row < Dimension; ++row) {
-        for (std::size_t column = 0; column < Dimension; ++column) {
-            if (std::abs(product(row, column) - identity(row, column)) > tolerance) {
-                return false;
-            }
-        }
-    }
-    return true;
+inline void check_tolerance(Scalar tolerance) {
+    if (!is_valid(tolerance) || tolerance < 0) throw std::invalid_argument("Tolerance must be finite and nonnegative");
 }
 
 template <std::size_t Dimension>
 bool is_near_zero(const Vec<Dimension>& coordinates, Scalar tolerance) {
     for (std::size_t i = 0; i < Dimension; ++i) {
-        if (std::abs(coordinates[i]) > tolerance) {
+        if (!(std::abs(coordinates[i]) <= tolerance)) {
             return false;
         }
     }
@@ -706,6 +710,7 @@ bool is_near_zero(const Vec<Dimension>& coordinates, Scalar tolerance) {
 
 template <class From, class To>
 Similarity<From, To> as_similarity(const Affine<From, To>& transform, Scalar tolerance) {
+    detail::check_tolerance(tolerance);
     constexpr std::size_t dimension = dimension_v<From>;
     // Every column of sQ has length s. The largest one is zero only for a zero matrix.
     Scalar scale{};
@@ -716,8 +721,8 @@ Similarity<From, To> as_similarity(const Affine<From, To>& transform, Scalar tol
         }
         scale = std::max(scale, norm(axis));
     }
-    if (!(scale > Scalar{})) {
-        throw std::invalid_argument("Affine transform is not a similarity: its linear part is zero");
+    if (!satisfies<detail::scale_properties>(scale)) {
+        throw std::invalid_argument("The linear part must have a positive finite scale");
     }
     const auto orthogonal = detail::scaled<dimension>(transform.linear(), Scalar{1} / scale);
     if (!detail::is_orthonormal(orthogonal, tolerance)) {
@@ -733,13 +738,14 @@ Rigid<From, To> as_rigid(const Similarity<From, To>& transform, Scalar tolerance
 
 template <class From, class To>
 Rigid<From, To> as_rigid(const Affine<From, To>& transform, Scalar tolerance) {
+    detail::check_tolerance(tolerance);
     if (!detail::is_orthonormal(transform.linear(), tolerance)) {
         throw std::invalid_argument("Affine transform is not rigid: its linear part is not a rotation");
     }
     // An orthonormal matrix has determinant +1 for a rotation and -1 for a reflection. Accepting a reflection
     // would break every later reading of the orientation without an error: the quaternion of diag(1, 1, -1)
     // comes out as the identity, and so does the 2D angle of diag(1, -1).
-    if (detail::determinant(transform.linear()) <= Scalar{}) {
+    if (!satisfies<invariant::positive>(detail::determinant(transform.linear()))) {
         throw std::invalid_argument("Affine transform is not rigid: its linear part is a reflection");
     }
     return {transform.linear(), Point<To>{} + transform.translation()};
@@ -755,6 +761,7 @@ Rotation<From, To> as_rotation(const Affine<From, To>& transform, Scalar toleran
 
 template <class From, class To>
 Rotation<From, To> as_rotation(const Rigid<From, To>& transform, Scalar tolerance) {
+    detail::check_tolerance(tolerance);
     if (!detail::is_near_zero(transform.origin_of_from_in_to().to_vec(), tolerance)) {
         throw std::invalid_argument("Rigid transform is not a rotation: it translates the origin");
     }
@@ -768,11 +775,12 @@ Translation<From, To> as_translation(const Affine<From, To>& transform, Scalar t
 
 template <class From, class To>
 Translation<From, To> as_translation(const Rigid<From, To>& transform, Scalar tolerance) {
+    detail::check_tolerance(tolerance);
     const auto difference = transform.rotation();
     const auto identity = identity_matrix<dimension_v<From>>();
     for (std::size_t row = 0; row < dimension_v<From>; ++row) {
         for (std::size_t column = 0; column < dimension_v<From>; ++column) {
-            if (std::abs(difference(row, column) - identity(row, column)) > tolerance) {
+            if (!(std::abs(difference(row, column) - identity(row, column)) <= tolerance)) {
                 throw std::invalid_argument("Rigid transform is not a translation: it rotates the axes");
             }
         }

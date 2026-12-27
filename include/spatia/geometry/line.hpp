@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/dir.hpp"
 #include "spatia/geometry/point.hpp"
 
@@ -49,7 +50,8 @@ class Line {
 
 /// @name Directed lines (line_through)
 /// Construct an infinite line through a point. Supply either a direction or a second point toward which the
-/// line is oriented. Coincident points throw std::invalid_argument.
+/// line is oriented.
+/// @throws std::invalid_argument If points coincide or coordinates are non-finite.
 /// @{
 template <class System>
 Line<System> line_through(const Point<System>& point, const Dir<System>& direction);
@@ -95,6 +97,7 @@ template <class System>
 Line<System> line_through(const Point<System>& point, const Dir<System>& direction) {
     const auto from_origin = point - Point<System>{};
     const auto closest = point - direction * dot(from_origin, to_vector(direction));
+    validate(closest.to_vec());
     return Line<System>{closest, direction};
 }
 

@@ -2,6 +2,7 @@
 
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/algebra/quaternion.hpp"
+#include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
 #include "spatia/transforms/detail/quaternion_matrix.hpp"
@@ -72,11 +73,12 @@ class Rotation {
     constexpr Rotation() : matrix_(identity_matrix<dimension>()) {}
     /// Low-level, prefer @ref spatia::make_rotation "make_rotation" unless you already have a rotation matrix.
     ///
-    /// The matrix must have orthonormal columns and determinant +1. The constructor stores it without checking
-    /// these conditions. Use one of the following functions when starting with other data.
+    /// Supply a matrix with orthonormal columns and determinant +1.
+    /// Use one of the following functions when starting with other data.
     /// - @ref spatia::make_rotation "make_rotation" takes an angle in 2D, a quaternion or Euler angles.
     /// - @ref spatia::as_rotation "as_rotation" converts a rigid or affine transform that has no offset.
-    constexpr explicit Rotation(Matrix<dimension, dimension> matrix) : matrix_(matrix) {}
+    /// @throws std::invalid_argument If an entry is non-finite.
+    constexpr explicit Rotation(Matrix<dimension, dimension> matrix) : matrix_(matrix) { validate(matrix_); }
 
     /// Return the matrix mapping source coordinates to destination coordinates.
     constexpr const Matrix<dimension, dimension>& to_matrix() const noexcept { return matrix_; }
@@ -170,7 +172,7 @@ class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
     /// Low-level, prefer @ref spatia::make_rotation "make_rotation" with
     /// @ref spatia::to_bidirectional "to_bidirectional".
     ///
-    /// Stores a rotation matrix from A to B, which is not checked, and its transpose from B to A.
+    /// Supply a proper rotation from A to B. Only finiteness is checked. The reverse stores its transpose.
     constexpr explicit BiRotation(Matrix<dimension, dimension> matrix)
         : Rotation<A, B>(matrix), Rotation<B, A>(transposed(matrix)) {}
     /// Make the given mapping available in both directions.

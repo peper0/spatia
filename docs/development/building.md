@@ -32,22 +32,3 @@ Visit `http://127.0.0.1:8000/` while the server is running. Rebuild the
 The [Docs workflow](https://github.com/peper0/spatia/actions/workflows/docs.yml)
 builds the site for pull requests and publishes the HTML directory to
 [GitHub Pages](https://peper0.github.io/spatia/) on pushes to `main`.
-
-## Document a public symbol
-
-Write a `///` comment above each public declaration in `include/spatia/`,
-before the template parameters. Describe the operation in the first sentence.
-Use the remaining text for constraints, units, exceptional cases and examples.
-For overloads of one operation, put the shared contract under `@name` and
-enclose the signatures in `@{` and `@}`. Document overload-specific behaviour
-at the declaration when it differs from the shared contract.
-
-Doxygen builds the [API reference](../reference.rst) directly from the headers.
-Use `@addtogroup` and `@{` / `@}` to place declarations in a module defined in
-`docs/doxygen/main.dox`. Add examples to `docs/doxygen/examples.cpp` and
-include them with `@snippet{trimleft} examples.cpp name`. The documentation target
-compiles and runs the examples, then checks summaries and member links.
-
-A new transformation also needs a row in the type tables in `main.dox` and a
-"Related functions" list in its class comment. The documentation target fails if
-the row is missing or the list omits a function that takes or returns the type.

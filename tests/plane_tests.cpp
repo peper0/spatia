@@ -46,8 +46,8 @@ TEST(PlaneTest, HandlesZeroDepthAnchorsAndRejectsDegenerateProjections) {
     const Camera::Point p{1, 0, 0};
     EXPECT_EQ(project(line_through(p, Camera::Point{1, 0, 1})),
               line_through(Image::Point{300, 60}, Image::Point{100, 60}));
-    EXPECT_THROW(project(line_through_origin(dir_of(Camera::Vector{1, 2, 3}))), std::domain_error);
-    EXPECT_THROW(project(line_through(p, Camera::Point{1, 1, 0})), std::domain_error);
+    EXPECT_THROW(project(line_through_origin(dir_of(Camera::Vector{1, 2, 3}))), std::invalid_argument);
+    EXPECT_THROW(project(line_through(p, Camera::Point{1, 1, 0})), std::invalid_argument);
 }
 
 TEST(PlaneTest, ConnectsImageLinesToWorldPlanesThroughTheGraph) {
@@ -147,7 +147,7 @@ TEST(PlaneTest, MapsProjectivePlanesAndRejectsInfinity) {
     const auto plane = xy_plane<Camera>(3) | transform;
     EXPECT_NEAR(closest_point_to_origin(plane).z(), 0.75, 1e-12);
     EXPECT_NEAR((plane | inverse(transform)).offset(), 3, 1e-12);
-    EXPECT_THROW(transform(xy_plane<Camera>(-1)), std::domain_error);
+    EXPECT_THROW(transform(xy_plane<Camera>(-1)), std::invalid_argument);
 }
 
 }  // namespace

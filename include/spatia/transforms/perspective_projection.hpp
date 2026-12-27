@@ -4,6 +4,7 @@
 #include <limits>
 #include <stdexcept>
 
+#include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/dir.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
@@ -12,6 +13,23 @@
 #include "spatia/transforms/inverse.hpp"
 
 namespace spatia {
+
+namespace detail {
+
+constexpr bool valid_intrinsics(Scalar sx, Scalar sy, Scalar cx, Scalar cy) noexcept {
+    // The reverse mapping stores reciprocals. Reject zero and unrepresentable reciprocals before division.
+    constexpr Scalar limit = Scalar{1} / std::numeric_limits<Scalar>::max();
+    return is_valid(sx) && is_valid(sy) && (sx < -limit || sx > limit) && (sy < -limit || sy > limit) && is_valid(cx) &&
+           is_valid(cy);
+}
+
+inline void check_intrinsics(Scalar sx, Scalar sy, Scalar cx, Scalar cy) {
+    if (!valid_intrinsics(sx, sy, cx, cy)) {
+        throw std::invalid_argument("Perspective projection requires finite centres, scales and reciprocal scales");
+    }
+}
+
+}  // namespace detail
 
 /// @addtogroup transforms
 /// @{
@@ -60,24 +78,26 @@ class PerspectiveProjection {
     /// `scale_x` and `scale_y` are the projection distances measured in the
     /// units of `To`; `center_x` and `center_y` locate the projection
     /// axis on the plane.
-    /// A zero scale on either axis throws std::invalid_argument.
+    /// @throws std::invalid_argument If a centre, scale or reciprocal scale is non-finite, or a scale is zero.
     PerspectiveProjection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y);
 
     // The destination tag defaults, so each conversion is a single overload
     // that both plain calls and the transform graph can use.
-    /// Project a position using its signed depth. A depth within machine epsilon of zero throws std::domain_error.
+    /// Project a position using its signed depth.
+    /// @throws std::invalid_argument If a coordinate is non-finite or depth is within machine epsilon of zero.
     Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const {
         return project(point.x(), point.y(), point.z());
     }
-    /// Project the ray along the direction. A Z component within machine epsilon of zero throws std::domain_error.
+    /// Project the ray along the direction.
+    /// @throws std::invalid_argument If the Z component is within machine epsilon of zero.
     Point<To> operator()(const Dir<From>& direction, Tag<Point<To>> = {}) const {
         const Vector<From>& unit = to_vector(direction);
         return project(unit.dx(), unit.dy(), unit.dz());
     }
 
     /// Orient the image line along increasing source line parameter, on either side of z = 0.
-    /// Reversing the input reverses the output. Lines through the centre or contained in z = 0
-    /// have no unique finite image line and raise std::domain_error.
+    /// Reversing the input reverses the output.
+    /// @throws std::invalid_argument If the line has no unique finite image.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
 
     /// Horizontal projection scale in image units.
@@ -132,7 +152,7 @@ class PerspectiveUnprojection {
     using Transformations =
         TransformList<TransformSpec<Dir<ToSpace>, Point<FromPlane>>, TransformSpec<Plane<ToSpace>, Line<FromPlane>>>;
 
-    /// Use the forward projection scales and centre. A zero scale throws std::invalid_argument.
+    /// Use the forward projection scales and centre. The same input checks apply in both directions.
     /// To reverse an existing projection, use @ref spatia::inverse "inverse" instead.
     PerspectiveUnprojection(Scalar scale_x, Scalar scale_y, Scalar center_x, Scalar center_y);
 
@@ -242,15 +262,15 @@ template <class FromSpace, class ToPlane>
 PerspectiveProjection<FromSpace, ToPlane>::PerspectiveProjection(Scalar scale_x, Scalar scale_y, Scalar center_x,
                                                                  Scalar center_y)
     : scale_x_(scale_x), scale_y_(scale_y), center_x_(center_x), center_y_(center_y) {
-    if (scale_x == Scalar{} || scale_y == Scalar{}) {
-        throw std::invalid_argument("Perspective projection scale cannot be zero");
-    }
+    detail::check_intrinsics(scale_x, scale_y, center_x, center_y);
 }
 
 template <class FromSpace, class ToPlane>
 Point<ToPlane> PerspectiveProjection<FromSpace, ToPlane>::project(Scalar x, Scalar y, Scalar z) const {
+    if (!is_valid(x) || !is_valid(y) || !is_valid(z))
+        throw std::invalid_argument("Projection requires finite coordinates");
     if (std::abs(z) <= std::numeric_limits<Scalar>::epsilon()) {
-        throw std::domain_error("Cannot project a point lying in the plane through the projection centre");
+        throw std::invalid_argument("Cannot project a point lying in the plane through the projection centre");
     }
     // One reciprocal instead of two divisions. Nothing more can be hoisted
     // into the object: `z` only becomes known here, so a stored `scale_x / z`
@@ -268,8 +288,8 @@ Line<To> PerspectiveProjection<From, To>::operator()(const Line<From>& line, Tag
     const Scalar u = scale_x_ * (p.z() * d.dx() - p.x() * d.dz());
     const Scalar v = scale_y_ * (p.z() * d.dy() - p.y() * d.dz());
     const Scalar length = std::hypot(u, v);
-    if (length == 0 || norm(p - Point<From>{}) <= std::numeric_limits<Scalar>::epsilon()) {
-        throw std::domain_error("The line does not project to a finite line");
+    if (!satisfies<invariant::positive>(length) || norm(p - Point<From>{}) <= std::numeric_limits<Scalar>::epsilon()) {
+        throw std::invalid_argument("The line does not project to a finite line");
     }
     const auto direction = dir_of(Vector<To>{u / length, v / length});
     // Signed perpendicular distance from the principal point to the line.
@@ -285,15 +305,10 @@ PerspectiveUnprojection<ToPlane, FromSpace> PerspectiveProjection<FromSpace, ToP
 template <class FromPlane, class ToSpace>
 PerspectiveUnprojection<FromPlane, ToSpace>::PerspectiveUnprojection(Scalar scale_x, Scalar scale_y, Scalar center_x,
                                                                      Scalar center_y)
-    : scale_x_(scale_x),
-      scale_y_(scale_y),
-      center_x_(center_x),
-      center_y_(center_y),
-      inverse_scale_x_(Scalar{1} / scale_x),
-      inverse_scale_y_(Scalar{1} / scale_y) {
-    if (scale_x == Scalar{} || scale_y == Scalar{}) {
-        throw std::invalid_argument("Perspective projection scale cannot be zero");
-    }
+    : scale_x_(scale_x), scale_y_(scale_y), center_x_(center_x), center_y_(center_y) {
+    detail::check_intrinsics(scale_x, scale_y, center_x, center_y);
+    inverse_scale_x_ = Scalar{1} / scale_x;
+    inverse_scale_y_ = Scalar{1} / scale_y;
 }
 
 template <class FromPlane, class ToSpace>

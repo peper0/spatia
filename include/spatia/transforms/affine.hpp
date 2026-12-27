@@ -1,6 +1,7 @@
 #pragma once
 
 #include "spatia/algebra/matrix.hpp"
+#include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
@@ -74,8 +75,12 @@ class Affine {
     constexpr Affine() : linear_(identity_matrix<dimension>()) {}
     /// Apply the linear matrix first, then add a displacement expressed in the destination frame.
     /// To convert a rotation, a translation or a rigid transform, use @ref spatia::to_affine "to_affine" instead.
+    /// @throws std::invalid_argument If a coefficient or offset is non-finite.
     constexpr Affine(Matrix<dimension, dimension> linear, Vector<To> translation)
-        : linear_(linear), translation_(translation) {}
+        : linear_(linear), translation_(translation) {
+        validate(linear_);
+        validate(translation_.to_vec());
+    }
 
     /// Return the linear part, excluding the offset.
     constexpr const Matrix<dimension, dimension>& linear() const noexcept { return linear_; }

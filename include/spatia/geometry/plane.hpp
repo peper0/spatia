@@ -4,6 +4,7 @@
 #include <limits>
 #include <optional>
 
+#include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/line.hpp"
 
 namespace spatia {
@@ -27,7 +28,7 @@ namespace spatia {
 /// A 3D Projective transform applies the inverse transpose of the homogeneous
 /// matrix to (n, -offset) and normalizes the resulting coefficients.
 /// Singular affine and projective matrices raise std::invalid_argument.
-/// A plane mapped to infinity raises std::domain_error.
+/// A plane mapped to infinity raises std::invalid_argument.
 /// @see spatia::Line for an example of intersecting a line with a horizontal plane.
 template <class System>
 class Plane {
@@ -35,7 +36,8 @@ class Plane {
 
    public:
     /// Set the unit normal and signed distance along it from the origin.
-    constexpr Plane(Dir<System> normal, Scalar offset) : normal_(normal), offset_(offset) {}
+    /// @throws std::invalid_argument If the offset is non-finite.
+    constexpr Plane(Dir<System> normal, Scalar offset) : normal_(normal), offset_(offset) { validate(offset_); }
 
     /// Return the positive normal direction.
     constexpr Dir<System> normal() const { return normal_; }

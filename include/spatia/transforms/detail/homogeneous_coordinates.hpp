@@ -32,8 +32,8 @@ template <std::size_t HomogeneousDimension>
     requires(HomogeneousDimension > 1)
 Vec<HomogeneousDimension - 1> from_homogeneous(const Vec<HomogeneousDimension>& homogeneous) {
     const Scalar weight = homogeneous[HomogeneousDimension - 1];
-    if (std::abs(weight) <= std::numeric_limits<Scalar>::epsilon()) {
-        throw std::domain_error("Projective transform maps this point to infinity");
+    if (!std::isfinite(weight) || std::abs(weight) <= std::numeric_limits<Scalar>::epsilon()) {
+        throw std::invalid_argument("Projective transform maps this point to infinity");
     }
 
     Vec<HomogeneousDimension - 1> result;

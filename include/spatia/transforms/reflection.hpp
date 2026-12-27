@@ -1,6 +1,7 @@
 #pragma once
 
 #include "spatia/algebra/matrix.hpp"
+#include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
@@ -51,7 +52,8 @@ class Reflection {
 
     /// Set the unit normal of the mirror and its signed distance along the normal from the origin.
     /// To use a mirror given as a line or a plane, call @ref spatia::make_reflection "make_reflection" instead.
-    constexpr Reflection(Dir<To> normal, Scalar offset) : normal_(normal), offset_(offset) {}
+    /// @throws std::invalid_argument If the offset is non-finite.
+    constexpr Reflection(Dir<To> normal, Scalar offset) : normal_(normal), offset_(offset) { validate(offset_); }
 
     /// Return the unit normal of the mirror.
     constexpr const Dir<To>& normal() const noexcept { return normal_; }
@@ -136,6 +138,7 @@ class BiReflection : public Reflection<A, B>, public Reflection<B, A> {
                       If<dimension == 3, TransformSpec<Plane<A>, Plane<B>>>>;
 
     /// Set the unit normal of the mirror and its signed distance along the normal from the origin.
+    /// @throws std::invalid_argument If the offset is non-finite.
     BiReflection(Dir<B> normal, Scalar offset) : BiReflection(Reflection<A, B>{normal, offset}) {}
     /// Make the given mapping available in both directions.
     BiReflection(Reflection<A, B> forward) : Reflection<A, B>(forward), Reflection<B, A>(forward.inverse()) {}

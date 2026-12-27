@@ -1,6 +1,7 @@
 #pragma once
 
 #include "spatia/algebra/matrix.hpp"
+#include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
@@ -76,15 +77,19 @@ class Rigid {
     constexpr Rigid() : rotation_(identity_matrix<dimension>()) {}
     /// Low-level, prefer @ref spatia::make_rigid "make_rigid" unless you already have a rotation matrix.
     ///
-    /// Stores a rotation matrix, which is not checked, and the position of the source origin in the destination frame.
+    /// Supply a proper rotation and the source origin in the destination frame. Only finiteness is checked.
     /// These functions are usually a better choice.
     /// - @ref spatia::make_rigid "make_rigid" takes the source origin and an angle in 2D, a quaternion or Euler angles.
     /// - @ref spatia::to_rigid "to_rigid" converts a rotation or a translation.
     /// - @ref spatia::as_rigid "as_rigid" converts an affine transform.
     ///
     /// Combine a separate rotation and translation with `|` or `*`.
+    /// @throws std::invalid_argument If an entry or coordinate is non-finite.
     constexpr Rigid(Matrix<dimension, dimension> rotation, Point<To> origin_of_from_in_to)
-        : rotation_(rotation), origin_of_from_in_to_(origin_of_from_in_to) {}
+        : rotation_(rotation), origin_of_from_in_to_(origin_of_from_in_to) {
+        validate(rotation_);
+        validate(origin_of_from_in_to_.to_vec());
+    }
 
     /// Return the matrix applied to displacements.
     constexpr const Matrix<dimension, dimension>& rotation() const noexcept { return rotation_; }
@@ -186,7 +191,7 @@ class BiRigid : public Rigid<A, B>, public Rigid<B, A> {
     constexpr BiRigid() : BiRigid(Rigid<A, B>{}) {}
     /// Low-level, prefer @ref spatia::make_rigid "make_rigid" with @ref spatia::to_bidirectional "to_bidirectional".
     ///
-    /// Stores a rotation matrix from A to B, which is not checked, and the position of the A origin in B.
+    /// Supply a proper rotation from A to B and the A origin in B. Only finiteness is checked.
     /// The reverse motion follows from them.
     constexpr BiRigid(Matrix<dimension, dimension> rotation, Point<B> origin_of_a_in_b)
         : BiRigid(Rigid<A, B>{rotation, origin_of_a_in_b}) {}

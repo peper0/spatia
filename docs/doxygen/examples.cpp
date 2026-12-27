@@ -1,9 +1,22 @@
 #include <cmath>
+#include <limits>
 #include <spatia/spatia.hpp>
 
 using namespace spatia;
 
 int main() {
+    {
+        //! [validation]
+        const Angle samples[]{30_deg, from_radians(std::numeric_limits<Scalar>::infinity())};
+        Angle total{};
+        for (const auto& sample : samples) {
+            if (!is_valid(sample)) continue;
+            total = total + sample;
+        }
+        validate(total);  // A non-finite result would throw std::invalid_argument.
+        //! [validation]
+        if (total != 30_deg) return 1;
+    }
     //! [raw]
     Matrix<2, 3> xy{1, 0, 0, 0, 1, 0};
     auto pair = xy * Vec<3>{3, 4, 12};  // Drop the last component
@@ -125,8 +138,8 @@ int main() {
         bool same = heading == dir_of(Vector<World>{2, 4, 4});  // true
         Vector<World> offset = heading * 6;                     // (2, 4, 4)
 
-        EulerZY<World> angles{90_deg, 30_deg};  // Angles about Z and the rotated Y axis
-        Dir<World> from_angles = to_dir(angles);          // (0, √3/2, -1/2) up to rounding
+        EulerZY<World> angles{90_deg, 30_deg};    // Angles about Z and the rotated Y axis
+        Dir<World> from_angles = to_dir(angles);  // (0, √3/2, -1/2) up to rounding
         //! [direction_3d]
         if (!same || offset != Vector<World>{2, 4, 4}) return 1;
         if (norm(to_vector(from_angles) - Vector<World>{0, std::sqrt(3.0) / 2, -0.5}) > 1e-12) return 1;

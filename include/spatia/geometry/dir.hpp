@@ -1,9 +1,12 @@
 #pragma once
 
+#include <cmath>
 #include <cstddef>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
+#include "spatia/algebra/invariants.hpp"
 #include "spatia/geometry/point.hpp"
 #include "spatia/geometry/vector.hpp"
 
@@ -50,7 +53,8 @@ class Dir {
     constexpr bool operator==(const Dir&) const = default;
 
    private:
-    explicit constexpr Dir(Vector<System> unit) : unit_(std::move(unit)) {}
+    using UnitVector = Constrained<Vec<dimension>, invariant::unit_length>;
+    explicit constexpr Dir(UnitVector unit) : unit_(std::move(unit)) {}
 
     Vector<System> unit_;
 
@@ -61,7 +65,8 @@ class Dir {
     friend constexpr const Vector<S>& to_vector(const Dir<S>&);
 };
 
-/// Return the direction of a displacement. Throws std::invalid_argument for zero length.
+/// Return the direction of a displacement.
+/// @throws std::invalid_argument If the computed length is zero or non-finite.
 template <class System>
 Dir<System> dir_of(const Vector<System>& vector);
 
@@ -88,13 +93,27 @@ constexpr Vector<System> operator*(Scalar length, const Dir<System>& direction);
 
 // Implementation ======================================================================================================
 
+namespace detail {
+
+template <std::size_t Dimension>
+Constrained<Vec<Dimension>, invariant::unit_length> normalized_vector(const Vec<Dimension>& vector) {
+    const Scalar length = norm(vector);
+    if (!satisfies<invariant::positive>(length)) {
+        throw std::invalid_argument("A direction requires a positive finite length");
+    }
+    // A subnormal sum of squares can lose most of its significant bits.
+    if (length < std::sqrt(std::numeric_limits<Scalar>::min())) {
+        const auto scaled = vector / length;
+        return scaled / norm(scaled);
+    }
+    return vector / length;
+}
+
+}  // namespace detail
+
 template <class System>
 Dir<System> dir_of(const Vector<System>& vector) {
-    const Scalar length = norm(vector);
-    if (!(length > Scalar{})) {
-        throw std::invalid_argument("Cannot create Dir from a zero vector");
-    }
-    return Dir<System>{vector / length};
+    return Dir<System>{detail::normalized_vector(vector.to_vec())};
 }
 
 template <class System>
