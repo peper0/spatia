@@ -102,7 +102,7 @@ constexpr Vec<Rows> operator*(const Matrix<Rows, Columns>& matrix, const Vec<Col
 
 /// @name Inverting a 2 × 2 or 3 × 3 matrix (inverse)
 /// Return the matrix that recovers the original coordinates from the transformed ones.
-/// A singular matrix throws std::invalid_argument. A matrix counts as singular when its determinant
+/// A non-finite or singular matrix throws std::invalid_argument. A matrix counts as singular when its determinant
 /// cannot be told apart from rounding error. Scaling rows or columns does not affect the decision,
 /// so a conversion to much larger units remains invertible.
 /// @snippet{trimleft} examples.cpp solve

@@ -7,6 +7,7 @@
 
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/algebra/matrix_utils.hpp"
+#include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
 #include "spatia/geometry/point.hpp"
@@ -87,8 +88,9 @@ class Projective {
     /// Set the main diagonal to one and other entries to zero. This is the identity for equal dimensions.
     constexpr Projective() : matrix_(identity_homography()) {}
     /// Define the mapping by a homogeneous matrix whose last row determines the output weight.
+    /// Non-finite entries throw std::invalid_argument.
     /// To convert another transformation, use @ref spatia::to_projective "to_projective" instead.
-    constexpr explicit Projective(HomogeneousMatrix matrix) : matrix_(matrix) {}
+    constexpr explicit Projective(HomogeneousMatrix matrix) : matrix_(matrix) { validate(matrix_); }
 
     /// Return the homogeneous matrix for composing this mapping with another projection.
     constexpr const HomogeneousMatrix& to_matrix() const noexcept { return matrix_; }
@@ -102,8 +104,7 @@ class Projective {
     /// Throws std::invalid_argument if the line collapses to a point.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
     /// Find the image plane with coefficients given by the inverse transpose.
-    /// Singular matrices throw std::invalid_argument and
-    /// planes at infinity throw std::invalid_argument.
+    /// Singular matrices and planes at infinity throw std::invalid_argument.
     /// The first three transformed coefficients set the normal direction. Negating the entire
     /// homography reverses both the normal and offset while preserving the plane as a set.
     Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
@@ -207,7 +208,7 @@ Line<To> Projective<From, To>::operator()(const Line<From>& line, Tag<Line<To>>)
     const auto& finite = std::abs(anchor_weight) >= std::abs(direction_weight) ? anchor : direction;
     const Scalar finite_weight = finite[to_dimension];
     const Scalar weight_scale = std::abs(finite_weight);
-    if (weight_scale == Scalar{}) {
+    if (!satisfies<invariant::positive>(weight_scale)) {
         throw std::invalid_argument("Projective transform maps this line to infinity");
     }
 
@@ -223,7 +224,7 @@ Line<To> Projective<From, To>::operator()(const Line<From>& line, Tag<Line<To>>)
         tangent[i] = anchor_factor * direction[i] - direction_factor * anchor[i];
         tangent_scale = std::max(tangent_scale, std::abs(tangent[i]));
     }
-    if (tangent_scale == Scalar{}) {
+    if (!satisfies<invariant::positive>(tangent_scale)) {
         throw std::invalid_argument("Projective transform collapses this line to a point");
     }
     return line_through(Point<To>{point}, dir_of(Vector<To>{tangent / tangent_scale}));
@@ -245,7 +246,7 @@ Plane<To> Projective<From, To>::operator()(const Plane<From>& plane, Tag<Plane<T
     const auto coefficients = transposed(spatia::inverse(matrix_)) * Vec<4>{n[0], n[1], n[2], -plane.offset()};
     const Vec<3> normal{coefficients[0], coefficients[1], coefficients[2]};
     const Scalar length = norm(normal);
-    if (!(length > 0)) {
+    if (!satisfies<invariant::positive>(length)) {
         throw std::invalid_argument("Projective transform maps this plane to infinity");
     }
     return {dir_of(Vector<To>{normal}), -coefficients[3] / length};

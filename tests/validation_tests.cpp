@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <limits>
 #include <type_traits>
 
@@ -62,6 +63,13 @@ TEST(Invariants, OrthogonalityAndHandednessAreIndependent) {
 }
 
 TEST(Invariants, TransposePreservesTheOrthogonalityDecision) {
+    // Stretch one column of a 45-degree rotation. Only the column test sees the full error.
+    const Scalar a = std::sqrt(0.5);
+    const Scalar b = a * (1 + 0.6 * invariant::orthogonality_tolerance);
+    const Matrix<2, 2> stretched{b, -a, b, a};
+    EXPECT_FALSE(satisfies<invariant::orthogonal>(stretched));
+    EXPECT_FALSE(satisfies<invariant::orthogonal>(transposed(stretched)));
+
     for (Scalar error : {0.5, 2.0}) {
         Matrix<2, 2> m{1, error * invariant::orthogonality_tolerance, 0, 1};
         EXPECT_EQ(satisfies<invariant::special_orthogonal>(m), error < 1);
@@ -164,5 +172,93 @@ TEST(Validation, ChecksBothDirectionsOfBuiltInMaps) {
     auto map = BiRotation<A, B>{};
     static_cast<Rotation<B, A>&>(map) = Rotation<B, A>{Matrix<3, 3>{}};
     check(map, false);
+}
+
+struct Picture : CoordinateSystem<Picture, 2> {};
+
+TEST(FiniteInput, RejectsInvalidCoefficientsAndOffsetsAtConstruction) {
+    for (Scalar bad : {nan_value, infinity, -infinity}) {
+        auto m = identity_matrix<3>();
+        validate(m);
+        m(0, 0) = bad;
+        EXPECT_THROW((as_rigid(Affine<A, B>{m, B::Vector{}})), std::invalid_argument);
+        EXPECT_THROW((as_similarity(Affine<A, B>{m, B::Vector{}})), std::invalid_argument);
+        EXPECT_THROW((as_rotation(Affine<A, B>{identity_matrix<3>(), B::Vector{bad, 0, 0}})), std::invalid_argument);
+        EXPECT_THROW((BiAffine<A, B>{m, B::Vector{}}), std::invalid_argument);
+        EXPECT_THROW((BiRotation<A, B>{m}), std::invalid_argument);
+        EXPECT_THROW((BiRigid<A, B>{m, B::Point{}}), std::invalid_argument);
+        EXPECT_THROW((BiSimilarity<A, B>{B::Point{}, m, 1}), std::invalid_argument);
+        EXPECT_THROW((BiTranslation<A, B>{B::Vector{0, bad, 0}}), std::invalid_argument);
+        EXPECT_THROW((make_axis_scaling<A, B>(Vec<3>{1, 1, bad})), std::invalid_argument);
+        const B::Point origin{0, 0, bad};
+        EXPECT_THROW(make_translation<A>(origin), std::invalid_argument);
+        EXPECT_THROW(make_rigid<A>(origin, Quaternion{1, 0, 0, 0}), std::invalid_argument);
+        EXPECT_THROW(make_similarity<A>(origin, Quaternion{1, 0, 0, 0}, 2), std::invalid_argument);
+        EXPECT_THROW((Reflection<Image, Picture>{dir_of(Picture::Vector{1, 0}), bad}), std::invalid_argument);
+        EXPECT_THROW((BiReflection<A, B>{dir_of(B::Vector{1, 0, 0}), bad}), std::invalid_argument);
+        EXPECT_THROW((BiScaling<A, B>{bad}), std::invalid_argument);
+        auto h = identity_matrix<4>();
+        h(3, 1) = bad;
+        EXPECT_THROW((Projective<A, B>{h}), std::invalid_argument);
+        EXPECT_THROW((BiProjective<A, B>{h}), std::invalid_argument);
+        EXPECT_THROW(inverse(m), std::invalid_argument);
+        EXPECT_THROW(inverse(h), std::invalid_argument);
+    }
+}
+
+TEST(FiniteInput, RejectsInvalidDirectionsAnglesAndNorms) {
+    for (Scalar bad : {nan_value, infinity, -infinity}) {
+        const Angle angle = from_radians(bad);
+        EXPECT_THROW((make_rotation<Image, Picture>(angle)), std::invalid_argument);
+        EXPECT_THROW(rotation_y(angle), std::invalid_argument);
+        EXPECT_THROW(to_dir<Image>(angle), std::invalid_argument);
+        EXPECT_THROW(to_dir(EulerZY<A>{Angle{}, angle}), std::invalid_argument);
+        EulerZYX<A, B> angles{};
+        validate(angles);
+        angles.z() = angle;
+        EXPECT_THROW(make_rotation(angles), std::invalid_argument);
+        EXPECT_THROW((make_rotation<A, B>(Quaternion{bad, 0, 0, 1})), std::invalid_argument);
+        EXPECT_THROW(dir_of(A::Vector{bad, 0, 0}), std::invalid_argument);
+        EXPECT_THROW(line_through(A::Point{1, 2, bad}, dir_of(A::Vector{1, 0, 0})), std::invalid_argument);
+        EXPECT_THROW(xy_plane<A>(bad), std::invalid_argument);
+    }
+    const auto largest = std::numeric_limits<Scalar>::max();
+    EXPECT_THROW(normalized(Quaternion{largest, largest, 0, 0}), std::invalid_argument);
+    EXPECT_THROW(dir_of(A::Vector{largest, largest, 0}), std::invalid_argument);
+    check(dir_of(A::Vector{1e-160, 1e-160, 0}));
+}
+
+TEST(FiniteInput, ChecksAllCameraParametersBeforeTakingReciprocals) {
+    for (Scalar bad : {nan_value, infinity, -infinity}) {
+        for (int i = 0; i < 4; ++i) {
+            Scalar k[]{120, -100, 20, 30};
+            k[i] = bad;
+            EXPECT_THROW((PerspectiveProjection<A, Image>{k[0], k[1], k[2], k[3]}), std::invalid_argument);
+            EXPECT_THROW((PerspectiveUnprojection<Image, A>{k[0], k[1], k[2], k[3]}), std::invalid_argument);
+            EXPECT_THROW((BiPerspectiveProjection<A, Image>{k[0], k[1], k[2], k[3]}), std::invalid_argument);
+        }
+    }
+    for (Scalar bad : {0.0, -0.0, std::numeric_limits<Scalar>::denorm_min()}) {
+        EXPECT_THROW((PerspectiveUnprojection<Image, A>{1, bad, 0, 0}), std::invalid_argument);
+    }
+    check(PerspectiveProjection<A, Image>{-12, 13, 0, 0});
+}
+
+TEST(FiniteInput, NarrowingRequiresFiniteNonnegativeTolerance) {
+    const Affine<A, B> affine{};
+    const Rigid<A, B> rigid{};
+    for (Scalar bad : {nan_value, infinity, -infinity, -1.0}) {
+        EXPECT_THROW(as_rigid(affine, bad), std::invalid_argument);
+        EXPECT_THROW(as_similarity(affine, bad), std::invalid_argument);
+        EXPECT_THROW(as_rigid(Similarity<A, B>{}, bad), std::invalid_argument);
+        EXPECT_THROW(as_rotation(affine, bad), std::invalid_argument);
+        EXPECT_THROW(as_rotation(rigid, bad), std::invalid_argument);
+        EXPECT_THROW(as_translation(affine, bad), std::invalid_argument);
+        EXPECT_THROW(as_translation(rigid, bad), std::invalid_argument);
+    }
+    check(as_similarity(affine, 0));
+    check(as_rigid(affine, 0));
+    check(as_rotation(rigid, 0));
+    check(as_translation(rigid, 0));
 }
 }  // namespace

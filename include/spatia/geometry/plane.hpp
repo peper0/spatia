@@ -4,6 +4,7 @@
 #include <limits>
 #include <optional>
 
+#include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/line.hpp"
 
 namespace spatia {
@@ -35,7 +36,8 @@ class Plane {
 
    public:
     /// Set the unit normal and signed distance along it from the origin.
-    constexpr Plane(Dir<System> normal, Scalar offset) : normal_(normal), offset_(offset) {}
+    /// A non-finite offset throws std::invalid_argument.
+    constexpr Plane(Dir<System> normal, Scalar offset) : normal_(normal), offset_(offset) { validate(offset_); }
 
     /// Return the positive normal direction.
     constexpr Dir<System> normal() const { return normal_; }

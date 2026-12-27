@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cmath>
 #include <cstddef>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -63,7 +65,7 @@ class Dir {
     friend constexpr const Vector<S>& to_vector(const Dir<S>&);
 };
 
-/// Return the direction of a displacement. Throws std::invalid_argument for zero length.
+/// Return the direction of a displacement. Throws std::invalid_argument for zero or non-finite length.
 template <class System>
 Dir<System> dir_of(const Vector<System>& vector);
 
@@ -93,8 +95,13 @@ constexpr Vector<System> operator*(Scalar length, const Dir<System>& direction);
 template <class System>
 Dir<System> dir_of(const Vector<System>& vector) {
     const Scalar length = norm(vector);
-    if (!(length > Scalar{})) {
-        throw std::invalid_argument("Cannot create Dir from a zero vector");
+    if (!satisfies<invariant::positive>(length)) {
+        throw std::invalid_argument("A direction requires a positive finite length");
+    }
+    // A subnormal sum of squares can lose most of its significant bits.
+    if (length < std::sqrt(std::numeric_limits<Scalar>::min())) {
+        const auto scaled = vector.to_vec() / length;
+        return Dir<System>{scaled / norm(scaled)};
     }
     return Dir<System>{vector.to_vec() / length};
 }

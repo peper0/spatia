@@ -8,6 +8,7 @@
 #include <stdexcept>
 
 #include "spatia/algebra/matrix.hpp"
+#include "spatia/algebra/validation.hpp"
 #include "spatia/config.hpp"
 
 namespace spatia {
@@ -17,8 +18,8 @@ namespace spatia {
 
 /// Return the matrix that undoes a square linear mapping.
 ///
-/// A matrix that is singular up to rounding throws std::invalid_argument. The test does not depend on the
-/// scale of the matrix.
+/// A non-finite matrix or one that is singular up to rounding throws std::invalid_argument. The test does not depend on
+/// the scale of the matrix.
 /// @f[
 /// A^{-1}A=AA^{-1}=I_n.
 /// @f]
@@ -27,6 +28,7 @@ template <std::size_t Dimension>
 SquareMatrix<Dimension> inverse(const SquareMatrix<Dimension>& matrix);
 
 /// Rotation about the X axis by the given angle in radians.
+/// Non-finite angles throw std::invalid_argument.
 /// Use the @ref rotation_signs "right-hand rule" about +X. A positive quarter turn maps +Y to +Z.
 ///
 /// @f[
@@ -35,6 +37,7 @@ SquareMatrix<Dimension> inverse(const SquareMatrix<Dimension>& matrix);
 Matrix<3, 3> rotation_x(Scalar angle_of_from_in_to_radians);
 
 /// Rotation about the Y axis by the given angle in radians.
+/// Non-finite angles throw std::invalid_argument.
 /// Use the @ref rotation_signs "right-hand rule" about +Y. A positive quarter turn maps +Z to +X.
 ///
 /// @f[
@@ -43,6 +46,7 @@ Matrix<3, 3> rotation_x(Scalar angle_of_from_in_to_radians);
 Matrix<3, 3> rotation_y(Scalar angle_of_from_in_to_radians);
 
 /// Rotation about the Z axis by the given angle in radians.
+/// Non-finite angles throw std::invalid_argument.
 /// Use the @ref rotation_signs "right-hand rule" about +Z. A positive quarter turn maps +X to +Y.
 ///
 /// @f[
@@ -64,6 +68,7 @@ SquareMatrix<Dimension> inverse(const SquareMatrix<Dimension>& matrix) {
     for (std::size_t row = 0; row < Dimension; ++row) {
         Scalar largest{};
         for (std::size_t column = 0; column < Dimension; ++column) {
+            if (!std::isfinite(working(row, column))) throw std::invalid_argument("Cannot invert a non-finite matrix");
             largest = std::max(largest, std::abs(working(row, column)));
         }
         if (!(largest > Scalar{})) {
@@ -92,7 +97,7 @@ SquareMatrix<Dimension> inverse(const SquareMatrix<Dimension>& matrix) {
                 pivot = row;
             }
         }
-        if (!(std::abs(working(pivot, column)) > smallest_pivot[column])) {
+        if (!std::isfinite(working(pivot, column)) || !(std::abs(working(pivot, column)) > smallest_pivot[column])) {
             throw std::invalid_argument("Cannot invert a singular matrix");
         }
         if (pivot != column) {
@@ -131,18 +136,21 @@ SquareMatrix<Dimension> inverse(const SquareMatrix<Dimension>& matrix) {
 }
 
 inline Matrix<3, 3> rotation_x(Scalar angle_of_from_in_to_radians) {
+    validate(angle_of_from_in_to_radians);
     const Scalar cosine = std::cos(angle_of_from_in_to_radians);
     const Scalar sine = std::sin(angle_of_from_in_to_radians);
     return Matrix<3, 3>{Scalar{1}, Scalar{0}, Scalar{0}, Scalar{0}, cosine, -sine, Scalar{0}, sine, cosine};
 }
 
 inline Matrix<3, 3> rotation_y(Scalar angle_of_from_in_to_radians) {
+    validate(angle_of_from_in_to_radians);
     const Scalar cosine = std::cos(angle_of_from_in_to_radians);
     const Scalar sine = std::sin(angle_of_from_in_to_radians);
     return Matrix<3, 3>{cosine, Scalar{0}, sine, Scalar{0}, Scalar{1}, Scalar{0}, -sine, Scalar{0}, cosine};
 }
 
 inline Matrix<3, 3> rotation_z(Scalar angle_of_from_in_to_radians) {
+    validate(angle_of_from_in_to_radians);
     const Scalar cosine = std::cos(angle_of_from_in_to_radians);
     const Scalar sine = std::sin(angle_of_from_in_to_radians);
     return Matrix<3, 3>{cosine, -sine, Scalar{0}, sine, cosine, Scalar{0}, Scalar{0}, Scalar{0}, Scalar{1}};

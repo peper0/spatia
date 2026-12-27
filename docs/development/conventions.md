@@ -224,12 +224,15 @@ throws `std::invalid_argument` on failure. Basic algebra checks finiteness.
 Operations can require more. A zero quaternion passes `is_valid` but cannot
 be normalized.
 
-**Planned** ([#31]) — Public factories check their inputs even after earlier
-validation. Keep assertions for internal preconditions.
+Reject non-finite inputs when constructing a transform, even after earlier
+validation. Keep assertions for internal preconditions. For example, after
+editing an Euler angle, `is_valid(angles)` can flag a bad sample and
+`make_rotation(angles)` must still check the angles it receives.
 
-For a bad sensor sample, `is_valid(axes)` returns `false` and `validate(axes)`
-throws. Even if a sample passed validation before an edit, `rotation(axes)`
-checks its current entries.
+For raw matrix constructors, finiteness alone cannot establish orthogonality.
+Until [#30], callers must supply the required matrix properties.
+For example, check `satisfies<invariant::special_orthogonal>(m)` before
+constructing a rotation.
 
 **Planned** ([#30], [#37], [#48]) — Use one criterion per invariant across
 validation, construction and operations. Each operation must preserve the
@@ -252,7 +255,6 @@ angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 [#18]: https://github.com/peper0/spatia/issues/18
 [#25]: https://github.com/peper0/spatia/issues/25
 [#30]: https://github.com/peper0/spatia/issues/30
-[#31]: https://github.com/peper0/spatia/issues/31
 [#33]: https://github.com/peper0/spatia/issues/33
 [#37]: https://github.com/peper0/spatia/issues/37
 [#40]: https://github.com/peper0/spatia/issues/40

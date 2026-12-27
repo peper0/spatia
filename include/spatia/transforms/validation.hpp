@@ -65,18 +65,16 @@ constexpr bool is_valid(const Projective<A, B>& t) noexcept {
     return is_valid(t.to_matrix());
 }
 
-/// Require finite signed scales different from zero and a finite principal point.
+/// Require finite signed scales, their reciprocals and the principal point.
 template <class A, class B>
 constexpr bool is_valid(const PerspectiveProjection<A, B>& t) noexcept {
-    return satisfies<invariant::nonzero>(t.scale_x()) && satisfies<invariant::nonzero>(t.scale_y()) &&
-           is_valid(t.center_x()) && is_valid(t.center_y());
+    return detail::valid_intrinsics(t.scale_x(), t.scale_y(), t.center_x(), t.center_y());
 }
 
 /// Check the intrinsics used to recover a viewing direction.
 template <class A, class B>
 constexpr bool is_valid(const PerspectiveUnprojection<A, B>& t) noexcept {
-    return satisfies<invariant::nonzero>(t.scale_x()) && satisfies<invariant::nonzero>(t.scale_y()) &&
-           is_valid(t.center_x()) && is_valid(t.center_y());
+    return detail::valid_intrinsics(t.scale_x(), t.scale_y(), t.center_x(), t.center_y());
 }
 
 /// @name Checking bidirectional maps
