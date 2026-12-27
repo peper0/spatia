@@ -45,8 +45,12 @@ namespace spatia {
 ///
 /// @par Related functions
 /// - Create with @ref spatia::rotation "rotation" or @ref spatia::as_rotation "as_rotation".
-/// - Read the orientation with @ref spatia::to_matrix "to_matrix", @ref spatia::to_quaternion "to_quaternion",
-///   @ref spatia::to_euler_zyx "to_euler_zyx" and @ref spatia::to_angle "to_angle" (2D).
+/// - Describe it with @ref parameters "geometric parameters" using @ref spatia::to_euler_zyx "to_euler_zyx",
+///   @ref spatia::to_rotation_quaternion "to_rotation_quaternion",
+///   @ref spatia::to_rotation_matrix "to_rotation_matrix" and
+///   @ref spatia::to_rotation_angle "to_rotation_angle" (2D).
+/// - Export without frames with @ref spatia::to_matrix "to_matrix", @ref spatia::to_quaternion "to_quaternion" and
+///   @ref spatia::to_angle "to_angle" (2D).
 /// - Convert with @ref spatia::rigid "rigid", @ref spatia::similarity "similarity",
 ///   @ref spatia::affine "affine" and
 ///   @ref spatia::projective "projective".

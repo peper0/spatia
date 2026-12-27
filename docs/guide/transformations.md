@@ -333,7 +333,8 @@ Point<World> sensor = pose(Point<Body>{1, 0, 0});
 Vector<World> velocity = pose(Vector<Body>{5, 0, 0});
 ```
 
-The orientation can also be a quaternion. It carries no frame information, so name the source frame, as in `rigid<Body>(origin, attitude)`.
+The orientation can also be a quaternion. It carries no frame information, so name the source frame, as in `rigid<Body>(origin, attitude)`, or attach both frames with a
+[`RotationQuaternion`](parameters.md#describe-an-orientation).
 
 Inverting and composing work as in 2D. For example, add a camera mounted on the body.
 
@@ -360,7 +361,8 @@ Matrix<3, 3> calibration{0, -1, 0,
 If the file specifies a valid rotation from `Camera` to `World`, give it those frames. The compiler can now check which vectors you pass in.
 
 ```cpp
-auto calibrated = rotation<Camera, World>(calibration);
+RotationMatrix<Camera, World> axes{.matrix = calibration};
+auto calibrated = rotation(axes);
 
 Vector<Camera> right{1, 0, 0};
 auto in_world = calibrated(right); // Vector<World>{0, 1, 0}

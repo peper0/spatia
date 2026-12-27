@@ -307,6 +307,46 @@ int main() {
     if (combined != Quaternion{0, 0, 0, -1}) return 1;
 
     {
+        //! [rotation_angle]
+        struct Robot : CoordinateSystem<Robot, 2> {};
+        struct World : CoordinateSystem<World, 2> {};
+
+        RotationAngle<Robot, World> turn{.angle = 90_deg};
+        auto robot_to_world = rigid(Point<World>{8, 6}, turn);
+        auto in_world = robot_to_world(Point<Robot>{2, 0});  // (8, 8)
+        //! [rotation_angle]
+        if (norm(in_world - Point<World>{8, 8}) > 1e-12) return 1;
+    }
+
+    {
+        //! [rotation_quaternion]
+        struct Imu : CoordinateSystem<Imu, 3> {};
+        struct World : CoordinateSystem<World, 3> {};
+
+        Quaternion measured{1, 0, 0, 1};  // w, x, y, z. Quarter turn about Z
+        RotationQuaternion<Imu, World> attitude{.quaternion = measured};
+        auto imu_to_world = rotation(attitude);
+        EulerZYX<Imu, World> angles = to_euler_zyx(imu_to_world);  // angle_z is 90°
+        //! [rotation_quaternion]
+        if (std::abs(angles.angle_z.to_degrees() - 90) > 1e-12) return 1;
+    }
+
+    {
+        //! [rotation_matrix]
+        struct Camera : CoordinateSystem<Camera, 3> {};
+        struct World : CoordinateSystem<World, 3> {};
+
+        Matrix<3, 3> calibration{0, -1, 0,  //
+                                 1, 0,  0,  //
+                                 0, 0,  1};
+        RotationMatrix<Camera, World> axes{.matrix = calibration};
+        auto camera_to_world = rigid(Point<World>{0, 0, 2}, axes);
+        auto in_world = camera_to_world(Point<Camera>{1, 0, 0});  // (0, 1, 2)
+        //! [rotation_matrix]
+        if (in_world != Point<World>{0, 1, 2}) return 1;
+    }
+
+    {
         //! [direction_zy]
         struct Ned : CoordinateSystem<Ned, 3> {};  // X north, Y east, Z down
 

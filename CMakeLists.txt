@@ -204,6 +204,7 @@ if (BUILD_TESTS)
             tests/validation_tests.cpp
             tests/pipe_tests.cpp
             tests/optional_pipe_tests.cpp
+            tests/parameters_tests.cpp
             tests/coordinate_systems/coordinate_systems_tests.cpp
             tests/coordinate_systems/rotation_algebra_tests.cpp
             tests/projective_tests.cpp

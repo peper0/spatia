@@ -32,7 +32,7 @@ without changing the core.
 | Algebra | None | `Angle`, `Vec<2>`, `Matrix<3, 3>`, `Quaternion` | Provide editable, unframed values and numerical checks. |
 | Geometry | Algebra | `Point<World>`, `Dir<Body>` | Describe objects in one frame and preserve their invariants. |
 | Transforms | Algebra, geometry | `Rotation<Body, World>`, `Rigid<Body, World>` | Map objects between frames and preserve the guarantees of each mapping. |
-| Parameters | Public core APIs | `EulerZY<World>`, `EulerZYX<Body, World>` | Describe directions and orientations with editable, frame-aware fields. Factories validate them. |
+| Parameters | Public core APIs | `EulerZY<World>`, `RotationMatrix<Body, World>` | Describe directions and orientations with editable, frame-aware fields. Factories validate them. |
 
 For example, `dir(angles)` is defined alongside `EulerZY` and
 `perspective_projection(intrinsics)` alongside `PerspectiveIntrinsics`.
@@ -66,13 +66,13 @@ construction is fine when it has an obvious meaning, such as identity.
 
 Name functions after their result, in snake_case. Add `to_` when turning an
 object into plain data that its type no longer protects.
-**Planned** ([#18], [#42]): `to_rotation_matrix`, `*_of(pose)` and `try_as_*`.
+**Planned** ([#18]): `*_of(pose)` and `try_as_*`.
 
 | Intent | Naming pattern (*placeholders*) | Examples | Contract |
 | --- | --- | --- | --- |
 | Construct from geometry | *result*(…) | `rigid(origin, axes)`, `similarity(origin, axes, 2)` | Build a new object from its defining parts. |
 | Construct from algebra | *result*(…) | `rotation<Camera, World>(q)` | Give raw data a geometric meaning and explicit frames. |
-| Construct from parameters | *result*(…) | `rotation(angles)`, `dir(angles)` | Take the frames from the parameters. |
+| Construct from parameters | *result*(…) | `rotation(angles)`, `rigid(origin, axes)` | Take the frames from the parameters. |
 | Widen | *result*(…) | `rigid(r)`, `affine(pose)` | Preserve the mapping in a more general family. |
 | Recover parameters | to\_*result*(x) | `to_euler_zyx(r)`, `to_rotation_matrix(r)` | Preserve geometric meaning and frame tags. |
 | Export raw data | to\_*result*(x) | `to_matrix(r)`, `to_quaternion(camera_rotation)` | Explicitly drop frame tags. |
@@ -250,7 +250,6 @@ angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 [#18]: https://github.com/peper0/spatia/issues/18
 [#25]: https://github.com/peper0/spatia/issues/25
 [#37]: https://github.com/peper0/spatia/issues/37
-[#42]: https://github.com/peper0/spatia/issues/42
 [#43]: https://github.com/peper0/spatia/issues/43
 [#44]: https://github.com/peper0/spatia/issues/44
 [#48]: https://github.com/peper0/spatia/issues/48

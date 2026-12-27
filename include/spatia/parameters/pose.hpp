@@ -9,7 +9,7 @@ namespace spatia {
 /// @addtogroup parameters
 /// @{
 
-/// Parameters that describe the axes of one frame in another, such as EulerZYX.
+/// Parameters that describe the axes of one frame in another, such as EulerZYX or RotationMatrix.
 ///
 /// The type names both frames as `FromSystem` and `ToSystem`, and `rotation(value)` gives a
 /// @ref spatia::Rotation "Rotation" between them. An application type that meets these requirements works with

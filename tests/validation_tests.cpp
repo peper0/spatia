@@ -190,6 +190,8 @@ TEST(Validation, FindsExternalPredicateAndRechecksEdits) {
 }
 
 static_assert(std::is_aggregate_v<EulerZY<A>> && std::is_aggregate_v<EulerZYX<A, B>>);
+static_assert(std::is_aggregate_v<RotationAngle<Image, Picture>> && std::is_aggregate_v<RotationQuaternion<A, B>> &&
+              std::is_aggregate_v<RotationMatrix<A, B>>);
 
 TEST(Validation, AlgebraIsEditableAndPropertiesAreExplicit) {
     Unit q{};
