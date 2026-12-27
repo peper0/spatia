@@ -7,6 +7,7 @@
 #include "spatia/geometry/point.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
+#include "spatia/transforms/unbound.hpp"
 
 namespace spatia {
 
@@ -147,6 +148,15 @@ template <class From, class To>
 constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y, Scalar z);
 /// @}
 
+/// @name Scaling each axis between unnamed frames (axis_scaling)
+/// Leave out both frames to build one step of a longer chain. The arguments have the same meaning.
+/// @see @ref spatia::Unbound "Unbound"
+/// @{
+constexpr Affine<Unbound<2>, Unbound<2>> axis_scaling(Scalar x, Scalar y);
+
+constexpr Affine<Unbound<3>, Unbound<3>> axis_scaling(Scalar x, Scalar y, Scalar z);
+/// @}
+
 /// @}
 
 /// @addtogroup transforms
@@ -235,6 +245,14 @@ template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y, Scalar z) {
     return affine<From>(Point<To>{}, Matrix<3, 3>{x, 0, 0, 0, y, 0, 0, 0, z});
+}
+
+constexpr Affine<Unbound<2>, Unbound<2>> axis_scaling(Scalar x, Scalar y) {
+    return axis_scaling<Unbound<2>, Unbound<2>>(x, y);
+}
+
+constexpr Affine<Unbound<3>, Unbound<3>> axis_scaling(Scalar x, Scalar y, Scalar z) {
+    return axis_scaling<Unbound<3>, Unbound<3>>(x, y, z);
 }
 
 template <class From, class To>

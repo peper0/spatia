@@ -210,6 +210,7 @@ if (BUILD_TESTS)
             tests/projective_tests.cpp
             tests/plane_tests.cpp
             tests/similarity_tests.cpp
+            tests/unbound_tests.cpp
             tests/spec_api_tests.cpp
             tests/matchers_tests.cpp
     )

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <type_traits>
 #include <utility>
 
@@ -7,6 +8,8 @@
 #include "spatia/geometry.hpp"
 #include "spatia/transforms/compose.hpp"
 #include "spatia/transforms/detail/optional.hpp"
+#include "spatia/transforms/detail/transform_graph_fwd.hpp"
+#include "spatia/transforms/unbound.hpp"
 
 namespace spatia::detail {
 
@@ -43,6 +46,9 @@ template <class T, class F>
 concept ApplicableToContained = Optional<T> && !Applicable<T, F> && Applicable<contained_t<T>, F> &&
                                 !std::is_void_v<decltype(std::declval<F>()(std::declval<contained_t<T>>()))>;
 
+template <class T>
+concept Frame = !is_value<T> && requires { dimension_v<T>; };
+
 }  // namespace spatia::detail
 
 namespace spatia {
@@ -76,6 +82,32 @@ template <class First, class Second>
 constexpr auto operator|(First&& a, Second&& b) {
     return spatia::operator*(std::forward<Second>(b), std::forward<First>(a));
 }
+
+/// The type of @ref spatia::from "from".
+template <class System>
+struct From {};
+
+/// Name the source frame of a transformation.
+/// @see @ref spatia::Unbound "Unbound"
+template <class System>
+inline constexpr From<System> from{};
+
+/// @name Naming the outer frames
+/// Replace an unnamed source frame using @ref spatia::from "from", or an unnamed destination frame using
+/// @ref spatia::to "to". A frame that already has a name cannot be replaced.
+/// @{
+template <class System, template <class, class> class Kind, std::size_t Dimension, class To>
+    requires(detail::Frame<System> && dimension_v<System> == Dimension)
+constexpr Kind<System, To> operator|(From<System>, const Kind<Unbound<Dimension>, To>& transform) {
+    return transform * Kind<System, Unbound<Dimension>>{};
+}
+
+template <template <class, class> class Kind, class Source, std::size_t Dimension, class System>
+    requires(detail::Frame<System> && dimension_v<System> == Dimension)
+constexpr Kind<Source, System> operator|(const Kind<Source, Unbound<Dimension>>& transform, Tag<System>) {
+    return Kind<Unbound<Dimension>, System>{} * transform;
+}
+/// @}
 
 /// @}
 

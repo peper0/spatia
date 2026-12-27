@@ -410,6 +410,31 @@ int main() {
     }
 
     {
+        //! [unbound]
+        struct Robot : CoordinateSystem<Robot, 2> {};
+        struct World : CoordinateSystem<World, 2> {};
+
+        Rigid<Robot, World> robot_to_world = from<Robot> | rotation(90_deg) | translation(10, 20) | to<World>;
+        auto position = robot_to_world(Point<Robot>{1, 0});  // (10, 21)
+        //! [unbound]
+        if (norm(position - Point<World>{10, 21}) > 1e-12) return 1;
+    }
+
+    {
+        //! [reuse_unbound]
+        struct Left : CoordinateSystem<Left, 3> {};
+        struct Right : CoordinateSystem<Right, 3> {};
+        struct Body : CoordinateSystem<Body, 3> {};
+
+        auto tilt = rotation_around_x(10_deg) | rotation_around_z(5_deg);
+        auto left_to_body = from<Left> | tilt | translation(0, 0.5, 0) | to<Body>;
+        auto right_to_body = from<Right> | tilt | translation(0, -0.5, 0) | to<Body>;
+        //! [reuse_unbound]
+        if (left_to_body(Point<Left>{}) != Point<Body>{0, 0.5, 0}) return 1;
+        if (right_to_body(Point<Right>{}) != Point<Body>{0, -0.5, 0}) return 1;
+    }
+
+    {
         //! [compose_transforms]
         struct Gripper : CoordinateSystem<Gripper, 2> {};
         struct Robot : CoordinateSystem<Robot, 2> {};

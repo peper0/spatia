@@ -12,6 +12,7 @@
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/detail/unchecked.hpp"
 #include "spatia/transforms/inverse.hpp"
+#include "spatia/transforms/unbound.hpp"
 
 namespace spatia {
 
@@ -172,6 +173,24 @@ template <class From, class To>
 Rotation<From, To> rotation_around_z(Angle angle_of_from_in_to);
 /// @}
 
+/// @name Rotating between unnamed frames (rotation, rotation_around_x, rotation_around_y, rotation_around_z)
+/// Leave out both frames to build one step of a longer chain. The arguments have the same meaning.
+/// @see @ref spatia::Unbound "Unbound"
+/// @{
+Rotation<Unbound<2>, Unbound<2>> rotation(Angle angle);
+
+Rotation<Unbound<3>, Unbound<3>> rotation(const Quaternion& orientation);
+
+template <std::size_t Dimension>
+constexpr Rotation<Unbound<Dimension>, Unbound<Dimension>> rotation(const Matrix<Dimension, Dimension>& axes);
+
+Rotation<Unbound<3>, Unbound<3>> rotation_around_x(Angle angle);
+
+Rotation<Unbound<3>, Unbound<3>> rotation_around_y(Angle angle);
+
+Rotation<Unbound<3>, Unbound<3>> rotation_around_z(Angle angle);
+/// @}
+
 /// @}
 
 /// @addtogroup transforms
@@ -303,6 +322,29 @@ Rotation<From, To> rotation(Angle angle_of_from_in_to) {
     const Scalar cosine = cos(angle_of_from_in_to);
     const Scalar sine = sin(angle_of_from_in_to);
     return detail::Unchecked::construct<Rotation<From, To>>(Matrix<2, 2>{cosine, -sine, sine, cosine});
+}
+
+inline Rotation<Unbound<2>, Unbound<2>> rotation(Angle angle) { return rotation<Unbound<2>, Unbound<2>>(angle); }
+
+inline Rotation<Unbound<3>, Unbound<3>> rotation(const Quaternion& orientation) {
+    return rotation<Unbound<3>, Unbound<3>>(orientation);
+}
+
+template <std::size_t Dimension>
+constexpr Rotation<Unbound<Dimension>, Unbound<Dimension>> rotation(const Matrix<Dimension, Dimension>& axes) {
+    return rotation<Unbound<Dimension>, Unbound<Dimension>>(axes);
+}
+
+inline Rotation<Unbound<3>, Unbound<3>> rotation_around_x(Angle angle) {
+    return rotation_around_x<Unbound<3>, Unbound<3>>(angle);
+}
+
+inline Rotation<Unbound<3>, Unbound<3>> rotation_around_y(Angle angle) {
+    return rotation_around_y<Unbound<3>, Unbound<3>>(angle);
+}
+
+inline Rotation<Unbound<3>, Unbound<3>> rotation_around_z(Angle angle) {
+    return rotation_around_z<Unbound<3>, Unbound<3>>(angle);
 }
 
 template <class From, class To>

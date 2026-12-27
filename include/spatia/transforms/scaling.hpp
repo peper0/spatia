@@ -5,6 +5,7 @@
 #include "spatia/geometry/plane.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
+#include "spatia/transforms/unbound.hpp"
 
 namespace spatia {
 
@@ -109,6 +110,12 @@ class Scaling {
 template <class From, class To>
 constexpr Scaling<From, To> scaling(Scalar factor);
 
+/// Scale between unnamed frames, as one step of a longer chain. Offsets added by earlier steps are scaled too.
+/// Name the dimension, as in `scaling<2>(1.5)`.
+/// @see @ref spatia::Unbound "Unbound"
+template <std::size_t Dimension>
+constexpr Scaling<Unbound<Dimension>, Unbound<Dimension>> scaling(Scalar factor);
+
 /// @}
 
 /// @addtogroup transforms
@@ -163,6 +170,11 @@ class BiScaling : public Scaling<A, B>, public Scaling<B, A> {
 template <class From, class To>
 constexpr Scaling<From, To> scaling(Scalar factor) {
     return Scaling<From, To>(factor);
+}
+
+template <std::size_t Dimension>
+constexpr Scaling<Unbound<Dimension>, Unbound<Dimension>> scaling(Scalar factor) {
+    return scaling<Unbound<Dimension>, Unbound<Dimension>>(factor);
 }
 
 template <class From, class To>

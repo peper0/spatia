@@ -15,4 +15,5 @@
 #include "spatia/transforms/similarity.hpp"
 #include "spatia/transforms/transform.hpp"
 #include "spatia/transforms/translation.hpp"
+#include "spatia/transforms/unbound.hpp"
 #include "spatia/transforms/validation.hpp"

@@ -187,16 +187,11 @@ auto u = paths.to<World::Dir>(p);         // Same result via World::Vector
 auto delta = paths.to<World::Vector>(p);  // (3, 4)
 ```
 
-**Planned** ([#14], [#44]) — Use the same noun for a step and a complete
-transform. For example, `rotation_around_x(roll)` is a step, while
-`rotation_around_x<A, B>(roll)` binds both frames. Only complete maps can
-transform objects or enter a graph.
-
 The pipe sets the execution order. Endpoints only bind frames, so every
 translation appears explicitly.
 
 ```cpp
-auto pose = from<Body>() | rotation(90_deg) | translation(10, 20) | to<World>();
+auto pose = from<Body> | rotation(90_deg) | translation(10, 20) | to<World>;
 
 auto attitude = rotation_around_x(roll) | rotation_around_y(pitch) | rotation_around_z(yaw);
 ```
@@ -246,10 +241,8 @@ For example, when adding direction parameters, check that converting
 to a direction and back preserves the frame and direction even if the
 angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 
-[#14]: https://github.com/peper0/spatia/issues/14
 [#18]: https://github.com/peper0/spatia/issues/18
 [#25]: https://github.com/peper0/spatia/issues/25
 [#37]: https://github.com/peper0/spatia/issues/37
 [#43]: https://github.com/peper0/spatia/issues/43
-[#44]: https://github.com/peper0/spatia/issues/44
 [#48]: https://github.com/peper0/spatia/issues/48

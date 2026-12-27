@@ -6,6 +6,7 @@
 #include "spatia/geometry/point.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
+#include "spatia/transforms/unbound.hpp"
 
 namespace spatia {
 
@@ -116,6 +117,15 @@ class Translation {
 template <class From, class To>
 constexpr Translation<From, To> translation(const Point<To>& origin_of_from_in_to);
 
+/// @name Shifting between unnamed frames (translation)
+/// Leave out both frames to build one step of a longer chain. The arguments are the offset added to point coordinates.
+/// @see @ref spatia::Unbound "Unbound"
+/// @{
+constexpr Translation<Unbound<2>, Unbound<2>> translation(Scalar x, Scalar y);
+
+constexpr Translation<Unbound<3>, Unbound<3>> translation(Scalar x, Scalar y, Scalar z);
+/// @}
+
 /// @}
 
 /// @addtogroup transforms
@@ -191,6 +201,14 @@ class BiTranslation : public Translation<A, B>, public Translation<B, A> {
 template <class From, class To>
 constexpr Translation<From, To> translation(const Point<To>& origin_of_from_in_to) {
     return Translation<From, To>(origin_of_from_in_to - Point<To>{});
+}
+
+constexpr Translation<Unbound<2>, Unbound<2>> translation(Scalar x, Scalar y) {
+    return translation<Unbound<2>>(Point<Unbound<2>>{x, y});
+}
+
+constexpr Translation<Unbound<3>, Unbound<3>> translation(Scalar x, Scalar y, Scalar z) {
+    return translation<Unbound<3>>(Point<Unbound<3>>{x, y, z});
 }
 
 template <class From, class To>
