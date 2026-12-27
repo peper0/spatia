@@ -186,17 +186,22 @@ auto u = paths.to<World::Dir>(p);         // Same result via World::Vector
 auto delta = paths.to<World::Vector>(p);  // (3, 4)
 ```
 
-**Planned** ([#44]) — Use verbs for ordered steps without named intermediate
-frames. Endpoints only bind frames. Write every translation explicitly.
-Only completed maps can transform objects or enter a graph.
+**Planned** ([#14], [#44]) — Use the same noun for a step and a complete
+transform. For example, `rotation_around_x(roll)` is a step, while
+`rotation_around_x<A, B>(roll)` binds both frames. Only complete maps can
+transform objects or enter a graph.
+
+The pipe sets the execution order. Endpoints only bind frames, so every
+translation appears explicitly.
 
 ```cpp
-auto turn = rotate_by(90_deg);
-auto pose = from<Body>() | turn | translate_by(10, 20) | to<World>();
+auto pose = from<Body>() | rotation(90_deg) | translation(10, 20) | to<World>();
+
+auto attitude = rotation_around_x(roll) | rotation_around_y(pitch) | rotation_around_z(yaw);
 ```
 
-This builds the same pose as above. The point `(1, 0)` turns to `(0, 1)`
-and ends at `(10, 21)`. Swapping the two steps gives `(-20, 11)`.
+In the 2D pose, `(1, 0)` turns to `(0, 1)` and ends at `(10, 21)`.
+Swapping the two steps gives `(-20, 11)`.
 
 ## Validation and numerical invariants
 
