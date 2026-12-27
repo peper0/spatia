@@ -14,6 +14,9 @@ only if it applies across the project or to a family of types.
 - Teach workflows in the [guide](../guide/index.rst). Keep C++ formatting and
   spelling rules in [Coding style](coding_style.md).
 
+Illustrate each rule with a short example. Add a counterexample only when
+the intended boundary is still unclear.
+
 For example, document frame order here and component order on `Quaternion`.
 Show how to use a quaternion from a sensor in the guide.
 
@@ -43,13 +46,15 @@ The header for `Dir` can then stand alone.
 - Express the source origin as a point in the destination frame. Orientation
   describes the axes alone. A rotation that maps points assumes a shared origin.
 
-Given a `Rotation<Body, World> r`, calling `r(body_point)` returns a
-`Point<World>`. Calling `r(world_point)` fails to compile. Use
-`inverse(r)(world_point)` to go back.
+For a 2D `Rotation<Body, World> r` of +90°, the first column is `(0, 1)`.
+The call `r(Point<Body>{1, 0})` therefore gives `Point<World>{0, 1}` up to
+roundoff. Use `inverse(r)(world_point)` to go back.
 
 **Planned** ([#33], [#43]) — Give pose factories the origin first, then
 orientation data and any uniform scale. A complete rotation already fixes the
-origin, so accept it only when preserving that mapping.
+origin, so accept it only when preserving that mapping. For example,
+`similarity(origin, axes, 2)` places the source origin at `origin` and maps
+one source unit to two destination units. In `rigid(r)` the origins coincide.
 
 ## Construction and conversion
 
@@ -96,17 +101,85 @@ as_rotation(pose);           // Throws GeometryError because the origin moved.
 
 ## Transforms and composition
 
+### What is a transform?
+
+A **transform** is a callable that maps a source value to a destination
+value. A custom functor provides one or more overloads of `operator()`.
+With a single non-template `operator()`, spatia infers the source from
+the first argument and the destination from the return type. The same
+rule applies to free functions and non-generic lambdas.
+
+```cpp
+struct World : CoordinateSystem<World, 2> {};
+
+struct Offset {
+    World::Vector operator()(const World::Point& p) const {
+        return p - World::Point{};
+    }
+};
+
+World::Point p{3, 4};
+auto v = Offset{}(p);  // World::Vector{3, 4}
+```
+
+### Declaring several conversions
+
+For an overloaded or templated call operator, tell the graph which conversions
+are available through a public `Transformations` alias. Each
+`TransformSpec<Destination, Source>` names the result first. An explicit
+list takes precedence over inference.
+
+When one input has several possible results, use `Tag<Destination>` to
+select one. Here `f(p)` returns a displacement. Giving both overloads a
+default tag would make `f(p)` ambiguous.
+
+```cpp
+struct FromOrigin {
+    using Transformations = TransformList<
+        TransformSpec<World::Vector, World::Point>,
+        TransformSpec<World::Dir, World::Point>>;
+
+    World::Vector operator()(const World::Point& p, Tag<World::Vector> = {}) const {
+        return Offset{}(p);
+    }
+
+    World::Dir operator()(const World::Point& p, Tag<World::Dir>) const {
+        return dir_to(p);
+    }
+};
+
+FromOrigin f;
+auto offset = f(p);                        // (3, 4)
+auto direction = f(p, Tag<World::Dir>{});  // (0.6, 0.8)
+auto graph = combine(f);
+auto same = graph.to<World::Dir>(p);       // Same direction
+```
+
+### Composing transforms
+
 - For compatible maps, `ab | bc` and `bc * ab` both apply `ab` first.
   For built-in maps, choose the narrowest concrete family that covers all
   products of the operand types. A rotation followed by a translation yields
   a rigid map.
-- A one-way transform can have an inverse. A `Bi` transform accepts inputs
-  from either frame. If a projection loses information, specify what the
-  reverse operation recovers.
-- In a [transform graph](../guide/transform_graphs.md), declare multiple
-  conversion edges in `Transformations`. Use `Tag<Destination>` to disambiguate
-  calls. `combine` connects reachable conversions and `graph.to<T>(value)`
-  selects a destination.
+- A one-way transform can have an inverse. A `Bi` transform accepts both
+  directions. For example, `BiRotation<A, B>` accepts points in A or B.
+- If a projection loses information, specify what the reverse operation
+  recovers. Unprojecting a pixel gives a viewing direction because the
+  depth is unknown.
+
+Composition with `|` or `*` needs at least one declared transform, such
+as `FromOrigin`. For two plain callables, wrap one in `Transform`.
+A [transform graph](../guide/transform_graphs.md) built with `combine`
+accepts both directly and exposes every reachable conversion.
+
+```cpp
+auto unit = [](World::Vector v) { return dir_of(v); };
+auto bearing = Offset{} | Transform{unit};
+auto paths = combine(Offset{}, unit);
+auto d = bearing(p);                      // (0.6, 0.8)
+auto u = paths.to<World::Dir>(p);         // Same result via World::Vector
+auto delta = paths.to<World::Vector>(p);  // (3, 4)
+```
 
 **Planned** ([#44]) — Use verbs for ordered steps without named intermediate
 frames. Endpoints only bind frames. Write every translation explicitly.
@@ -148,6 +221,10 @@ an explicit request.
 Identify its layer and frames, who maintains each invariant and which
 conversions preserve information. Test incompatible frames, numerical
 boundaries and failure cases. Document the contract at the declaration.
+
+For example, when adding a direction representation, check that converting
+to a direction and back preserves the frame and direction even if the
+angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 
 [#14]: https://github.com/peper0/spatia/issues/14
 [#18]: https://github.com/peper0/spatia/issues/18
