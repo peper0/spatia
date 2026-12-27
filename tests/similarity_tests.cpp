@@ -134,7 +134,7 @@ TEST(ScalingTest, WorksInConstantExpressions) {
 }
 
 TEST(AxisScalingTest, ScalesNormalsByTheReciprocalFactors) {
-    const auto scaling = axis_scaling<A3, B3>(Vec<3>{2.0, 4.0, 1.0});
+    const auto scaling = axis_scaling<A3, B3>(2.0, 4.0, 1.0);
     static_assert(std::same_as<decltype(scaling), const Affine<A3, B3>>);
     EXPECT_THAT(scaling(Point<A3>{1.0, 1.0, 1.0}), coordinates_near(Point<B3>{2.0, 4.0, 1.0}, tolerance));
     expect_same(scaling(dir_of(Vector<A3>{1.0, 1.0, 0.0})), dir_of(Vector<B3>{1.0, 2.0, 0.0}));
@@ -146,13 +146,13 @@ TEST(AxisScalingTest, ScalesNormalsByTheReciprocalFactors) {
 }
 
 TEST(AxisScalingTest, NegativeFactorReversesAnAxis) {
-    const auto flip = axis_scaling<A2, B2>(Vec<2>{1.0, -1.0});
+    const auto flip = axis_scaling<A2, B2>(1.0, -1.0);
     expect_same_map<A2, B2>(flip,
                             reflection_across<A2>(line_through(Point<B2>{0.0, 0.0}, dir_of(Vector<B2>{1.0, 0.0}))));
 }
 
 TEST(AxisScalingTest, ZeroFactorFlattensAndHasNoInverse) {
-    const auto flatten = axis_scaling<A3, B3>(Vec<3>{1.0, 1.0, 0.0});
+    const auto flatten = axis_scaling<A3, B3>(1.0, 1.0, 0.0);
     EXPECT_THAT(flatten(Point<A3>{1.0, 2.0, 3.0}), coordinates_near(Point<B3>{1.0, 2.0, 0.0}, tolerance));
     EXPECT_THAT(flatten(Vector<A3>{0.0, 0.0, 3.0}), coordinates_near(Vector<B3>{0.0, 0.0, 0.0}, tolerance));
     expect_same(flatten(dir_of(Vector<A3>{1.0, 0.0, 1.0})), dir_of(Vector<B3>{1.0, 0.0, 0.0}));
@@ -243,9 +243,9 @@ TEST(SimilarityTest, NarrowsOnlyCompatibleMaps) {
     EXPECT_THROW(static_cast<void>(as_similarity(tiny)), std::invalid_argument);
     EXPECT_DOUBLE_EQ(as_similarity(affine(Scaling<A3, B3>{1e-12})).scale(), 1e-12);
 
-    const auto stretched = axis_scaling<A3, B3>(Vec<3>{1.0, 2.0, 1.0});
+    const auto stretched = axis_scaling<A3, B3>(1.0, 2.0, 1.0);
     EXPECT_THROW(static_cast<void>(as_similarity(stretched)), std::invalid_argument);
-    const auto zero = axis_scaling<A3, B3>(Vec<3>{0.0, 0.0, 0.0});
+    const auto zero = axis_scaling<A3, B3>(0.0, 0.0, 0.0);
     EXPECT_THROW(static_cast<void>(as_similarity(zero)), std::invalid_argument);
 
     const auto pose = rigid<A2>(Point<B2>{1.0, 2.0}, from_degrees(30.0));

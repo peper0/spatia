@@ -465,7 +465,7 @@ int main() {
         struct Map : CoordinateSystem<Map, 2> {};
 
         // Cells are 2 units wide and 5 units tall, with rows counted downward.
-        Affine<Grid, Map> grid_to_map = axis_scaling<Grid, Map>(Vec<2>{2, -5});
+        Affine<Grid, Map> grid_to_map = axis_scaling<Grid, Map>(2, -5);
         auto corner = grid_to_map(Point<Grid>{3, 4});  // (6, -20)
         //! [axis_scaling]
         if (corner != Point<Map>{6, -20}) return 1;

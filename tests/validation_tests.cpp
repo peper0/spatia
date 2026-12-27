@@ -357,7 +357,7 @@ TEST(FiniteInput, RejectsInvalidCoefficientsAndOffsetsAtConstruction) {
         EXPECT_THROW((BiRigid<A, B>{m, B::Point{}}), std::invalid_argument);
         EXPECT_THROW((BiSimilarity<A, B>{B::Point{}, m, 1}), std::invalid_argument);
         EXPECT_THROW((BiTranslation<A, B>{B::Vector{0, bad, 0}}), std::invalid_argument);
-        EXPECT_THROW((axis_scaling<A, B>(Vec<3>{1, 1, bad})), std::invalid_argument);
+        EXPECT_THROW((axis_scaling<A, B>(1, 1, bad)), std::invalid_argument);
         const B::Point origin{0, 0, bad};
         EXPECT_THROW(translation<A>(origin), std::invalid_argument);
         EXPECT_THROW(rigid<A>(origin, Quaternion{1, 0, 0, 0}), std::invalid_argument);

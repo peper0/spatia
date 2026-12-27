@@ -118,6 +118,7 @@ Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, const Eul
                                 Scalar scale);
 /// @}
 
+/// @name Scaling each axis separately (axis_scaling)
 /// Scale each axis by its own factor about the shared origin.
 ///
 /// A negative factor reverses its axis. A zero factor flattens it, and the map then has no inverse. Such a map still
@@ -128,9 +129,15 @@ Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, const Eul
 /// @ref spatia::Similarity "Similarity" when composed with a rotation.
 /// @throws std::invalid_argument If a factor is non-finite.
 /// @snippet{trimleft} examples.cpp axis_scaling
+/// @{
 template <class From, class To>
-    requires(dimension_v<From> == dimension_v<To>)
-constexpr Affine<From, To> axis_scaling(const Vec<dimension_v<From>>& factors);
+    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
+constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y);
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y, Scalar z);
+/// @}
 
 /// Recover the intrinsic angles about Z, Y′ and X″ using the @ref rotation_signs "right-hand rule".
 /// With zero-based matrix indices, let @f$h=\sqrt{R_{00}^2+R_{10}^2}@f$.
@@ -414,13 +421,15 @@ Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, const Eul
 }
 
 template <class From, class To>
-    requires(dimension_v<From> == dimension_v<To>)
-constexpr Affine<From, To> axis_scaling(const Vec<dimension_v<From>>& factors) {
-    Matrix<dimension_v<From>, dimension_v<From>> linear;
-    for (std::size_t i = 0; i < dimension_v<From>; ++i) {
-        linear(i, i) = factors[i];
-    }
-    return {linear, Vector<To>{}};
+    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
+constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y) {
+    return {Matrix<2, 2>{x, 0, 0, y}, Vector<To>{}};
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y, Scalar z) {
+    return {Matrix<3, 3>{x, 0, 0, 0, y, 0, 0, 0, z}, Vector<To>{}};
 }
 
 template <class From, class To>

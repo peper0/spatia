@@ -137,7 +137,7 @@ auto tilted = tilted_thumbnail_to_image(Point<Thumbnail>{4, 0}); // Point<Image>
 struct Stretched : CoordinateSystem<Stretched, 2> {};
 
 // Affine<Stretched, CroppedImage>
-auto stretched_to_crop = axis_scaling<Stretched, CroppedImage>(Vec<2>{2, 3});
+auto stretched_to_crop = axis_scaling<Stretched, CroppedImage>(2, 3);
 auto wide = stretched_to_crop(Point<Stretched>{10, 20}); // Point<CroppedImage>{20, 60}
 ```
 
