@@ -127,8 +127,9 @@ class Projective {
 
 /// An invertible projective mapping between frames of equal dimension, available in both directions.
 ///
-/// The reverse mapping uses the inverse homogeneous matrix. A singular matrix throws std::invalid_argument on
-/// construction. Even an invertible mapping sends the points with zero homogeneous weight to infinity, and mapping
+/// The reverse mapping uses the inverse homogeneous matrix. Construction throws std::invalid_argument if the
+/// matrix is singular up to rounding. The test is independent of the overall scale of the homogeneous matrix.
+/// Even an invertible mapping sends the points with zero homogeneous weight to infinity, and mapping
 /// such a point throws std::domain_error.
 ///
 /// For a projection from 3D to 2D use @ref spatia::BiPerspectiveProjection "BiPerspectiveProjection", whose reverse

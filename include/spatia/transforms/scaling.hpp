@@ -33,8 +33,9 @@ constexpr Scalar positive_scale(Scalar factor) {
 /// x_{\mathrm{To}}=s\,x_{\mathrm{From}},\qquad s>0.
 /// @f]
 ///
-/// The factor must be positive and finite, so a scaling is always invertible. Use
-/// @ref spatia::make_axis_scaling "make_axis_scaling" for a different, zero or negative factor along each axis and
+/// The factor must be positive and finite, so a scaling is always invertible. A negative uniform factor would
+/// also introduce a half turn in 2D or reverse handedness in 3D.
+/// Use @ref spatia::make_axis_scaling "make_axis_scaling" for a different, zero or negative factor along each axis and
 /// @ref spatia::Reflection "Reflection" for a mirror image.
 ///
 /// @par Example
