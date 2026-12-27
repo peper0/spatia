@@ -1,6 +1,7 @@
 #include <cmath>
 #include <limits>
 #include <spatia/spatia.hpp>
+#include <string>
 
 using namespace spatia;
 
@@ -22,6 +23,32 @@ int main() {
     auto pair = xy * Vec<3>{3, 4, 12};  // Drop the last component
     //! [raw]
     if (pair != Vec<2>{3, 4}) return 1;
+
+    {
+        //! [nearest_rotation]
+        Matrix<2, 2> rounded{0.866, -0.5, 0.5, 0.866};   // A turn of 30 degrees saved with three decimals
+        auto fitted = nearest_rotation_matrix(rounded);  // Proper rotation within 1e-4 of the input
+        //! [nearest_rotation]
+        if (satisfies<invariant::special_orthogonal>(rounded)) return 1;
+        if (!satisfies<invariant::special_orthogonal>(fitted) || std::abs(fitted(0, 0) - 0.866) > 1e-4) return 1;
+    }
+
+    {
+        //! [assure]
+        Constrained<Quaternion, invariant::unit_length> attitude =
+            assure<invariant::unit_length>(Quaternion{0.6, 0, 0, 0.8}, "attitude");
+        auto step = assure<invariant::positive | invariant::finite>(0.5, "step", "Cannot start tracking");
+        //! [assure]
+        if (attitude.w != 0.6 || step != 0.5) return 1;
+    }
+
+    {
+        //! [violation message]
+        const Quaternion measured{2, 0, 0, 0};
+        const std::string problem = violation_message(violations<invariant::unit_length>(measured), "attitude");
+        //! [violation message]
+        if (problem != "attitude must have unit length") return 1;
+    }
 
     //! [alignment]
     Vec<2> tangent{3, 4};

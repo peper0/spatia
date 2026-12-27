@@ -229,17 +229,14 @@ validation. Keep assertions for internal preconditions. For example, after
 editing an Euler angle, `is_valid(angles)` can flag a bad sample and
 `make_rotation(angles)` must still check the angles it receives.
 
-For raw matrix constructors, finiteness alone cannot establish orthogonality.
-Until [#30], callers must supply the required matrix properties.
-For example, check `satisfies<invariant::special_orthogonal>(m)` before
-constructing a rotation.
+Use one criterion per invariant across validation, construction and
+narrowing. For example, `Rotation<A, B>{m}` accepts `m` exactly when
+`satisfies<invariant::special_orthogonal>(m)` holds. Fitting other
+matrices requires an explicit call such as `nearest_rotation_matrix(m)`.
 
-**Planned** ([#30], [#37], [#48]) — Use one criterion per invariant across
-validation, construction and operations. Each operation must preserve the
-invariants of its result, correcting roundoff internally when necessary.
-For example, composing two rotations may require correcting a small loss
-of orthogonality. Fitting an arbitrary measured matrix to a rotation requires
-an explicit request.
+**Planned** ([#37], [#48]) — Each operation must preserve the invariants
+of its result, correcting roundoff internally when necessary. For example,
+composing two rotations may require correcting a small loss of orthogonality.
 
 ## Before adding a type
 
@@ -254,7 +251,6 @@ angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 [#14]: https://github.com/peper0/spatia/issues/14
 [#18]: https://github.com/peper0/spatia/issues/18
 [#25]: https://github.com/peper0/spatia/issues/25
-[#30]: https://github.com/peper0/spatia/issues/30
 [#33]: https://github.com/peper0/spatia/issues/33
 [#37]: https://github.com/peper0/spatia/issues/37
 [#40]: https://github.com/peper0/spatia/issues/40

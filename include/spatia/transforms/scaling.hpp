@@ -1,7 +1,5 @@
 #pragma once
 
-#include <stdexcept>
-
 #include "spatia/algebra/invariants.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
@@ -15,12 +13,7 @@ namespace detail {
 inline constexpr auto scale_properties = invariant::finite | invariant::positive;
 using ScaleFactor = Constrained<Scalar, scale_properties>;
 
-constexpr ScaleFactor positive_scale(Scalar factor) {
-    if (!satisfies<scale_properties>(factor)) {
-        throw std::invalid_argument("A scale factor must be positive and finite");
-    }
-    return factor;
-}
+constexpr ScaleFactor positive_scale(Scalar factor) { return assure<scale_properties>(factor, "scale factor"); }
 
 }  // namespace detail
 

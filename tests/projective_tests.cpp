@@ -232,11 +232,18 @@ TEST(NarrowingConversionTest, RejectsTransformsThatViolateTheNarrowerInvariant) 
     EXPECT_THROW(static_cast<void>(as_rotation(pose)), std::invalid_argument);
     EXPECT_THROW(static_cast<void>(as_translation(pose)), std::invalid_argument);
 
-    // A generous tolerance accepts a slightly non-orthonormal linear part.
+    // A generous tolerance cannot store a matrix that breaks the invariant of the result.
     const Affine<Space, OtherSpace> almost_rigid{SquareMatrix<3>{1.0 + 1e-7, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0},
                                                  Vector<OtherSpace>{}};
     EXPECT_THROW(static_cast<void>(as_rigid(almost_rigid)), std::invalid_argument);
-    EXPECT_NO_THROW(static_cast<void>(as_rigid(almost_rigid, 1e-5)));
+    EXPECT_THROW(static_cast<void>(as_rotation(almost_rigid, 1e-5)), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(as_similarity(almost_rigid)), std::invalid_argument);
+    // A translation stores no matrix, and the offset of a rotation is dropped, so the tolerance applies in full.
+    EXPECT_THROW(static_cast<void>(as_translation(almost_rigid)), std::invalid_argument);
+    EXPECT_NO_THROW(static_cast<void>(as_translation(almost_rigid, 1e-5)));
+    const Rigid<Space, OtherSpace> nudged{rotation_x(0.3), Point<OtherSpace>{1e-6, 0, 0}};
+    EXPECT_THROW(static_cast<void>(as_rotation(nudged)), std::invalid_argument);
+    EXPECT_EQ(as_rotation(nudged, 1e-5).to_matrix(), nudged.rotation());
 }
 
 // Reflections are orthonormal, so only the sign of the determinant tells them apart from rotations.

@@ -1,12 +1,13 @@
 #pragma once
 
+#include "spatia/algebra/detail/quaternion_matrix.hpp"
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/algebra/quaternion.hpp"
 #include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
-#include "spatia/transforms/detail/quaternion_matrix.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
+#include "spatia/transforms/detail/unchecked.hpp"
 #include "spatia/transforms/inverse.hpp"
 
 namespace spatia {
@@ -77,8 +78,12 @@ class Rotation {
     /// Use one of the following functions when starting with other data.
     /// - @ref spatia::make_rotation "make_rotation" takes an angle in 2D, a quaternion or Euler angles.
     /// - @ref spatia::as_rotation "as_rotation" converts a rigid or affine transform that has no offset.
-    /// @throws std::invalid_argument If an entry is non-finite.
-    constexpr explicit Rotation(Matrix<dimension, dimension> matrix) : matrix_(matrix) { validate(matrix_); }
+    /// - @ref spatia::nearest_rotation_matrix "nearest_rotation_matrix" fits a proper rotation to a measured or
+    ///   rounded matrix.
+    /// @throws std::invalid_argument If the matrix is not a proper rotation.
+    constexpr explicit Rotation(Matrix<dimension, dimension> matrix)
+        : matrix_(assure<invariant::special_orthogonal>(
+              matrix, "matrix", "Cannot create a Rotation (nearest_rotation_matrix fits inexact data)")) {}
 
     /// Return the matrix mapping source coordinates to destination coordinates.
     constexpr const Matrix<dimension, dimension>& to_matrix() const noexcept { return matrix_; }
@@ -110,10 +115,19 @@ class Rotation {
 
     /// Rotate back into the source frame. For one axis this negates the
     /// angle. For a sequence, also reverse the order of the turns.
-    constexpr Rotation<To, From> inverse() const { return Rotation<To, From>{transposed(matrix_)}; }
+    constexpr Rotation<To, From> inverse() const {
+        return detail::Unchecked::construct<Rotation<To, From>>(transposed(matrix_));
+    }
 
    private:
-    Matrix<dimension, dimension> matrix_;
+    /// @cond
+    friend struct detail::Unchecked;
+    /// @endcond
+    constexpr Rotation(detail::Unchecked,
+                       const Constrained<Matrix<dimension, dimension>, invariant::special_orthogonal>& matrix)
+        : matrix_(matrix) {}
+
+    Constrained<Matrix<dimension, dimension>, invariant::special_orthogonal> matrix_;
 };
 
 /// @}
@@ -172,9 +186,9 @@ class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
     /// Low-level, prefer @ref spatia::make_rotation "make_rotation" with
     /// @ref spatia::to_bidirectional "to_bidirectional".
     ///
-    /// Supply a proper rotation from A to B. Only finiteness is checked. The reverse stores its transpose.
-    constexpr explicit BiRotation(Matrix<dimension, dimension> matrix)
-        : Rotation<A, B>(matrix), Rotation<B, A>(transposed(matrix)) {}
+    /// Supply a proper rotation from A to B. The reverse stores its transpose.
+    /// @throws std::invalid_argument If the matrix is not a proper rotation.
+    constexpr explicit BiRotation(Matrix<dimension, dimension> matrix) : BiRotation(Rotation<A, B>{matrix}) {}
     /// Make the given mapping available in both directions.
     constexpr BiRotation(Rotation<A, B> forward) : Rotation<A, B>(forward), Rotation<B, A>(forward.inverse()) {}
 

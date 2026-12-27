@@ -23,7 +23,7 @@ Module | Use it to | Common types and operations
 @ref composition | Connect multiple frames | @ref spatia::Transform "Transform", @ref spatia::BiTransform "BiTransform", @ref spatia::combine "combine", @ref spatia::Composed "Composed"
 @ref testing | Compare values in tests | @ref spatia::matrix_near "matrix_near", @ref spatia::coordinates_near "coordinates_near"
 
-See @ref validation "Validation across modules" for `is_valid`, `validate` and `satisfies`.
+See @ref validation "Validation across modules" for `is_valid`, `validate`, `satisfies`, `violations`, `violation_message` and `assure`.
 
 Browse the <a href="annotated.html">class index</a> or
 <a href="files.html">headers</a>. See the
