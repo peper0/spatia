@@ -156,7 +156,7 @@ TEST(ProjectiveTest, RejectsLinesAtInfinity) {
     const auto projective = to_projective(PerspectiveProjection<Space, Plane>{200, 200, 100, 60});
     const auto line = line_through(Point<Space>{0, 1, 0}, Point<Space>{1, 1, 0});
 
-    EXPECT_THROW(static_cast<void>(projective(line)), std::domain_error);
+    EXPECT_THROW(static_cast<void>(projective(line)), std::invalid_argument);
 }
 
 TEST(ProjectiveTest, RejectsLinesThatCollapseToAPoint) {
@@ -199,7 +199,7 @@ TEST(ProjectiveTest, RejectsPointsAtInfinity) {
         matrix(2, 2) = weight;
         const Projective<Plane, Plane> projective{matrix};
 
-        EXPECT_THROW(static_cast<void>(projective(Point<Plane>{1.0, 2.0})), std::domain_error);
+        EXPECT_THROW(static_cast<void>(projective(Point<Plane>{1.0, 2.0})), std::invalid_argument);
     }
 }
 

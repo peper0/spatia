@@ -65,11 +65,11 @@ class PerspectiveProjection {
 
     // The destination tag defaults, so each conversion is a single overload
     // that both plain calls and the transform graph can use.
-    /// Project a position using its signed depth. A depth within machine epsilon of zero throws std::domain_error.
+    /// Project a position using its signed depth. A depth within machine epsilon of zero throws std::invalid_argument.
     Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const {
         return project(point.x(), point.y(), point.z());
     }
-    /// Project the ray along the direction. A Z component within machine epsilon of zero throws std::domain_error.
+    /// Project the ray along the direction. A Z component within machine epsilon of zero throws std::invalid_argument.
     Point<To> operator()(const Dir<From>& direction, Tag<Point<To>> = {}) const {
         const Vector<From>& unit = to_vector(direction);
         return project(unit.dx(), unit.dy(), unit.dz());
@@ -77,7 +77,7 @@ class PerspectiveProjection {
 
     /// Orient the image line along increasing source line parameter, on either side of z = 0.
     /// Reversing the input reverses the output. Lines through the centre or contained in z = 0
-    /// have no unique finite image line and raise std::domain_error.
+    /// have no unique finite image line and raise std::invalid_argument.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
 
     /// Horizontal projection scale in image units.
@@ -250,7 +250,7 @@ PerspectiveProjection<FromSpace, ToPlane>::PerspectiveProjection(Scalar scale_x,
 template <class FromSpace, class ToPlane>
 Point<ToPlane> PerspectiveProjection<FromSpace, ToPlane>::project(Scalar x, Scalar y, Scalar z) const {
     if (std::abs(z) <= std::numeric_limits<Scalar>::epsilon()) {
-        throw std::domain_error("Cannot project a point lying in the plane through the projection centre");
+        throw std::invalid_argument("Cannot project a point lying in the plane through the projection centre");
     }
     // One reciprocal instead of two divisions. Nothing more can be hoisted
     // into the object: `z` only becomes known here, so a stored `scale_x / z`
@@ -269,7 +269,7 @@ Line<To> PerspectiveProjection<From, To>::operator()(const Line<From>& line, Tag
     const Scalar v = scale_y_ * (p.z() * d.dy() - p.y() * d.dz());
     const Scalar length = std::hypot(u, v);
     if (length == 0 || norm(p - Point<From>{}) <= std::numeric_limits<Scalar>::epsilon()) {
-        throw std::domain_error("The line does not project to a finite line");
+        throw std::invalid_argument("The line does not project to a finite line");
     }
     const auto direction = dir_of(Vector<To>{u / length, v / length});
     // Signed perpendicular distance from the principal point to the line.

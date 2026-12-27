@@ -67,7 +67,7 @@ and the factory constructs the direction.
 coordinate construction for points and vectors, meaningful default
 construction, copying and moving.
 
-**Planned** ([#14], [#18], [#25], [#42]) — Name the result first in
+**Planned** ([#14], [#18], [#42]) — Name the result first in
 snake_case. Add a qualifier only when it clarifies a geometric relation.
 These examples show the target API as `make_*` and `to_*` functions migrate.
 
@@ -80,7 +80,7 @@ These examples show the target API as `make_*` and `to_*` functions migrate.
 | Export raw data | *result*(…) | `matrix(r)`, `quaternion(camera_rotation)` | Explicitly drop frame tags. |
 | Construct by relation | *result*\_*relation*(…) | `line_through(a, b)`, `rotation_around_x(roll)` | State how the inputs define the result. |
 | Extract a component | *component*\_of(x) | `origin_of(pose)`, `orientation_of(pose)` | Return only the named part. |
-| Checked narrowing, throwing | as\_*result*(x) | `as_rotation(pose)` | Return `T` on success. Throw `GeometryError` on failure. |
+| Checked narrowing, throwing | as\_*result*(x) | `as_rotation(pose)` | Return `T` on success. Throw `std::invalid_argument` on failure. |
 | Checked narrowing, optional | try\_as\_*result*(x) | `try_as_rotation(pose)` | Return `std::optional<T>` containing the result or `std::nullopt` on failure. |
 
 Both narrowing forms check whether the **whole** mapping fits the target
@@ -103,7 +103,7 @@ auto pose = rigid(Point<World>{10, 20}, axes);
 orientation_of(pose);        // The axes still describe a quarter turn.
 try_as_rotation(pose);       // std::nullopt because the origin moved.
 as_rotation(rigid(r));       // Succeeds because widening r kept the shared origin.
-as_rotation(pose);           // Throws GeometryError because the origin moved.
+as_rotation(pose);           // Throws std::invalid_argument because the origin moved.
 ```
 
 ## Transforms and composition
@@ -213,8 +213,13 @@ Swapping the two steps gives `(-20, 11)`.
 with `satisfies`. For example, `Constrained<Quaternion, invariant::unit_length>`
 records the requirement and `satisfies<invariant::unit_length>(q)` tests it.
 
-**Planned** ([#25], [#31], [#41]) — Provide a non-throwing `is_valid` and one
-`validate` that calls it and throws `GeometryError` on failure. Public factories
+Use `std::invalid_argument` for all errors thrown by spatia, including a
+zero direction input and a projection with no finite image. Code that
+caught `std::domain_error` for projection failures must update its handlers.
+A dedicated exception type remains an open question in [#25].
+
+**Planned** ([#31], [#41]) — Provide a non-throwing `is_valid` and one
+`validate` that calls it and throws `std::invalid_argument` on failure. Public factories
 check their inputs even after earlier validation. Keep assertions for internal
 preconditions.
 

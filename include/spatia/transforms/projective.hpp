@@ -94,16 +94,16 @@ class Projective {
     constexpr const HomogeneousMatrix& to_matrix() const noexcept { return matrix_; }
 
     /// Find the finite image of a point. The output weight may be positive or negative.
-    /// Throws std::domain_error if its magnitude is at most machine epsilon.
+    /// Throws std::invalid_argument if its magnitude is at most machine epsilon.
     Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const;
 
     /// Find the finite image of a line, oriented along the projected motion in its input direction.
-    /// Throws std::domain_error if the whole line maps to infinity.
+    /// Throws std::invalid_argument if the whole line maps to infinity.
     /// Throws std::invalid_argument if the line collapses to a point.
     Line<To> operator()(const Line<From>& line, Tag<Line<To>> = {}) const;
     /// Find the image plane with coefficients given by the inverse transpose.
     /// Singular matrices throw std::invalid_argument and
-    /// planes at infinity throw std::domain_error.
+    /// planes at infinity throw std::invalid_argument.
     /// The first three transformed coefficients set the normal direction. Negating the entire
     /// homography reverses both the normal and offset while preserving the plane as a set.
     Plane<To> operator()(const Plane<From>& plane, Tag<Plane<To>> = {}) const
@@ -130,7 +130,7 @@ class Projective {
 /// The reverse mapping uses the inverse homogeneous matrix. Construction throws std::invalid_argument if the
 /// matrix is singular up to rounding. The test is independent of the overall scale of the homogeneous matrix.
 /// Even an invertible mapping sends the points with zero homogeneous weight to infinity, and mapping
-/// such a point throws std::domain_error.
+/// such a point throws std::invalid_argument.
 ///
 /// For a projection from 3D to 2D use @ref spatia::BiPerspectiveProjection "BiPerspectiveProjection", whose reverse
 /// recovers a direction.
@@ -208,7 +208,7 @@ Line<To> Projective<From, To>::operator()(const Line<From>& line, Tag<Line<To>>)
     const Scalar finite_weight = finite[to_dimension];
     const Scalar weight_scale = std::abs(finite_weight);
     if (weight_scale == Scalar{}) {
-        throw std::domain_error("Projective transform maps this line to infinity");
+        throw std::invalid_argument("Projective transform maps this line to infinity");
     }
 
     // The projected derivative has a positive squared denominator. Scale the
@@ -246,7 +246,7 @@ Plane<To> Projective<From, To>::operator()(const Plane<From>& plane, Tag<Plane<T
     const Vec<3> normal{coefficients[0], coefficients[1], coefficients[2]};
     const Scalar length = norm(normal);
     if (!(length > 0)) {
-        throw std::domain_error("Projective transform maps this plane to infinity");
+        throw std::invalid_argument("Projective transform maps this plane to infinity");
     }
     return {dir_of(Vector<To>{normal}), -coefficients[3] / length};
 }

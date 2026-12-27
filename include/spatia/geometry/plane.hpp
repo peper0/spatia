@@ -27,7 +27,7 @@ namespace spatia {
 /// A 3D Projective transform applies the inverse transpose of the homogeneous
 /// matrix to (n, -offset) and normalizes the resulting coefficients.
 /// Singular affine and projective matrices raise std::invalid_argument.
-/// A plane mapped to infinity raises std::domain_error.
+/// A plane mapped to infinity raises std::invalid_argument.
 /// @see spatia::Line for an example of intersecting a line with a horizontal plane.
 template <class System>
 class Plane {
