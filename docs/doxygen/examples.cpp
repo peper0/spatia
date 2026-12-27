@@ -579,6 +579,28 @@ int main() {
     }
 
     {
+        struct Image : CoordinateSystem<Image, 2> {};
+        struct UV : CoordinateSystem<UV, 2> {};
+
+        //! [reversible]
+        auto to_uv = [](Point<Image> p) { return Point<UV>{p.x() / 640, p.y() / 480}; };
+        auto from_uv = [](Point<UV> p) { return Point<Image>{p.x() * 640, p.y() * 480}; };
+
+        auto normalize = Transform{to_uv, from_uv};
+        auto uv = Point<Image>{320, 240} | normalize;  // (0.5, 0.5)
+        auto pixel = uv | inverse(normalize);          // (320, 240)
+        //! [reversible]
+        if (uv != Point<UV>{0.5, 0.5} || pixel != Point<Image>{320, 240}) return 1;
+
+        //! [custom_both_ways]
+        auto image_uv = BiTransform{to_uv, from_uv};     // Or to_bidirectional(normalize)
+        auto centre = image_uv(Point<Image>{320, 240});  // Point<UV>
+        auto back = image_uv(centre);                    // Point<Image>
+        //! [custom_both_ways]
+        if (centre != uv || back != pixel) return 1;
+    }
+
+    {
         //! [graph]
         struct Robot : CoordinateSystem<Robot, 3> {};
         struct Camera : CoordinateSystem<Camera, 3> {};

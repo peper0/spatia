@@ -66,8 +66,8 @@ function that builds a local graph.
 - One-directional transforms contribute only their `From -> To` edges. Use the
   `Bi*` variants (`BiRotation`, `BiTranslation`, `BiRigid`, `BiScaling`,
   `BiReflection`, `BiSimilarity`, `BiAffine`, `BiProjective`,
-  `BiPerspectiveProjection`) when the graph should traverse a transform both
-  ways.
+  `BiPerspectiveProjection`, or `BiTransform` for your own functions) when the
+  graph should traverse a transform both ways.
 - Rotations move points through the graph with the same shared-origin
   assumption as an ordinary `rotation(point)` call.
 - The search minimizes the number of edges. A path through a lossy operation
@@ -160,6 +160,27 @@ std::optional<Point<View>> in_view = hit | transforms;
 
 Inside a graph, types match exactly. A conversion returning `std::optional<U>`
 leads to that type and does not continue along the conversions from `U`.
+
+## Provide the reverse conversion
+
+Pass a second callable to `Transform` to define how to go back. The transform
+still exposes only the forward conversion. Use `inverse` to reverse it.
+
+```cpp
+const auto picture_to_view = [](const Point<Picture>& p) {
+    return Point<View>{p.x() / 2.0, p.y() / 2.0};
+};
+auto scale = Transform{view_to_picture, picture_to_view};
+auto original = Point<View>{2, 3} | scale | inverse(scale);  // Point<View>{2, 3}
+```
+
+Use `BiTransform` when a graph should traverse the conversion both ways. The
+input type selects the direction, so the two types must differ.
+
+```cpp
+auto both = BiTransform{view_to_picture, picture_to_view};
+auto equivalent = to_bidirectional(scale);
+```
 
 ## Complete project
 
