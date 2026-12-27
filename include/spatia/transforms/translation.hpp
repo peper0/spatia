@@ -3,6 +3,7 @@
 #include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
+#include "spatia/geometry/point.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
 
@@ -109,6 +110,12 @@ class Translation {
     Vector<To> translation_;
 };
 
+/// Place the source frame by the position of its origin in the destination frame. Both frames have aligned axes.
+/// The destination frame follows from the point, so `translation<Robot>(Point<World>{8, 6})` is enough.
+/// @throws std::invalid_argument If an origin coordinate is non-finite.
+template <class From, class To>
+constexpr Translation<From, To> translation(const Point<To>& origin_of_from_in_to);
+
 /// @}
 
 /// @addtogroup transforms
@@ -180,6 +187,11 @@ class BiTranslation : public Translation<A, B>, public Translation<B, A> {
 /// @}
 
 // Implementation ======================================================================================================
+
+template <class From, class To>
+constexpr Translation<From, To> translation(const Point<To>& origin_of_from_in_to) {
+    return Translation<From, To>(origin_of_from_in_to - Point<To>{});
+}
 
 template <class From, class To>
 Line<To> Translation<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {

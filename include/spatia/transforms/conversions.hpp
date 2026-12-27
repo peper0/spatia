@@ -26,50 +26,6 @@ namespace spatia {
 /// @addtogroup transforms
 /// @{
 
-/// @name Constructing a rotation (rotation)
-/// Build a rotation from the source frame to the destination frame. In 2D a positive angle turns positive X
-/// toward positive Y. With +X right and +Y down, positive turns appear clockwise.
-/// Name both frames, because an angle, a quaternion and a matrix carry none.
-/// @ref parameters "Geometric parameters" such as @ref spatia::EulerZYX "EulerZYX" carry them already.
-/// @throws std::invalid_argument If an angle or the quaternion norm is non-finite.
-/// @see @ref spatia::Quaternion "Quaternion" for the scalar-first half-angle formula.
-/// @{
-/// Interpret the quaternion as the orientation of the source axes in the destination frame.
-///
-/// The input is first normalized to a unit quaternion @f$q@f$.
-/// The rotation then maps the coordinates of a vector @f$\mathbf v@f$ by the
-/// @ref hamilton_product "Hamilton product" with @f$q@f$ and its conjugate @f$\overline q@f$.
-/// @f[
-/// (0,\mathbf v_{\mathrm{To}})=q\,(0,\mathbf v_{\mathrm{From}})\,\overline q.
-/// @f]
-/// Both @f$q@f$ and @f$-q@f$ give the same rotation.
-/// @throws std::invalid_argument If the quaternion norm is non-finite or at most machine epsilon.
-template <class From, class To>
-Rotation<From, To> rotation(const Quaternion& orientation_of_from_in_to);
-
-template <class From, class To>
-    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
-Rotation<From, To> rotation(Angle angle_of_from_in_to);
-
-/// Take a matrix with orthonormal columns and determinant +1. The columns are the source axes in the destination frame.
-/// Use @ref spatia::nearest_rotation_matrix "nearest_rotation_matrix" to fit one to measured or rounded data.
-/// @throws std::invalid_argument If the matrix is not a proper rotation.
-template <class From, class To>
-constexpr Rotation<From, To> rotation(const Matrix<dimension_v<From>, dimension_v<From>>& axes_of_from_in_to);
-/// @}
-
-/// Place the source frame by the position of its origin in the destination frame. Both frames have aligned axes.
-/// The destination frame follows from the point, so `translation<Robot>(Point<World>{8, 6})` is enough.
-/// @throws std::invalid_argument If an origin coordinate is non-finite.
-template <class From, class To>
-constexpr Translation<From, To> translation(const Point<To>& origin_of_from_in_to);
-
-/// Scale all axes by the length of one source unit in destination units. The frames share their origin.
-/// @throws std::invalid_argument If the factor is not positive and finite.
-/// @snippet{trimleft} examples.cpp scaling
-template <class From, class To>
-constexpr Scaling<From, To> scaling(Scalar factor);
-
 /// @name Placing a frame (rigid)
 /// Place the source frame by the position of its origin and the orientation of its axes, both in the destination
 /// frame. The source origin always maps to the given point.
@@ -128,39 +84,10 @@ constexpr Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to,
                                           const Matrix<dimension_v<From>, dimension_v<From>>& orthogonal, Scalar scale);
 /// @}
 
-/// Place the source origin in the destination frame and map displacements from it by the linear matrix.
-/// The columns are the images of the source unit vectors.
-/// @throws std::invalid_argument If a coefficient or an origin coordinate is non-finite.
-/// @snippet{trimleft} examples.cpp affine
-template <class From, class To>
-constexpr Affine<From, To> affine(const Point<To>& origin_of_from_in_to,
-                                  const Matrix<dimension_v<From>, dimension_v<From>>& linear);
-
 /// Take a homogeneous matrix acting on column vectors. Its last row determines the output weight.
 /// @throws std::invalid_argument If an entry is non-finite.
 template <class From, class To>
 constexpr Projective<From, To> projective(const Matrix<dimension_v<To> + 1, dimension_v<From> + 1>& homogeneous_matrix);
-
-/// @name Scaling each axis separately (axis_scaling)
-/// Scale each axis by its own factor about the shared origin.
-///
-/// A negative factor reverses its axis. A zero factor flattens it, and the map then has no inverse. Such a map still
-/// transforms points and displacements. It throws std::invalid_argument for a plane, for its inverse and
-/// for a direction or a line that collapses.
-///
-/// Use @ref spatia::scaling "scaling" for equal factors. It preserves angles and stays a
-/// @ref spatia::Similarity "Similarity" when composed with a rotation.
-/// @throws std::invalid_argument If a factor is non-finite.
-/// @snippet{trimleft} examples.cpp axis_scaling
-/// @{
-template <class From, class To>
-    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
-constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y);
-
-template <class From, class To>
-    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y, Scalar z);
-/// @}
 
 /// Recover the signed angle from +X of To to +X of From, positive toward +Y of To.
 /// With zero-based indices, atan2(R(1,0), R(0,0)) returns a value in [−pi, pi].
@@ -368,28 +295,6 @@ Translation<From, To> as_translation(const Rigid<From, To>& transform, Scalar to
 // Implementation ======================================================================================================
 
 template <class From, class To>
-Rotation<From, To> rotation(const Quaternion& orientation_of_from_in_to) {
-    return detail::Unchecked::construct<Rotation<From, To>>(
-        detail::quaternion_rotation_matrix(orientation_of_from_in_to));
-}
-
-template <class From, class To>
-constexpr Translation<From, To> translation(const Point<To>& origin_of_from_in_to) {
-    return Translation<From, To>(origin_of_from_in_to - Point<To>{});
-}
-
-template <class From, class To>
-constexpr Scaling<From, To> scaling(Scalar factor) {
-    return Scaling<From, To>(factor);
-}
-
-template <class From, class To>
-constexpr Rotation<From, To> rotation(const Matrix<dimension_v<From>, dimension_v<From>>& axes_of_from_in_to) {
-    return detail::Unchecked::construct<Rotation<From, To>>(assure<invariant::special_orthogonal>(
-        axes_of_from_in_to, "matrix", "Cannot create a Rotation (nearest_rotation_matrix fits inexact data)"));
-}
-
-template <class From, class To>
 constexpr Rigid<From, To> rigid(const Point<To>& origin_of_from_in_to,
                                 const Matrix<dimension_v<From>, dimension_v<From>>& axes_of_from_in_to) {
     return detail::Unchecked::construct<Rigid<From, To>>(
@@ -404,12 +309,6 @@ constexpr Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to,
                                           Scalar scale) {
     return detail::Unchecked::construct<Similarity<From, To>>(
         origin_of_from_in_to, assure<invariant::orthogonal>(orthogonal, "matrix", "Cannot create a Similarity"), scale);
-}
-
-template <class From, class To>
-constexpr Affine<From, To> affine(const Point<To>& origin_of_from_in_to,
-                                  const Matrix<dimension_v<From>, dimension_v<From>>& linear) {
-    return Affine<From, To>(linear, origin_of_from_in_to - Point<To>{});
 }
 
 template <class From, class To>
@@ -444,27 +343,6 @@ Similarity<From, To> similarity(const Point<To>& origin_of_from_in_to, const Qua
                                 Scalar scale) {
     return detail::Unchecked::construct<Similarity<From, To>>(origin_of_from_in_to,
                                                               to_matrix(orientation_of_from_in_to), scale);
-}
-
-template <class From, class To>
-    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
-constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y) {
-    return affine<From>(Point<To>{}, Matrix<2, 2>{x, 0, 0, y});
-}
-
-template <class From, class To>
-    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y, Scalar z) {
-    return affine<From>(Point<To>{}, Matrix<3, 3>{x, 0, 0, 0, y, 0, 0, 0, z});
-}
-
-template <class From, class To>
-    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
-Rotation<From, To> rotation(Angle angle_of_from_in_to) {
-    validate(angle_of_from_in_to.to_radians());
-    const Scalar cosine = cos(angle_of_from_in_to);
-    const Scalar sine = sin(angle_of_from_in_to);
-    return detail::Unchecked::construct<Rotation<From, To>>(Matrix<2, 2>{cosine, -sine, sine, cosine});
 }
 
 template <class From, class To>
