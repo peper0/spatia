@@ -6,8 +6,9 @@ marker and its issue link when the change lands. Keep open questions in issues.
 
 ## Where to document a decision
 
-Write each rule as close as possible to the code it governs. Keep a rule here
-only if it applies across the project or to a family of types.
+Document a decision as close as possible to the code it governs. Keep it
+here when contributors could reasonably choose different conventions and
+the project or a family of types needs one consistent choice.
 
 - Document a type or operation at its [declaration](building.md#document-a-public-symbol).
   Its units, formulas, tolerances and failure cases belong in the [API reference](../reference.rst).
@@ -38,17 +39,16 @@ The header for `Dir` can then stand alone.
 
 ## Frames and orientation
 
-- Order frame parameters as `<From, To>`. Infer frames from typed arguments
-  and require missing frames explicitly. Reject conflicting frames at compile time.
+- Order frame parameters as `<From, To>`, as in `Rotation<Body, World>`.
+  Infer frames from typed arguments and require missing frames explicitly.
+  Reject conflicting frames at compile time.
 - Matrices act on column vectors. The columns of a rotation are the source
   axes expressed in the destination frame. Positive turns follow the
   [right-hand rule](../guide/transformations.md#rotations-about-the-coordinate-axes) in 3D and take +X toward +Y in 2D.
-- Express the source origin as a point in the destination frame. Orientation
+  For example, a +90° turn in 2D has first column `(0, 1)`.
+- Express the source origin as a point in the destination frame. For a
+  `Rigid<Body, World>`, the origin of Body is a `Point<World>`. Orientation
   describes the axes alone. A rotation that maps points assumes a shared origin.
-
-For a 2D `Rotation<Body, World> r` of +90°, the first column is `(0, 1)`.
-The call `r(Point<Body>{1, 0})` therefore gives `Point<World>{0, 1}` up to
-roundoff. Use `inverse(r)(world_point)` to go back.
 
 **Planned** ([#33], [#43]) — Give pose factories the origin first, then
 orientation data and any uniform scale. A complete rotation already fixes the
@@ -64,20 +64,25 @@ Prefer free functions. Keep the order of geometric operations explicit.
 transforms. Keep direct coordinate construction such as `Point<World>{10, 20}`
 and `Vector<Body>{1, 0}`, meaningful defaults, copying and moving.
 
-**Planned** ([#14], [#18], [#42]) — Name the result first. Add a qualifier
-when it clarifies a geometric relation. Use `*_of` for components. Reserve
-`as_*` and `try_as_*` for checked narrowing. These examples show the target
-API as existing `make_*` and `to_*` functions migrate.
+**Planned** ([#14], [#18], [#25], [#42]) — Use the same naming pattern for
+construction, widening, representation changes and raw exports. In the patterns below,
+`type` stands for the result name in snake_case, such as `rotation_matrix`.
+Add a qualifier only when it clarifies a relation, as in `line_through`.
+These examples show the target API as `make_*` and `to_*` functions migrate.
 
-| Intent | Examples | What the caller gets |
-| --- | --- | --- |
-| Construct from geometric inputs | `line_through(a, b)`, `plane_through(p, normal)` | A new object with the stated relation to its inputs. |
-| Construct from algebra | `rotation<Camera, World>(q)` | A rotation with explicit frames and a geometric interpretation of the quaternion. |
-| Widen | `rigid(r)`, `affine(pose)` | The same mapping in a more general family. |
-| Change representation | `rotation_matrix(r)`, `rotation(axes)` | The same orientation and frame tags. |
-| Export raw data | `matrix(r)`, `quaternion(camera_rotation)` | Numerical data with frame tags explicitly removed. |
-| Extract a component | `origin_of(pose)`, `orientation_of(pose)` | Only the requested part of the pose. |
-| Narrow with a check | `as_rotation(pose)`, `try_as_rotation(pose)` | A rotation if the **whole** mapping fits within tolerance. |
+| Intent | Naming pattern | Examples | Contract |
+| --- | --- | --- | --- |
+| Construct from geometry | `type(...)` | `rigid(origin, axes)`, `line_through(a, b)` | Build a new object from its defining parts. |
+| Construct from algebra | `type(...)` | `rotation<Camera, World>(q)` | Give raw data a geometric meaning and explicit frames. |
+| Widen | `type(...)` | `rigid(r)`, `affine(pose)` | Preserve the mapping in a more general family. |
+| Change representation | `type(...)` | `rotation_matrix(r)`, `rotation(axes)` | Preserve geometric meaning and frame tags. |
+| Export raw data | `type(...)` | `matrix(r)`, `quaternion(camera_rotation)` | Explicitly drop frame tags. |
+| Extract a component | `component_of(x)` | `origin_of(pose)`, `orientation_of(pose)` | Return only the named part. |
+| Checked narrowing, throwing | `as_type(x)` | `as_rotation(pose)` | Return `T` on success. Throw `GeometryError` on failure. |
+| Checked narrowing, optional | `try_as_type(x)` | `try_as_rotation(pose)` | Return `std::optional<T>` containing the result or `std::nullopt` on failure. |
+
+Both narrowing forms check whether the **whole** mapping fits the target
+type `T` within the same tolerance.
 
 Change representations through the geometric object. In 3D,
 `euler_zyx(rotation(camera_axes))` converts a framed matrix to Euler angles.
@@ -85,8 +90,8 @@ Require explicit export to drop frame tags. For example,
 `matrix(rotation<Camera, World>(q))` gives the quaternion a geometric
 interpretation before exporting an unframed matrix.
 
-**Planned** ([#18], [#43]) — Consider a 2D pose whose source origin lies at
-`(10, 20)` in World. The offset matters when narrowing the whole pose.
+**Planned** ([#18], [#43]) — An offset changes whether a pose qualifies
+as a rotation. Its orientation can always be extracted.
 
 ```cpp
 auto r = rotation<Body, World>(90_deg);
