@@ -599,13 +599,13 @@ BiProjective<From, To> bidirectional(const Projective<From, To>& transform) {
 
 template <class FromSpace, class ToPlane>
 BiPerspectiveProjection<FromSpace, ToPlane> bidirectional(const PerspectiveProjection<FromSpace, ToPlane>& transform) {
-    return {transform.scale_x(), transform.scale_y(), transform.center_x(), transform.center_y()};
+    return {transform};
 }
 
 template <class FromPlane, class ToSpace>
 BiPerspectiveProjection<ToSpace, FromPlane> bidirectional(
     const PerspectiveUnprojection<FromPlane, ToSpace>& transform) {
-    return {transform.scale_x(), transform.scale_y(), transform.center_x(), transform.center_y()};
+    return {transform.inverse()};
 }
 
 template <class From, class To>
@@ -765,9 +765,10 @@ Projective<FromSpace, ToPlane> projective(const PerspectiveProjection<FromSpace,
     // Dividing by the third coordinate is exactly what the homogeneous
     // representation does for free, so the projection is linear here: the
     // weight row copies that coordinate.
-    return projective<FromSpace, ToPlane>(Matrix<3, 4>{transform.scale_x(), Scalar{}, transform.center_x(), Scalar{},
-                                                       Scalar{}, transform.scale_y(), transform.center_y(), Scalar{},
-                                                       Scalar{}, Scalar{}, Scalar{1}, Scalar{}});
+    const auto& centre = transform.principal_point();
+    return projective<FromSpace, ToPlane>(Matrix<3, 4>{transform.focal_length_x(), 0, centre.x(), 0,  //
+                                                       0, transform.focal_length_y(), centre.y(), 0,  //
+                                                       0, 0, 1, 0});
 }
 
 namespace detail {

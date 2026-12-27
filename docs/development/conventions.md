@@ -62,7 +62,6 @@ one source unit to two destination units. In `rigid(r)` the origins coincide.
 constructors that take data private. Points and vectors are the exceptions and
 take coordinates directly, as in `dir_of(Vector<Body>{1, 0})`. Default
 construction is fine when it has an obvious meaning, such as identity.
-**Planned** ([#45]): perspective projections.
 
 Name functions after their result, in snake_case. Add `to_` when turning an
 object into plain data that its type no longer protects.
@@ -254,5 +253,4 @@ angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 [#42]: https://github.com/peper0/spatia/issues/42
 [#43]: https://github.com/peper0/spatia/issues/43
 [#44]: https://github.com/peper0/spatia/issues/44
-[#45]: https://github.com/peper0/spatia/issues/45
 [#48]: https://github.com/peper0/spatia/issues/48

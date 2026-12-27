@@ -336,7 +336,8 @@ TEST(Validation, ChecksBothDirectionsOfBuiltInMaps) {
     check(BiSimilarity<A, B>{});
     check(BiAffine<A, B>{});
     check(BiProjective<A, B>{});
-    check(BiPerspectiveProjection<A, Image>{100, -120, 10, 20});
+    check(bidirectional(perspective_projection<A>(PerspectiveIntrinsics<Image>{
+        .focal_length_x = 100, .focal_length_y = -120, .principal_point = Point<Image>{10, 20}})));
     auto map = BiRotation<A, B>{};
     static_cast<Rotation<B, A>&>(map) = detail::Unchecked::construct<Rotation<B, A>>(Matrix<3, 3>{});
     check(map, false);
@@ -356,6 +357,10 @@ static_assert(!std::constructible_from<Affine<A, B>, Matrix<3, 3>, B::Vector>);
 static_assert(!std::constructible_from<Projective<A, B>, Matrix<4, 4>>);
 static_assert(!std::constructible_from<BiRotation<A, B>, Matrix<3, 3>>);
 static_assert(!std::constructible_from<BiScaling<A, B>, Scalar>);
+static_assert(!std::constructible_from<PerspectiveProjection<A, Image>, PerspectiveIntrinsics<Image>>);
+static_assert(!std::constructible_from<PerspectiveUnprojection<Image, A>, PerspectiveIntrinsics<Image>>);
+static_assert(!std::constructible_from<PerspectiveProjection<A, Image>, Scalar, Scalar, Point<Image>>);
+static_assert(!std::constructible_from<PerspectiveUnprojection<Image, A>, Scalar, Scalar, Point<Image>>);
 
 TEST(Factories, PlaceTheOriginBeforeApplyingTheMatrix) {
     const B::Point origin{10, 20, 30};
@@ -415,19 +420,35 @@ TEST(FiniteInput, RejectsInvalidDirectionsAnglesAndNorms) {
 }
 
 TEST(FiniteInput, ChecksAllCameraParametersBeforeTakingReciprocals) {
+    const auto expect_rejected = [](const PerspectiveIntrinsics<Image>& intrinsics) {
+        check(intrinsics, false);
+        EXPECT_THROW(perspective_projection<A>(intrinsics), std::invalid_argument);
+        EXPECT_THROW(perspective_unprojection<A>(intrinsics), std::invalid_argument);
+        EXPECT_THROW(
+            perspective_projection<A>(intrinsics.focal_length_x, intrinsics.focal_length_y, intrinsics.principal_point),
+            std::invalid_argument);
+    };
+    const PerspectiveIntrinsics<Image> valid{
+        .focal_length_x = 120, .focal_length_y = -100, .principal_point = Image::Point{20, 30}};
+    check(valid);
+    check(perspective_projection<A>(valid));
+    check(perspective_unprojection<A>(valid));
     for (Scalar bad : {nan_value, infinity, -infinity}) {
-        for (int i = 0; i < 4; ++i) {
-            Scalar k[]{120, -100, 20, 30};
-            k[i] = bad;
-            EXPECT_THROW((PerspectiveProjection<A, Image>{k[0], k[1], k[2], k[3]}), std::invalid_argument);
-            EXPECT_THROW((PerspectiveUnprojection<Image, A>{k[0], k[1], k[2], k[3]}), std::invalid_argument);
-            EXPECT_THROW((BiPerspectiveProjection<A, Image>{k[0], k[1], k[2], k[3]}), std::invalid_argument);
-        }
+        auto edited = valid;
+        edited.principal_point = Image::Point{bad, 30};
+        expect_rejected(edited);
+        edited.principal_point = Image::Point{20, bad};
+        expect_rejected(edited);
     }
-    for (Scalar bad : {0.0, -0.0, std::numeric_limits<Scalar>::denorm_min()}) {
-        EXPECT_THROW((PerspectiveUnprojection<Image, A>{1, bad, 0, 0}), std::invalid_argument);
+    for (Scalar bad : {nan_value, infinity, -infinity, 0.0, -0.0, std::numeric_limits<Scalar>::denorm_min()}) {
+        auto edited = valid;
+        edited.focal_length_x = bad;
+        expect_rejected(edited);
+        edited = valid;
+        edited.focal_length_y = bad;
+        expect_rejected(edited);
     }
-    check(PerspectiveProjection<A, Image>{-12, 13, 0, 0});
+    expect_rejected({});
 }
 
 TEST(FiniteInput, NarrowingRequiresFiniteNonnegativeTolerance) {

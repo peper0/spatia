@@ -77,6 +77,8 @@ Browse the <a href="annotated.html">class index</a> or
  * @ref spatia::similarity "similarity" | @ref spatia::Similarity "Similarity" | the same as a rigid transform, and a positive scale
  * @ref spatia::affine "affine" | @ref spatia::Affine "Affine" | the position of the source origin and a linear matrix
  * @ref spatia::projective "projective" | @ref spatia::Projective "Projective" | a homogeneous matrix
+ * @ref spatia::perspective_projection "perspective_projection" | @ref spatia::PerspectiveProjection "PerspectiveProjection" | the focal lengths and principal point, also as @ref spatia::PerspectiveIntrinsics "PerspectiveIntrinsics"
+ * @ref spatia::perspective_unprojection "perspective_unprojection" | @ref spatia::PerspectiveUnprojection "PerspectiveUnprojection" | the same parameters as the projection
  * @ref spatia::bidirectional "bidirectional" | the matching `Bi` type | a unidirectional transformation
  *
  * @section transform_relations Relations between transformations
