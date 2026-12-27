@@ -679,20 +679,6 @@ Projective<FromSpace, ToPlane> to_projective(const PerspectiveProjection<FromSpa
 namespace detail {
 
 template <std::size_t Dimension>
-bool is_orthonormal(const Matrix<Dimension, Dimension>& matrix, Scalar tolerance) {
-    const auto product = transposed(matrix) * matrix;
-    const auto identity = identity_matrix<Dimension>();
-    for (std::size_t row = 0; row < Dimension; ++row) {
-        for (std::size_t column = 0; column < Dimension; ++column) {
-            if (std::abs(product(row, column) - identity(row, column)) > tolerance) {
-                return false;
-            }
-        }
-    }
-    return true;
-}
-
-template <std::size_t Dimension>
 bool is_near_zero(const Vec<Dimension>& coordinates, Scalar tolerance) {
     for (std::size_t i = 0; i < Dimension; ++i) {
         if (std::abs(coordinates[i]) > tolerance) {

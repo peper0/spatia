@@ -195,14 +195,19 @@ inline Scalar determinant_magnitude(const SquareMatrix<3>& matrix) {
            std::abs(matrix(0, 2)) * (std::abs(matrix(1, 0) * matrix(2, 1)) + std::abs(matrix(1, 1) * matrix(2, 0)));
 }
 
+// Use the same relative cancellation test in inverse and the non-throwing property check.
+template <std::size_t Dimension>
+bool reliable_determinant(const SquareMatrix<Dimension>& matrix, Scalar det) noexcept {
+    constexpr Scalar relative_error = Scalar{4} * std::numeric_limits<Scalar>::epsilon();
+    return std::isfinite(det) && std::abs(det) > relative_error * determinant_magnitude(matrix);
+}
+
 // Returns the determinant or throws if the matrix is singular. A fixed threshold would depend on the units:
 // a 3D scale of 1e-6 has determinant 1e-18 and is still perfectly invertible.
 template <std::size_t Dimension>
 Scalar nonzero_determinant(const SquareMatrix<Dimension>& matrix) {
-    // Covers rounding of the entries and of the expansion itself.
-    constexpr Scalar relative_error = Scalar{4} * std::numeric_limits<Scalar>::epsilon();
     const Scalar result = determinant(matrix);
-    if (std::abs(result) <= relative_error * determinant_magnitude(matrix)) {
+    if (!reliable_determinant(matrix, result)) {
         throw std::invalid_argument("Cannot invert a singular matrix");
     }
     return result;

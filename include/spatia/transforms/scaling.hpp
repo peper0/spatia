@@ -1,8 +1,8 @@
 #pragma once
 
-#include <limits>
 #include <stdexcept>
 
+#include "spatia/algebra/invariants.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
@@ -12,9 +12,11 @@ namespace spatia {
 
 namespace detail {
 
-// Returns the factor, or throws unless it is positive and finite. NaN fails the first comparison.
-constexpr Scalar positive_scale(Scalar factor) {
-    if (!(factor > Scalar{}) || factor > std::numeric_limits<Scalar>::max()) {
+inline constexpr auto scale_properties = invariant::finite | invariant::positive;
+using ScaleFactor = Constrained<Scalar, scale_properties>;
+
+constexpr ScaleFactor positive_scale(Scalar factor) {
+    if (!satisfies<scale_properties>(factor)) {
         throw std::invalid_argument("A scale factor must be positive and finite");
     }
     return factor;
@@ -99,7 +101,7 @@ class Scaling {
     constexpr Scaling<To, From> inverse() const { return Scaling<To, From>{Scalar{1} / factor_}; }
 
    private:
-    Scalar factor_{1};
+    detail::ScaleFactor factor_{1};
 };
 
 /// @}

@@ -208,7 +208,7 @@ Swapping the two steps gives `(-20, 11)`.
 
 ## Validation and numerical invariants
 
-**Planned** ([#46]) — Annotate internal algebraic requirements with
+Annotate internal algebraic requirements with
 `Constrained`. The initial alias erases its properties. Check them explicitly
 with `satisfies`. For example, `Constrained<Quaternion, invariant::unit_length>`
 records the requirement and `satisfies<invariant::unit_length>(q)` tests it.
@@ -256,6 +256,5 @@ angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 [#42]: https://github.com/peper0/spatia/issues/42
 [#43]: https://github.com/peper0/spatia/issues/43
 [#44]: https://github.com/peper0/spatia/issues/44
-[#46]: https://github.com/peper0/spatia/issues/46
 [#48]: https://github.com/peper0/spatia/issues/48
 [#49]: https://github.com/peper0/spatia/issues/49

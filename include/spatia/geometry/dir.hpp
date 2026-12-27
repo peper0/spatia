@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "spatia/algebra/invariants.hpp"
 #include "spatia/geometry/point.hpp"
 #include "spatia/geometry/vector.hpp"
 
@@ -50,7 +51,8 @@ class Dir {
     constexpr bool operator==(const Dir&) const = default;
 
    private:
-    explicit constexpr Dir(Vector<System> unit) : unit_(std::move(unit)) {}
+    using UnitVector = Constrained<Vec<dimension>, invariant::unit_length>;
+    explicit constexpr Dir(UnitVector unit) : unit_(std::move(unit)) {}
 
     Vector<System> unit_;
 
@@ -94,7 +96,7 @@ Dir<System> dir_of(const Vector<System>& vector) {
     if (!(length > Scalar{})) {
         throw std::invalid_argument("Cannot create Dir from a zero vector");
     }
-    return Dir<System>{vector / length};
+    return Dir<System>{vector.to_vec() / length};
 }
 
 template <class System>

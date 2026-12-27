@@ -101,7 +101,7 @@ class Similarity {
    private:
     Point<To> origin_of_from_in_to_;
     Matrix<dimension, dimension> orthogonal_;
-    Scalar scale_{1};
+    detail::ScaleFactor scale_{1};
 };
 
 /// @}
