@@ -3,8 +3,8 @@
 #include <cmath>
 #include <limits>
 
+#include "spatia/algebra/angle.hpp"
 #include "spatia/algebra/validation.hpp"
-#include "spatia/geometry/angle.hpp"
 #include "spatia/geometry/dir.hpp"
 #include "spatia/geometry/euler.hpp"
 

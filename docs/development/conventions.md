@@ -29,7 +29,7 @@ and their conversions without changing the core.
 
 | Layer | Depends on | Examples | Responsibility |
 | --- | --- | --- | --- |
-| Algebra | None | `Vec<2>`, `Matrix<3, 3>`, `Quaternion` | Provide editable, unframed values and numerical checks. |
+| Algebra | None | `Angle`, `Vec<2>`, `Matrix<3, 3>`, `Quaternion` | Provide editable, unframed values and numerical checks. |
 | Geometry | Algebra | `Point<World>`, `Dir<Body>` | Describe objects in one frame and preserve their invariants. |
 | Transforms | Algebra, geometry | `Rotation<Body, World>`, `Rigid<Body, World>` | Map objects between frames and preserve the guarantees of each mapping. |
 | Optional representations | Public core APIs | `Heading<World>`, `RotationMatrix<Body, World>` | Expose editable, frame-aware fields. Validate them when constructing geometry or transforms. |

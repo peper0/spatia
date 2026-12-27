@@ -171,7 +171,7 @@ Scalar y = sin(theta); // ≈ 0.5
 
 ### Algebra and geometry
 
-Geometric types such as `Point` and `Vector` in `<spatia/geometry.hpp>` tell you what the numbers mean and which frame they belong to. Algebraic types such as `Vec`, `Matrix` and `Quaternion` in `<spatia/algebra.hpp>` carry no frame information.
+Geometric types such as `Point` and `Vector` in `<spatia/geometry.hpp>` tell you what the numbers mean and which frame they belong to. Algebraic types such as `Angle`, `Vec`, `Matrix` and `Quaternion` in `<spatia/algebra.hpp>` carry no frame information.
 
 Prefer geometric types in your calculations. Use algebraic types when exchanging data with a file, a device or a numerical routine.
 

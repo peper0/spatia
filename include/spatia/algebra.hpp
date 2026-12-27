@@ -1,5 +1,6 @@
 #pragma once
 
+#include "spatia/algebra/angle.hpp"
 #include "spatia/algebra/invariants.hpp"
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/algebra/matrix_utils.hpp"

@@ -9,9 +9,6 @@ namespace spatia {
 /// @addtogroup validation
 /// @{
 
-/// Any finite angle is valid, including angles spanning multiple turns.
-constexpr bool is_valid(Angle angle) noexcept { return is_valid(angle.to_radians()); }
-
 /// Both direction angles must be finite.
 template <class S>
 constexpr bool is_valid(const EulerZY<S>& angles) noexcept {

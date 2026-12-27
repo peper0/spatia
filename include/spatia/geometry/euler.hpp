@@ -3,8 +3,8 @@
 #include <array>
 #include <cstddef>
 
+#include "spatia/algebra/angle.hpp"
 #include "spatia/config.hpp"
-#include "spatia/geometry/angle.hpp"
 
 namespace spatia {
 

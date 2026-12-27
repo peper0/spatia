@@ -1,6 +1,5 @@
 #pragma once
 
-#include "spatia/geometry/angle.hpp"
 #include "spatia/geometry/coordinate_system.hpp"
 #include "spatia/geometry/dir.hpp"
 #include "spatia/geometry/dir_utils.hpp"
