@@ -236,7 +236,7 @@ TEST(MatrixInvariant, ConstructorsRequireAProperRotationOrAnOrthogonalMatrix) {
         EXPECT_THROW((Rigid<Image, Picture>{matrix, Picture::Point{}}), std::invalid_argument);
         EXPECT_THROW((Similarity<Image, Picture>{Picture::Point{}, matrix, 1}), std::invalid_argument);
     }
-    static_assert(Rotation<Image, Picture>{Matrix<2, 2>{0, -1, 1, 0}}.to_matrix()(1, 0) == 1);
+    static_assert(to_matrix(Rotation<Image, Picture>{Matrix<2, 2>{0, -1, 1, 0}})(1, 0) == 1);
 }
 
 TEST(MatrixInvariant, CompositionAcceptsProductsBeyondTheImportTolerance) {
@@ -247,7 +247,7 @@ TEST(MatrixInvariant, CompositionAcceptsProductsBeyondTheImportTolerance) {
     const Rotation<B, A> ba{stretched};
     const auto product = ab * ba * ab;
     EXPECT_FALSE(is_valid(product));
-    EXPECT_THROW((Rotation<A, B>{product.to_matrix()}), std::invalid_argument);
+    EXPECT_THROW((Rotation<A, B>{to_matrix(product)}), std::invalid_argument);
     EXPECT_NO_THROW(static_cast<void>(bidirectional(inverse(product))));
     EXPECT_NO_THROW(static_cast<void>(inverse(rigid(product) * rigid(ba))));
     EXPECT_NO_THROW(static_cast<void>(inverse(similarity(product) * Scaling<B, A>{2})));

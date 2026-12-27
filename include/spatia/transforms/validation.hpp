@@ -25,7 +25,7 @@ constexpr bool is_valid(const Translation<A, B>& t) noexcept {
 /// A rotation requires an orthogonal matrix with positive determinant.
 template <class A, class B>
 constexpr bool is_valid(const Rotation<A, B>& t) noexcept {
-    return satisfies<invariant::special_orthogonal>(t.to_matrix());
+    return satisfies<invariant::special_orthogonal>(to_matrix(t));
 }
 
 /// Check both the source origin and the proper rotation.
@@ -62,7 +62,7 @@ constexpr bool is_valid(const Affine<A, B>& t) noexcept {
 /// Check the homogeneous coefficients. Individual points can still map to infinity.
 template <class A, class B>
 constexpr bool is_valid(const Projective<A, B>& t) noexcept {
-    return is_valid(t.to_matrix());
+    return is_valid(to_matrix(t));
 }
 
 /// Require finite signed scales, their reciprocals and the principal point.

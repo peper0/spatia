@@ -452,7 +452,7 @@ BiProjective<A, C> operator*(const Second<B, C>& bc, const First<A, B>& ab);
 
 template <class A, class B, class C>
 constexpr Rotation<A, C> operator*(const Rotation<B, C>& bc, const Rotation<A, B>& ab) {
-    return detail::Unchecked::construct<Rotation<A, C>>(bc.to_matrix() * ab.to_matrix());
+    return detail::Unchecked::construct<Rotation<A, C>>(to_matrix(bc) * to_matrix(ab));
 }
 
 template <class A, class B, class C>
@@ -462,12 +462,12 @@ constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rigid<A, B>& ab) {
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rigid<B, C>& bc, const Rotation<A, B>& ab) {
-    return detail::Unchecked::construct<Rigid<A, C>>(bc.rotation() * ab.to_matrix(), bc.origin_of_from_in_to());
+    return detail::Unchecked::construct<Rigid<A, C>>(bc.rotation() * to_matrix(ab), bc.origin_of_from_in_to());
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Rigid<A, B>& ab) {
-    return detail::Unchecked::construct<Rigid<A, C>>(bc.to_matrix() * ab.rotation(), bc(ab.origin_of_from_in_to()));
+    return detail::Unchecked::construct<Rigid<A, C>>(to_matrix(bc) * ab.rotation(), bc(ab.origin_of_from_in_to()));
 }
 
 template <class A, class B, class C>
@@ -495,12 +495,12 @@ constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rigid<A, B>& 
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Translation<B, C>& bc, const Rotation<A, B>& ab) {
-    return detail::Unchecked::construct<Rigid<A, C>>(ab.to_matrix(), bc(Point<B>{}));
+    return detail::Unchecked::construct<Rigid<A, C>>(to_matrix(ab), bc(Point<B>{}));
 }
 
 template <class A, class B, class C>
 constexpr Rigid<A, C> operator*(const Rotation<B, C>& bc, const Translation<A, B>& ab) {
-    return detail::Unchecked::construct<Rigid<A, C>>(bc.to_matrix(), bc(ab(Point<A>{})));
+    return detail::Unchecked::construct<Rigid<A, C>>(to_matrix(bc), bc(ab(Point<A>{})));
 }
 
 // A product with an affine map widens the other operand to its affine form.
@@ -540,7 +540,7 @@ constexpr Affine<A, C> operator*(const Translation<B, C>& bc, const Affine<A, B>
 
 template <class A, class B, class C>
 Projective<A, C> operator*(const Projective<B, C>& bc, const Projective<A, B>& ab) {
-    return Projective<A, C>{bc.to_matrix() * ab.to_matrix()};
+    return Projective<A, C>{to_matrix(bc) * to_matrix(ab)};
 }
 
 template <class A, class B, class C>

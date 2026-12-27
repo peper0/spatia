@@ -212,7 +212,7 @@ TEST(SimilarityTest, MatchesAffine) {
 
     const auto sample = sample_similarity();
     const auto turn = rotation(EulerZYX<A3, B3>{from_degrees(30.0), from_degrees(-20.0), from_degrees(50.0)});
-    Matrix<3, 3> linear = turn.to_matrix();
+    Matrix<3, 3> linear = to_matrix(turn);
     for (std::size_t row = 0; row < 3; ++row) {
         for (std::size_t column = 0; column < 3; ++column) {
             linear(row, column) *= 2.5;

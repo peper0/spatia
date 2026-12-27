@@ -62,6 +62,7 @@ namespace spatia {
 ///
 /// @par Related functions
 /// - Create from another transformation with @ref spatia::projective "projective".
+/// - Read the homogeneous matrix with @ref spatia::to_matrix(const Projective<From, To>&) "to_matrix".
 /// - Reverse a mapping between frames of equal dimension with @ref spatia::inverse "inverse" and
 ///   @ref spatia::bidirectional "bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
@@ -92,9 +93,6 @@ class Projective {
     /// @throws std::invalid_argument If an entry is non-finite.
     constexpr explicit Projective(HomogeneousMatrix matrix) : matrix_(matrix) { validate(matrix_); }
 
-    /// Return the homogeneous matrix for composing this mapping with another projection.
-    constexpr const HomogeneousMatrix& to_matrix() const noexcept { return matrix_; }
-
     /// Find the finite image of a point. The output weight may be positive or negative.
     /// @throws std::invalid_argument If the weight is non-finite or its magnitude is at most machine epsilon.
     Point<To> operator()(const Point<From>& point, Tag<Point<To>> = {}) const;
@@ -118,6 +116,9 @@ class Projective {
     static constexpr HomogeneousMatrix identity_homography();
 
     HomogeneousMatrix matrix_;
+
+    template <class A, class B>
+    friend constexpr Matrix<dimension_v<B> + 1, dimension_v<A> + 1> to_matrix(const Projective<A, B>&) noexcept;
 };
 
 /// @}
@@ -141,6 +142,7 @@ class Projective {
 /// @par Related functions
 /// - Create with @ref spatia::projective "projective" followed by
 ///   @ref spatia::bidirectional "bidirectional".
+/// - Read the forward homogeneous matrix with @ref spatia::to_matrix(const BiProjective<A, B>&) "to_matrix".
 /// - Swap the frames with @ref spatia::inverse "inverse".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 /// @see @ref spatia::Projective for the forward mapping.
@@ -173,11 +175,21 @@ class BiProjective : public Projective<A, B>, public Projective<B, A> {
 
     using Projective<A, B>::operator();
     using Projective<B, A>::operator();
-    using Projective<A, B>::to_matrix;
 
     /// Exchange the forward and reverse mappings while retaining both directions.
     BiProjective<B, A> inverse() const { return BiProjective<B, A>{static_cast<const Projective<B, A>&>(*this)}; }
 };
+
+/// @name Exporting a homogeneous matrix (to_matrix)
+/// Return the matrix acting on homogeneous column vectors. Its overall scale has no effect on the mapping.
+/// For a BiProjective this is the forward mapping, from A to B.
+/// @{
+template <class From, class To>
+constexpr Matrix<dimension_v<To> + 1, dimension_v<From> + 1> to_matrix(const Projective<From, To>& transform) noexcept;
+
+template <class A, class B>
+constexpr Matrix<dimension_v<B> + 1, dimension_v<A> + 1> to_matrix(const BiProjective<A, B>& transform) noexcept;
+/// @}
 
 /// @}
 
@@ -249,6 +261,16 @@ Plane<To> Projective<From, To>::operator()(const Plane<From>& plane, Tag<Plane<T
         throw std::invalid_argument("Projective transform maps this plane to infinity");
     }
     return {dir_of(Vector<To>{normal}), -coefficients[3] / length};
+}
+
+template <class From, class To>
+constexpr Matrix<dimension_v<To> + 1, dimension_v<From> + 1> to_matrix(const Projective<From, To>& transform) noexcept {
+    return transform.matrix_;
+}
+
+template <class A, class B>
+constexpr Matrix<dimension_v<B> + 1, dimension_v<A> + 1> to_matrix(const BiProjective<A, B>& transform) noexcept {
+    return to_matrix(static_cast<const Projective<A, B>&>(transform));
 }
 
 }  // namespace spatia

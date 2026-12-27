@@ -143,11 +143,11 @@ TEST(ProjectiveTest, MapsLinesThroughAComposedCameraPose) {
 
 TEST(ProjectiveTest, MapsLinesIndependentlyOfHomographyScale) {
     const PerspectiveProjection<Space, Plane> projection{200, 200, 100, 60};
-    const auto matrix = projective(projection).to_matrix();
+    const auto homography = to_matrix(projective(projection));
     const auto line = line_through(Point<Space>{1, 0, -0.5}, dir_of(Vector<Space>{0.2, 0.1, 1}));
 
     for (const Scalar scale : {1e-200, -1.0, 1e200}) {
-        const Projective<Space, Plane> projective{scaled(matrix, scale)};
+        const Projective<Space, Plane> projective{scaled(homography, scale)};
         EXPECT_EQ(projective(line), projection(line)) << scale;
     }
 }
@@ -216,8 +216,8 @@ TEST(NarrowingConversionTest, AcceptsTransformsThatSatisfyTheNarrowerInvariant) 
 
     const Rotation<Space, OtherSpace> turn{rotation_z(from_degrees(90.0))};
     const auto only_rotation = as_rotation(rigid(turn));
-    EXPECT_THAT(only_rotation.to_matrix(), matrix_near(turn.to_matrix(), tolerance));
-    EXPECT_THAT(as_rotation(affine(turn)).to_matrix(), matrix_near(turn.to_matrix(), tolerance));
+    EXPECT_THAT(to_matrix(only_rotation), matrix_near(to_matrix(turn), tolerance));
+    EXPECT_THAT(to_matrix(as_rotation(affine(turn))), matrix_near(to_matrix(turn), tolerance));
 }
 
 TEST(NarrowingConversionTest, RejectsTransformsThatViolateTheNarrowerInvariant) {
@@ -242,7 +242,7 @@ TEST(NarrowingConversionTest, RejectsTransformsThatViolateTheNarrowerInvariant) 
     EXPECT_NO_THROW(static_cast<void>(as_translation(almost_rigid, 1e-5)));
     const Rigid<Space, OtherSpace> nudged{rotation_x(0.3), Point<OtherSpace>{1e-6, 0, 0}};
     EXPECT_THROW(static_cast<void>(as_rotation(nudged)), std::invalid_argument);
-    EXPECT_EQ(as_rotation(nudged, 1e-5).to_matrix(), nudged.rotation());
+    EXPECT_EQ(to_matrix(as_rotation(nudged, 1e-5)), nudged.rotation());
 }
 
 // Reflections are orthonormal, so only the sign of the determinant tells them apart from rotations.
@@ -270,9 +270,9 @@ TEST(NarrowingConversionTest, AcceptsRotationsWithNegativeOrZeroDiagonalEntries)
     const SquareMatrix<3> half_turn{-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0};
     const SquareMatrix<3> cycle_axes{0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0};
     const auto turn = rotation_x(from_degrees(35)) * rotation_z(from_degrees(110));
-    for (const auto& matrix : {half_turn, cycle_axes, turn}) {
-        const Affine<Space, OtherSpace> rotation{matrix, Vector<OtherSpace>{}};
-        EXPECT_THAT(as_rotation(rotation).to_matrix(), matrix_near(matrix, tolerance));
+    for (const auto& linear : {half_turn, cycle_axes, turn}) {
+        const Affine<Space, OtherSpace> rotation{linear, Vector<OtherSpace>{}};
+        EXPECT_THAT(to_matrix(as_rotation(rotation)), matrix_near(linear, tolerance));
     }
     const Affine<Plane, Plane> quarter_turn{SquareMatrix<2>{0.0, -1.0, 1.0, 0.0}, Vector<Plane>{}};
     EXPECT_NO_THROW(static_cast<void>(as_rigid(quarter_turn)));

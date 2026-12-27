@@ -85,16 +85,6 @@ class Rotation {
         : matrix_(assure<invariant::special_orthogonal>(
               matrix, "matrix", "Cannot create a Rotation (nearest_rotation_matrix fits inexact data)")) {}
 
-    /// Return the matrix mapping source coordinates to destination coordinates.
-    constexpr const Matrix<dimension, dimension>& to_matrix() const noexcept { return matrix_; }
-    /// Return a unit quaternion whose first nonzero component in (w, x, y, z) is positive.
-    /// @see @ref spatia::Quaternion "Quaternion" for the axis and half-angle convention.
-    Quaternion to_quaternion() const
-        requires(dimension == 3)
-    {
-        return detail::rotation_matrix_quaternion(matrix_);
-    }
-
     // The destination tag defaults, so each conversion is a single overload
     // that both plain calls and the transform graph can use.
     /// Rotate the position about the shared origin.
@@ -128,6 +118,9 @@ class Rotation {
         : matrix_(matrix) {}
 
     Constrained<Matrix<dimension, dimension>, invariant::special_orthogonal> matrix_;
+
+    template <class A, class B>
+    friend constexpr Matrix<dimension_v<A>, dimension_v<A>> to_matrix(const Rotation<A, B>&) noexcept;
 };
 
 /// @}
@@ -161,6 +154,8 @@ class Rotation {
 /// @par Related functions
 /// - Create with @ref spatia::rotation "rotation" followed by
 ///   @ref spatia::bidirectional "bidirectional".
+/// - Read the forward orientation with @ref spatia::to_matrix(const BiRotation<A, B>&) "to_matrix" and
+///   @ref spatia::to_quaternion(const BiRotation<A, B>&) "to_quaternion".
 /// - Swap the frames with @ref spatia::inverse "inverse".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 /// @see @ref spatia::Rotation for the forward mapping.
@@ -194,12 +189,35 @@ class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
 
     using Rotation<A, B>::operator();
     using Rotation<B, A>::operator();
-    using Rotation<A, B>::to_matrix;
-    using Rotation<A, B>::to_quaternion;
 
     /// Exchange the forward and reverse mappings while retaining both directions.
     constexpr BiRotation<B, A> inverse() const { return BiRotation<B, A>{static_cast<const Rotation<B, A>&>(*this)}; }
 };
+
+/// @name Exporting a rotation matrix (to_matrix)
+/// Return the matrix mapping source coordinates to destination coordinates. Its columns are the source axes in the
+/// destination frame. For a BiRotation this is the forward mapping, from A to B.
+/// @{
+template <class From, class To>
+constexpr Matrix<dimension_v<From>, dimension_v<From>> to_matrix(const Rotation<From, To>& rotation) noexcept;
+
+template <class A, class B>
+constexpr Matrix<dimension_v<A>, dimension_v<A>> to_matrix(const BiRotation<A, B>& rotation) noexcept;
+/// @}
+
+/// @name Exporting a quaternion (to_quaternion)
+/// Encode the 3D rotation as a unit quaternion. The first nonzero component in (w, x, y, z) is positive.
+/// For a BiRotation this is the forward mapping, from A to B.
+/// @see @ref spatia::Quaternion "Quaternion" for the axis and half-angle convention.
+/// @{
+template <class From, class To>
+    requires(dimension_v<From> == 3)
+Quaternion to_quaternion(const Rotation<From, To>& rotation);
+
+template <class A, class B>
+    requires(dimension_v<A> == 3)
+Quaternion to_quaternion(const BiRotation<A, B>& rotation);
+/// @}
 
 /// @}
 
@@ -220,6 +238,28 @@ Plane<To> Rotation<From, To>::operator()(const Plane<From>& plane, Tag<Plane<To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
 {
     return {(*this)(plane.normal()), plane.offset()};
+}
+
+template <class From, class To>
+constexpr Matrix<dimension_v<From>, dimension_v<From>> to_matrix(const Rotation<From, To>& rotation) noexcept {
+    return rotation.matrix_;
+}
+
+template <class A, class B>
+constexpr Matrix<dimension_v<A>, dimension_v<A>> to_matrix(const BiRotation<A, B>& rotation) noexcept {
+    return to_matrix(static_cast<const Rotation<A, B>&>(rotation));
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3)
+Quaternion to_quaternion(const Rotation<From, To>& rotation) {
+    return detail::rotation_matrix_quaternion(to_matrix(rotation));
+}
+
+template <class A, class B>
+    requires(dimension_v<A> == 3)
+Quaternion to_quaternion(const BiRotation<A, B>& rotation) {
+    return to_quaternion(static_cast<const Rotation<A, B>&>(rotation));
 }
 
 }  // namespace spatia
