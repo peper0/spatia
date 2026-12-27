@@ -413,8 +413,8 @@ or lies in it, the result is `std::nullopt`.
 | `dir_of(line)` | Direction along the *line*. |
 | `plane.normal()` | Unit normal to the *plane*. |
 | `reversed(dir)` | Direction opposite to direction *dir*. |
-| `to_dir<S>(angle)` | 2D direction at the signed *angle* from +X toward +Y. |
-| `to_dir(angles)` | 3D direction specified by *angles* of type `EulerZY<S>`. |
+| `dir<S>(angle)` | 2D direction at the signed *angle* from +X toward +Y. |
+| `dir(angles)` | 3D direction specified by *angles* of type `EulerZY<S>`. |
 
 ### `Line<S>`
 

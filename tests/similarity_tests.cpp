@@ -85,28 +85,28 @@ void expect_same_map(const auto& actual, const auto& expected) {
 
 // The forward map, its inverse and both halves of the bidirectional map agree with the affine equivalent.
 template <class From, class To>
-void expect_matches_affine(const auto& transform, const Affine<From, To>& affine) {
-    expect_same_map<From, To>(transform, affine);
-    expect_same_map<From, To>(to_affine(transform), affine);
-    expect_same_map<To, From>(inverse(transform), inverse(affine));
+void expect_matches_affine(const auto& transform, const Affine<From, To>& expected) {
+    expect_same_map<From, To>(transform, expected);
+    expect_same_map<From, To>(affine(transform), expected);
+    expect_same_map<To, From>(inverse(transform), inverse(expected));
 
-    const auto both_ways = to_bidirectional(transform);
-    expect_same_map<From, To>(both_ways, affine);
-    expect_same_map<To, From>(both_ways, inverse(affine));
-    expect_same_map<To, From>(inverse(both_ways), inverse(affine));
+    const auto both_ways = bidirectional(transform);
+    expect_same_map<From, To>(both_ways, expected);
+    expect_same_map<To, From>(both_ways, inverse(expected));
+    expect_same_map<To, From>(inverse(both_ways), inverse(expected));
 
     const auto point = sample_point<From>();
     EXPECT_THAT(both_ways(both_ways(point)), coordinates_near(point, tolerance));
-    EXPECT_THAT(to_projective(transform)(point), coordinates_near(affine(point), tolerance));
+    EXPECT_THAT(projective(transform)(point), coordinates_near(expected(point), tolerance));
 
     const auto graph = combine(both_ways);
-    EXPECT_THAT(graph.template to<Point<To>>(point), coordinates_near(affine(point), tolerance));
-    EXPECT_THAT(graph.template to<Point<From>>(affine(point)), coordinates_near(point, tolerance));
+    EXPECT_THAT(graph.template to<Point<To>>(point), coordinates_near(expected(point), tolerance));
+    EXPECT_THAT(graph.template to<Point<From>>(expected(point)), coordinates_near(point, tolerance));
 }
 
 Similarity<A3, B3> sample_similarity() {
-    return make_similarity(Point<B3>{1.0, 2.0, 3.0},
-                           EulerZYX<A3, B3>{from_degrees(30.0), from_degrees(-20.0), from_degrees(50.0)}, 2.5);
+    return similarity(Point<B3>{1.0, 2.0, 3.0},
+                      EulerZYX<A3, B3>{from_degrees(30.0), from_degrees(-20.0), from_degrees(50.0)}, 2.5);
 }
 
 TEST(ScalingTest, MatchesAffine) {
@@ -120,7 +120,7 @@ TEST(ScalingTest, RejectsFactorsThatAreNotPositiveAndFinite) {
     for (const double factor : {0.0, -0.0, -2.0, Limits::infinity(), Limits::quiet_NaN()}) {
         EXPECT_THROW((Scaling<A2, B2>{factor}), std::invalid_argument) << factor;
         EXPECT_THROW((BiScaling<A2, B2>{factor}), std::invalid_argument) << factor;
-        EXPECT_THROW((make_similarity<A2>(Point<B2>{}, Angle{}, factor)), std::invalid_argument) << factor;
+        EXPECT_THROW((similarity<A2>(Point<B2>{}, Angle{}, factor)), std::invalid_argument) << factor;
     }
     EXPECT_THROW(static_cast<void>(inverse(Scaling<A2, B2>{Limits::denorm_min()})), std::invalid_argument);
 }
@@ -129,12 +129,12 @@ TEST(ScalingTest, WorksInConstantExpressions) {
     constexpr Scaling<A2, B2> scaling{2.0};
     static_assert(scaling(Point<A2>{1.0, 3.0}) == Point<B2>{2.0, 6.0});
     static_assert(inverse(scaling).factor() == 0.5);
-    constexpr Similarity<A2, B2> similarity = to_similarity(scaling);
-    static_assert(similarity.scale() == 2.0 && !similarity.reverses_orientation());
+    constexpr Similarity<A2, B2> widened = similarity(scaling);
+    static_assert(widened.scale() == 2.0 && !widened.reverses_orientation());
 }
 
 TEST(AxisScalingTest, ScalesNormalsByTheReciprocalFactors) {
-    const auto scaling = make_axis_scaling<A3, B3>(Vec<3>{2.0, 4.0, 1.0});
+    const auto scaling = axis_scaling<A3, B3>(Vec<3>{2.0, 4.0, 1.0});
     static_assert(std::same_as<decltype(scaling), const Affine<A3, B3>>);
     EXPECT_THAT(scaling(Point<A3>{1.0, 1.0, 1.0}), coordinates_near(Point<B3>{2.0, 4.0, 1.0}, tolerance));
     expect_same(scaling(dir_of(Vector<A3>{1.0, 1.0, 0.0})), dir_of(Vector<B3>{1.0, 2.0, 0.0}));
@@ -146,12 +146,13 @@ TEST(AxisScalingTest, ScalesNormalsByTheReciprocalFactors) {
 }
 
 TEST(AxisScalingTest, NegativeFactorReversesAnAxis) {
-    const auto flip = make_axis_scaling<A2, B2>(Vec<2>{1.0, -1.0});
-    expect_same_map<A2, B2>(flip, make_reflection<A2>(line_through(Point<B2>{0.0, 0.0}, dir_of(Vector<B2>{1.0, 0.0}))));
+    const auto flip = axis_scaling<A2, B2>(Vec<2>{1.0, -1.0});
+    expect_same_map<A2, B2>(flip,
+                            reflection_across<A2>(line_through(Point<B2>{0.0, 0.0}, dir_of(Vector<B2>{1.0, 0.0}))));
 }
 
 TEST(AxisScalingTest, ZeroFactorFlattensAndHasNoInverse) {
-    const auto flatten = make_axis_scaling<A3, B3>(Vec<3>{1.0, 1.0, 0.0});
+    const auto flatten = axis_scaling<A3, B3>(Vec<3>{1.0, 1.0, 0.0});
     EXPECT_THAT(flatten(Point<A3>{1.0, 2.0, 3.0}), coordinates_near(Point<B3>{1.0, 2.0, 0.0}, tolerance));
     EXPECT_THAT(flatten(Vector<A3>{0.0, 0.0, 3.0}), coordinates_near(Vector<B3>{0.0, 0.0, 0.0}, tolerance));
     expect_same(flatten(dir_of(Vector<A3>{1.0, 0.0, 1.0})), dir_of(Vector<B3>{1.0, 0.0, 0.0}));
@@ -161,13 +162,13 @@ TEST(AxisScalingTest, ZeroFactorFlattensAndHasNoInverse) {
     EXPECT_THROW(static_cast<void>(flatten(line_through(Point<A3>{1.0, 0.0, 0.0}, collapsing))), std::invalid_argument);
     EXPECT_THROW(static_cast<void>(flatten(xy_plane<A3>(1.0))), std::invalid_argument);
     EXPECT_THROW(static_cast<void>(inverse(flatten)), std::invalid_argument);
-    EXPECT_THROW(static_cast<void>(to_bidirectional(flatten)), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(bidirectional(flatten)), std::invalid_argument);
 }
 
 TEST(ReflectionTest, ReflectsAcrossALineThatMissesTheOrigin) {
     // Across x = 2
     const auto mirror = line_through(Point<B2>{2.0, 0.0}, dir_of(Vector<B2>{0.0, 1.0}));
-    const auto reflection = make_reflection<A2>(mirror);
+    const auto reflection = reflection_across<A2>(mirror);
     static_assert(std::same_as<decltype(reflection), const Reflection<A2, B2>>);
     EXPECT_THAT(reflection(Point<A2>{5.0, 7.0}), coordinates_near(Point<B2>{-1.0, 7.0}, tolerance));
     EXPECT_THAT(reflection(Point<A2>{2.0, 3.0}), coordinates_near(Point<B2>{2.0, 3.0}, tolerance));
@@ -178,7 +179,7 @@ TEST(ReflectionTest, ReflectsAcrossALineThatMissesTheOrigin) {
 TEST(ReflectionTest, ReflectsAcrossAPlaneThatMissesTheOrigin) {
     // Across x + y = 2, which exchanges x and y up to sign.
     const auto mirror = plane_through(Point<B3>{2.0, 0.0, 0.0}, dir_of(Vector<B3>{1.0, 1.0, 0.0}));
-    const auto reflection = make_reflection<A3>(mirror);
+    const auto reflection = reflection_across<A3>(mirror);
     expect_matches_affine(reflection,
                           Affine<A3, B3>{Matrix<3, 3>{0, -1, 0, -1, 0, 0, 0, 0, 1}, Vector<B3>{2.0, 2.0, 0.0}});
 }
@@ -186,19 +187,19 @@ TEST(ReflectionTest, ReflectsAcrossAPlaneThatMissesTheOrigin) {
 TEST(ReflectionTest, IgnoresTheOrientationOfTheMirror) {
     const auto normal = dir_of(Vector<B3>{1.0, 2.0, 3.0});
     const Point<B3> on_mirror{1.0, 1.0, 1.0};
-    expect_same_map<A3, B3>(make_reflection<A3>(plane_through(on_mirror, normal)),
-                            make_reflection<A3>(plane_through(on_mirror, reversed(normal))));
+    expect_same_map<A3, B3>(reflection_across<A3>(plane_through(on_mirror, normal)),
+                            reflection_across<A3>(plane_through(on_mirror, reversed(normal))));
 }
 
 TEST(ReflectionTest, TwoReflectionsGiveARigidMotion) {
-    const auto first = make_reflection<A2>(line_through(Point<B2>{1.0, 0.0}, dir_of(Vector<B2>{0.0, 1.0})));
-    const auto parallel = make_reflection<B2>(line_through(Point<C2>{3.0, 0.0}, dir_of(Vector<C2>{0.0, 1.0})));
+    const auto first = reflection_across<A2>(line_through(Point<B2>{1.0, 0.0}, dir_of(Vector<B2>{0.0, 1.0})));
+    const auto parallel = reflection_across<B2>(line_through(Point<C2>{3.0, 0.0}, dir_of(Vector<C2>{0.0, 1.0})));
     const Rigid<A2, C2> shift = first | parallel;
     // Parallel mirrors translate by twice their distance.
     EXPECT_THAT(as_translation(shift).translation(), coordinates_near(Vector<C2>{4.0, 0.0}, tolerance));
 
-    const auto diagonal = make_reflection<B2>(line_through(Point<C2>{1.0, 0.0}, dir_of(Vector<C2>{1.0, 1.0})));
-    const BiRigid<A2, C2> turn = to_bidirectional(diagonal) * to_bidirectional(first);
+    const auto diagonal = reflection_across<B2>(line_through(Point<C2>{1.0, 0.0}, dir_of(Vector<C2>{1.0, 1.0})));
+    const BiRigid<A2, C2> turn = bidirectional(diagonal) * bidirectional(first);
     // Mirrors at 45 degrees give a quarter turn about their intersection.
     EXPECT_THAT(turn(Point<A2>{1.0, 0.0}), coordinates_near(Point<C2>{1.0, 0.0}, tolerance));
     EXPECT_THAT(turn(Vector<A2>{1.0, 0.0}), coordinates_near(Vector<C2>{0.0, -1.0}, tolerance));
@@ -206,52 +207,52 @@ TEST(ReflectionTest, TwoReflectionsGiveARigidMotion) {
 
 TEST(SimilarityTest, MatchesAffine) {
     // A quarter turn, twice the units and an offset
-    expect_matches_affine(make_similarity<A2>(Point<B2>{10.0, 20.0}, from_degrees(90.0), 2.0),
+    expect_matches_affine(similarity<A2>(Point<B2>{10.0, 20.0}, from_degrees(90.0), 2.0),
                           Affine<A2, B2>{Matrix<2, 2>{0.0, -2.0, 2.0, 0.0}, Vector<B2>{10.0, 20.0}});
 
-    const auto similarity = sample_similarity();
-    const auto rotation = make_rotation(EulerZYX<A3, B3>{from_degrees(30.0), from_degrees(-20.0), from_degrees(50.0)});
-    Matrix<3, 3> linear = rotation.to_matrix();
+    const auto sample = sample_similarity();
+    const auto turn = rotation(EulerZYX<A3, B3>{from_degrees(30.0), from_degrees(-20.0), from_degrees(50.0)});
+    Matrix<3, 3> linear = turn.to_matrix();
     for (std::size_t row = 0; row < 3; ++row) {
         for (std::size_t column = 0; column < 3; ++column) {
             linear(row, column) *= 2.5;
         }
     }
-    const Affine<A3, B3> affine{linear, Vector<B3>{1.0, 2.0, 3.0}};
-    expect_matches_affine(similarity, affine);
-    expect_same_map<A3, B3>(make_similarity<A3>(Point<B3>{1.0, 2.0, 3.0}, to_quaternion(rotation), 2.5), affine);
+    const Affine<A3, B3> expected{linear, Vector<B3>{1.0, 2.0, 3.0}};
+    expect_matches_affine(sample, expected);
+    expect_same_map<A3, B3>(similarity<A3>(Point<B3>{1.0, 2.0, 3.0}, to_quaternion(turn), 2.5), expected);
 }
 
 TEST(SimilarityTest, KeepsAReflection) {
-    const auto mirror = make_reflection<A3>(plane_through(Point<B3>{0.0, 0.0, 2.0}, sample_dir<B3>()));
+    const auto mirror = reflection_across<A3>(plane_through(Point<B3>{0.0, 0.0, 2.0}, sample_dir<B3>()));
     const auto scaling = Scaling<B3, C3>{3.0};
     const Similarity<A3, C3> product = mirror | scaling;
     EXPECT_TRUE(product.reverses_orientation());
     EXPECT_FALSE(sample_similarity().reverses_orientation());
-    expect_matches_affine(product, to_affine(scaling) * to_affine(mirror));
+    expect_matches_affine(product, affine(scaling) * affine(mirror));
 }
 
 TEST(SimilarityTest, NarrowsOnlyCompatibleMaps) {
-    const auto similarity = sample_similarity();
-    const auto restored = as_similarity(to_affine(similarity));
-    EXPECT_NEAR(restored.scale(), similarity.scale(), tolerance);
-    EXPECT_THAT(restored.orthogonal(), matrix_near(similarity.orthogonal(), tolerance));
+    const auto sample = sample_similarity();
+    const auto restored = as_similarity(affine(sample));
+    EXPECT_NEAR(restored.scale(), sample.scale(), tolerance);
+    EXPECT_THAT(restored.orthogonal(), matrix_near(sample.orthogonal(), tolerance));
 
     // The tolerance is relative to the scale.
     const Affine<A3, B3> tiny{Matrix<3, 3>{1e-12, 0, 0, 0, 1e-12, 0, 0, 0, 2e-12}, Vector<B3>{}};
     EXPECT_THROW(static_cast<void>(as_similarity(tiny)), std::invalid_argument);
-    EXPECT_DOUBLE_EQ(as_similarity(to_affine(Scaling<A3, B3>{1e-12})).scale(), 1e-12);
+    EXPECT_DOUBLE_EQ(as_similarity(affine(Scaling<A3, B3>{1e-12})).scale(), 1e-12);
 
-    const auto axis_scaling = make_axis_scaling<A3, B3>(Vec<3>{1.0, 2.0, 1.0});
-    EXPECT_THROW(static_cast<void>(as_similarity(axis_scaling)), std::invalid_argument);
-    const auto zero = make_axis_scaling<A3, B3>(Vec<3>{0.0, 0.0, 0.0});
+    const auto stretched = axis_scaling<A3, B3>(Vec<3>{1.0, 2.0, 1.0});
+    EXPECT_THROW(static_cast<void>(as_similarity(stretched)), std::invalid_argument);
+    const auto zero = axis_scaling<A3, B3>(Vec<3>{0.0, 0.0, 0.0});
     EXPECT_THROW(static_cast<void>(as_similarity(zero)), std::invalid_argument);
 
-    const auto pose = make_rigid<A2>(Point<B2>{1.0, 2.0}, from_degrees(30.0));
-    expect_same_map<A2, B2>(as_rigid(to_similarity(pose)), pose);
-    EXPECT_THROW(static_cast<void>(as_rigid(similarity)), std::invalid_argument);
-    const auto mirror = make_reflection<A3>(xy_plane<B3>());
-    EXPECT_THROW(static_cast<void>(as_rigid(to_similarity(mirror))), std::invalid_argument);
+    const auto pose = rigid<A2>(Point<B2>{1.0, 2.0}, from_degrees(30.0));
+    expect_same_map<A2, B2>(as_rigid(similarity(pose)), pose);
+    EXPECT_THROW(static_cast<void>(as_rigid(sample)), std::invalid_argument);
+    const auto mirror = reflection_across<A3>(xy_plane<B3>());
+    EXPECT_THROW(static_cast<void>(as_rigid(similarity(mirror))), std::invalid_argument);
 }
 
 // Checks the result types of the product and its bidirectional version, and that they apply `ab` before `bc`.
@@ -260,7 +261,7 @@ void expect_product(const auto& ab, const auto& bc) {
     const auto ac = bc * ab;
     static_assert(std::same_as<decltype(ac), const Expected>);
     static_assert(std::same_as<decltype(ab | bc), Expected>);
-    const auto bi_ac = to_bidirectional(bc) * to_bidirectional(ab);
+    const auto bi_ac = bidirectional(bc) * bidirectional(ab);
     static_assert(std::same_as<decltype(bi_ac), const BiExpected>);
 
     const auto point = sample_point<A2>();
@@ -273,23 +274,23 @@ void expect_product(const auto& ab, const auto& bc) {
 
 template <class S, class D>
 auto reflection() {
-    return make_reflection<S>(line_through(Point<D>{1.0, 2.0}, dir_of(Vector<D>{1.0, 3.0})));
+    return reflection_across<S>(line_through(Point<D>{1.0, 2.0}, dir_of(Vector<D>{1.0, 3.0})));
 }
 template <class S, class D>
 auto rotation() {
-    return make_rotation<S, D>(from_degrees(25.0));
+    return rotation<S, D>(from_degrees(25.0));
 }
 template <class S, class D>
 auto translation() {
-    return make_translation<S>(Point<D>{4.0, -2.0});
+    return translation<S>(Point<D>{4.0, -2.0});
 }
 template <class S, class D>
 auto rigid() {
-    return make_rigid<S>(Point<D>{4.0, -2.0}, from_degrees(25.0));
+    return rigid<S>(Point<D>{4.0, -2.0}, from_degrees(25.0));
 }
 template <class S, class D>
 auto similarity() {
-    return make_similarity<S>(Point<D>{4.0, -2.0}, from_degrees(25.0), 3.0);
+    return similarity<S>(Point<D>{4.0, -2.0}, from_degrees(25.0), 3.0);
 }
 template <class S, class D>
 auto affine() {
@@ -378,9 +379,9 @@ TEST(CompositionTest, RejectsMismatchedFrames) {
 }
 
 TEST(GraphTest, TraversesEveryKindBothWays) {
-    const auto mirror = to_bidirectional(make_reflection<A3>(xy_plane<B3>(1.0)));
-    const auto map = to_bidirectional(
-        make_similarity<B3>(Point<C3>{5.0, 0.0, 0.0}, EulerZYX<B3, C3>{from_degrees(90.0), Angle{}, Angle{}}, 2.0));
+    const auto mirror = bidirectional(reflection_across<A3>(xy_plane<B3>(1.0)));
+    const auto map = bidirectional(
+        similarity<B3>(Point<C3>{5.0, 0.0, 0.0}, EulerZYX<B3, C3>{from_degrees(90.0), Angle{}, Angle{}}, 2.0));
     const auto graph = combine(mirror, map);
 
     const Point<A3> start{1.0, 2.0, 3.0};
@@ -399,7 +400,7 @@ SquareMatrix<4> homography() {
 
 TEST(BiProjectiveTest, MapsBothWays) {
     const Projective<A3, B3> forward{homography()};
-    const auto both_ways = to_bidirectional(forward);
+    const auto both_ways = bidirectional(forward);
     static_assert(std::same_as<decltype(both_ways), const BiProjective<A3, B3>>);
 
     const auto point = sample_point<A3>();
@@ -417,7 +418,7 @@ TEST(BiProjectiveTest, MapsBothWays) {
     EXPECT_NEAR(dot(both_ways(point) - Point<B3>{}, to_vector(image_plane.normal())), image_plane.offset(), tolerance);
     expect_same(both_ways(image_plane), plane);
 
-    const auto graph = combine(both_ways, to_bidirectional(Scaling<B3, C3>{2.0}));
+    const auto graph = combine(both_ways, bidirectional(Scaling<B3, C3>{2.0}));
     EXPECT_THAT(graph.to<Point<A3>>(graph.to<Point<C3>>(point)), coordinates_near(point, tolerance));
 }
 
@@ -433,7 +434,7 @@ TEST(BiProjectiveTest, RejectsSingularMatricesOfAnyScale) {
             }
         }
         EXPECT_THROW((BiProjective<A3, B3>{singular}), std::invalid_argument) << scale;
-        EXPECT_THROW(static_cast<void>(to_bidirectional(Projective<A3, B3>{singular})), std::invalid_argument);
+        EXPECT_THROW(static_cast<void>(bidirectional(Projective<A3, B3>{singular})), std::invalid_argument);
         const BiProjective<A3, B3> both_ways{regular};
         EXPECT_THAT(both_ways(both_ways(sample_point<A3>())), coordinates_near(sample_point<A3>(), tolerance));
     }
@@ -444,11 +445,11 @@ TEST(BiProjectiveTest, RejectsSingularMatricesOfAnyScale) {
 TEST(BiProjectiveTest, AcceptsUnevenUnits) {
     // A tiny linear part next to a large offset is still invertible.
     const Affine<A3, B3> affine{Matrix<3, 3>{1e-9, 0, 0, 0, 1e-9, 0, 0, 0, 1e-9}, Vector<B3>{1e9, 0.0, 0.0}};
-    EXPECT_NO_THROW(static_cast<void>(to_bidirectional(to_projective(affine))));
+    EXPECT_NO_THROW(static_cast<void>(bidirectional(projective(affine))));
 }
 
 template <class T>
-concept Reversible = requires(const T& transform) { to_bidirectional(transform); };
+concept Reversible = requires(const T& transform) { bidirectional(transform); };
 
 TEST(BiProjectiveTest, ExcludesDimensionChangingMaps) {
     static_assert(Reversible<Projective<A3, B3>>);

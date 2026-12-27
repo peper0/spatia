@@ -248,9 +248,9 @@ TEST(MatrixInvariant, CompositionAcceptsProductsBeyondTheImportTolerance) {
     const auto product = ab * ba * ab;
     EXPECT_FALSE(is_valid(product));
     EXPECT_THROW((Rotation<A, B>{product.to_matrix()}), std::invalid_argument);
-    EXPECT_NO_THROW(static_cast<void>(to_bidirectional(inverse(product))));
-    EXPECT_NO_THROW(static_cast<void>(inverse(to_rigid(product) * to_rigid(ba))));
-    EXPECT_NO_THROW(static_cast<void>(inverse(to_similarity(product) * Scaling<B, A>{2})));
+    EXPECT_NO_THROW(static_cast<void>(bidirectional(inverse(product))));
+    EXPECT_NO_THROW(static_cast<void>(inverse(rigid(product) * rigid(ba))));
+    EXPECT_NO_THROW(static_cast<void>(inverse(similarity(product) * Scaling<B, A>{2})));
 }
 
 TEST(MatrixInvariant, NarrowingASimilarityComparesTheScaleOnly) {
@@ -357,11 +357,11 @@ TEST(FiniteInput, RejectsInvalidCoefficientsAndOffsetsAtConstruction) {
         EXPECT_THROW((BiRigid<A, B>{m, B::Point{}}), std::invalid_argument);
         EXPECT_THROW((BiSimilarity<A, B>{B::Point{}, m, 1}), std::invalid_argument);
         EXPECT_THROW((BiTranslation<A, B>{B::Vector{0, bad, 0}}), std::invalid_argument);
-        EXPECT_THROW((make_axis_scaling<A, B>(Vec<3>{1, 1, bad})), std::invalid_argument);
+        EXPECT_THROW((axis_scaling<A, B>(Vec<3>{1, 1, bad})), std::invalid_argument);
         const B::Point origin{0, 0, bad};
-        EXPECT_THROW(make_translation<A>(origin), std::invalid_argument);
-        EXPECT_THROW(make_rigid<A>(origin, Quaternion{1, 0, 0, 0}), std::invalid_argument);
-        EXPECT_THROW(make_similarity<A>(origin, Quaternion{1, 0, 0, 0}, 2), std::invalid_argument);
+        EXPECT_THROW(translation<A>(origin), std::invalid_argument);
+        EXPECT_THROW(rigid<A>(origin, Quaternion{1, 0, 0, 0}), std::invalid_argument);
+        EXPECT_THROW(similarity<A>(origin, Quaternion{1, 0, 0, 0}, 2), std::invalid_argument);
         EXPECT_THROW((Reflection<Image, Picture>{dir_of(Picture::Vector{1, 0}), bad}), std::invalid_argument);
         EXPECT_THROW((BiReflection<A, B>{dir_of(B::Vector{1, 0, 0}), bad}), std::invalid_argument);
         EXPECT_THROW((BiScaling<A, B>{bad}), std::invalid_argument);
@@ -377,15 +377,15 @@ TEST(FiniteInput, RejectsInvalidCoefficientsAndOffsetsAtConstruction) {
 TEST(FiniteInput, RejectsInvalidDirectionsAnglesAndNorms) {
     for (Scalar bad : {nan_value, infinity, -infinity}) {
         const Angle angle = from_radians(bad);
-        EXPECT_THROW((make_rotation<Image, Picture>(angle)), std::invalid_argument);
+        EXPECT_THROW((rotation<Image, Picture>(angle)), std::invalid_argument);
         EXPECT_THROW(rotation_y(angle), std::invalid_argument);
-        EXPECT_THROW(to_dir<Image>(angle), std::invalid_argument);
-        EXPECT_THROW(to_dir(EulerZY<A>{Angle{}, angle}), std::invalid_argument);
+        EXPECT_THROW(dir<Image>(angle), std::invalid_argument);
+        EXPECT_THROW(dir(EulerZY<A>{Angle{}, angle}), std::invalid_argument);
         EulerZYX<A, B> angles{};
         validate(angles);
         angles.z() = angle;
-        EXPECT_THROW(make_rotation(angles), std::invalid_argument);
-        EXPECT_THROW((make_rotation<A, B>(Quaternion{bad, 0, 0, 1})), std::invalid_argument);
+        EXPECT_THROW(rotation(angles), std::invalid_argument);
+        EXPECT_THROW((rotation<A, B>(Quaternion{bad, 0, 0, 1})), std::invalid_argument);
         EXPECT_THROW(dir_of(A::Vector{bad, 0, 0}), std::invalid_argument);
         EXPECT_THROW(line_through(A::Point{1, 2, bad}, dir_of(A::Vector{1, 0, 0})), std::invalid_argument);
         EXPECT_THROW(xy_plane<A>(bad), std::invalid_argument);

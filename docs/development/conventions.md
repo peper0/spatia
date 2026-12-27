@@ -67,17 +67,18 @@ and the factory constructs the direction.
 coordinate construction for points and vectors, meaningful default
 construction, copying and moving.
 
-**Planned** ([#14], [#18], [#42]) — Name the result first in
-snake_case. Add a qualifier only when it clarifies a geometric relation.
-These examples show the target API as `make_*` and `to_*` functions migrate.
+Name functions after their result, in snake_case. Add `to_` when turning an
+object into plain data that its type no longer protects.
+**Planned** ([#18], [#42]): `to_rotation_matrix`, `*_of(pose)` and `try_as_*`.
 
 | Intent | Naming pattern (*placeholders*) | Examples | Contract |
 | --- | --- | --- | --- |
 | Construct from geometry | *result*(…) | `rigid(origin, axes)`, `similarity(origin, axes, 2)` | Build a new object from its defining parts. |
 | Construct from algebra | *result*(…) | `rotation<Camera, World>(q)` | Give raw data a geometric meaning and explicit frames. |
+| Construct from a representation | *result*(…) | `rotation(angles)`, `dir(angles)` | Take the frames from the representation. |
 | Widen | *result*(…) | `rigid(r)`, `affine(pose)` | Preserve the mapping in a more general family. |
-| Change representation | *result*(…) | `rotation_matrix(r)`, `rotation(axes)` | Preserve geometric meaning and frame tags. |
-| Export raw data | *result*(…) | `matrix(r)`, `quaternion(camera_rotation)` | Explicitly drop frame tags. |
+| Change representation | to\_*result*(x) | `to_euler_zyx(r)`, `to_rotation_matrix(r)` | Preserve geometric meaning and frame tags. |
+| Export raw data | to\_*result*(x) | `to_matrix(r)`, `to_quaternion(camera_rotation)` | Explicitly drop frame tags. |
 | Construct by relation | *result*\_*relation*(…) | `line_through(a, b)`, `rotation_around_x(roll)` | State how the inputs define the result. |
 | Extract a component | *component*\_of(x) | `origin_of(pose)`, `orientation_of(pose)` | Return only the named part. |
 | Checked narrowing, throwing | as\_*result*(x) | `as_rotation(pose)` | Return `T` on success. Throw `std::invalid_argument` on failure. |
@@ -87,9 +88,9 @@ Both narrowing forms check whether the **whole** mapping fits the target
 type `T` within the same tolerance.
 
 Change representations through the geometric object. In 3D,
-`euler_zyx(rotation(camera_axes))` converts a framed matrix to Euler angles.
+`to_euler_zyx(rotation(camera_axes))` converts a framed matrix to Euler angles.
 Require explicit export to drop frame tags. For example,
-`matrix(rotation<Camera, World>(q))` gives the quaternion a geometric
+`to_matrix(rotation<Camera, World>(q))` gives the quaternion a geometric
 interpretation before exporting an unframed matrix.
 
 **Planned** ([#18], [#43]) — An offset changes whether a pose qualifies
@@ -97,7 +98,7 @@ as a rotation. Its orientation can always be extracted.
 
 ```cpp
 auto r = rotation<Body, World>(90_deg);
-auto axes = rotation_matrix(r);
+auto axes = to_rotation_matrix(r);
 auto pose = rigid(Point<World>{10, 20}, axes);
 
 orientation_of(pose);        // The axes still describe a quarter turn.
@@ -227,7 +228,7 @@ be normalized.
 Reject non-finite inputs when constructing a transform, even after earlier
 validation. Keep assertions for internal preconditions. For example, after
 editing an Euler angle, `is_valid(angles)` can flag a bad sample and
-`make_rotation(angles)` must still check the angles it receives.
+`rotation(angles)` must still check the angles it receives.
 
 Use one criterion per invariant across validation, construction and
 narrowing. For example, `Rotation<A, B>{m}` accepts `m` exactly when

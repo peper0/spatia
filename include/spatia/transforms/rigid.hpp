@@ -48,13 +48,12 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp rigid
 ///
 /// @par Related functions
-/// - Create with @ref spatia::make_rigid "make_rigid", @ref spatia::to_rigid "to_rigid" or
-///   @ref spatia::as_rigid "as_rigid".
-/// - Convert with @ref spatia::to_similarity "to_similarity", @ref spatia::to_affine "to_affine" and
-///   @ref spatia::to_projective "to_projective".
+/// - Create with @ref spatia::rigid "rigid" or @ref spatia::as_rigid "as_rigid".
+/// - Convert with @ref spatia::similarity "similarity", @ref spatia::affine "affine" and
+///   @ref spatia::projective "projective".
 /// - Narrow to a pure rotation or translation with @ref spatia::as_rotation "as_rotation" and
 ///   @ref spatia::as_translation "as_translation".
-/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::bidirectional "bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Rigid {
@@ -76,13 +75,13 @@ class Rigid {
 
     /// Use identity rotation and coincident origins.
     constexpr Rigid() : rotation_(identity_matrix<dimension>()) {}
-    /// Low-level, prefer @ref spatia::make_rigid "make_rigid" unless you already have a rotation matrix.
+    /// Low-level, prefer @ref spatia::rigid "rigid" unless you already have a rotation matrix.
     ///
     /// Supply a proper rotation and the source origin in the destination frame. The matrix must meet the same
     /// requirements as in @ref spatia::Rotation "Rotation".
     /// These functions are usually a better choice.
-    /// - @ref spatia::make_rigid "make_rigid" takes the source origin and an angle in 2D, a quaternion or Euler angles.
-    /// - @ref spatia::to_rigid "to_rigid" converts a rotation or a translation.
+    /// - @ref spatia::rigid "rigid" takes the source origin and an angle in 2D, a quaternion or Euler angles.
+    ///   It also converts a rotation or a translation.
     /// - @ref spatia::as_rigid "as_rigid" converts an affine transform.
     ///
     /// Combine a separate rotation and translation with `|` or `*`.
@@ -176,8 +175,8 @@ class Rigid {
 /// @f]
 ///
 /// @par Related functions
-/// - Create with @ref spatia::make_rigid "make_rigid" followed by
-///   @ref spatia::to_bidirectional "to_bidirectional".
+/// - Create with @ref spatia::rigid "rigid" followed by
+///   @ref spatia::bidirectional "bidirectional".
 /// - Swap the frames with @ref spatia::inverse "inverse".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 /// @see @ref spatia::Rigid for the forward mapping.
@@ -201,7 +200,7 @@ class BiRigid : public Rigid<A, B>, public Rigid<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     constexpr BiRigid() : BiRigid(Rigid<A, B>{}) {}
-    /// Low-level, prefer @ref spatia::make_rigid "make_rigid" with @ref spatia::to_bidirectional "to_bidirectional".
+    /// Low-level, prefer @ref spatia::rigid "rigid" with @ref spatia::bidirectional "bidirectional".
     ///
     /// Supply a proper rotation from A to B and the A origin in B. The reverse motion follows from them.
     /// @throws std::invalid_argument If the matrix is not a proper rotation or a coordinate is non-finite.

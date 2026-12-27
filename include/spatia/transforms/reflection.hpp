@@ -27,10 +27,10 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp reflection
 ///
 /// @par Related functions
-/// - Create with @ref spatia::make_reflection "make_reflection".
-/// - Convert with @ref spatia::to_similarity "to_similarity", @ref spatia::to_affine "to_affine" and
-///   @ref spatia::to_projective "to_projective".
-/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Create with @ref spatia::reflection_across "reflection_across".
+/// - Convert with @ref spatia::similarity "similarity", @ref spatia::affine "affine" and
+///   @ref spatia::projective "projective".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::bidirectional "bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Reflection {
@@ -51,7 +51,7 @@ class Reflection {
                       If<dimension == 3, TransformSpec<Plane<To>, Plane<From>>>>;
 
     /// Set the unit normal of the mirror and its signed distance along the normal from the origin.
-    /// To use a mirror given as a line or a plane, call @ref spatia::make_reflection "make_reflection" instead.
+    /// To use a mirror given as a line or a plane, call @ref spatia::reflection_across "reflection_across" instead.
     /// @throws std::invalid_argument If the offset is non-finite.
     constexpr Reflection(Dir<To> normal, Scalar offset) : normal_(normal), offset_(offset) { validate(offset_); }
 
@@ -91,18 +91,18 @@ class Reflection {
     Scalar offset_;
 };
 
-/// @name Constructing a reflection (make_reflection)
+/// @name Constructing a reflection (reflection_across)
 /// Reflect across a line in 2D or a plane in 3D. Points on the mirror have the same coordinates in both frames.
 /// The orientation of the mirror does not affect the result. The destination frame follows from the mirror.
 /// @snippet{trimleft} examples.cpp reflection
 /// @{
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
-Reflection<From, To> make_reflection(const Line<To>& mirror);
+Reflection<From, To> reflection_across(const Line<To>& mirror);
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-constexpr Reflection<From, To> make_reflection(const Plane<To>& mirror);
+constexpr Reflection<From, To> reflection_across(const Plane<To>& mirror);
 /// @}
 
 /// @}
@@ -115,8 +115,8 @@ constexpr Reflection<From, To> make_reflection(const Plane<To>& mirror);
 /// Both directions use the same mirror.
 ///
 /// @par Related functions
-/// - Create with @ref spatia::make_reflection "make_reflection" followed by
-///   @ref spatia::to_bidirectional "to_bidirectional".
+/// - Create with @ref spatia::reflection_across "reflection_across" followed by
+///   @ref spatia::bidirectional "bidirectional".
 /// - Swap the frames with @ref spatia::inverse "inverse".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 /// @see @ref spatia::Reflection for the forward mapping.
@@ -170,7 +170,7 @@ Plane<To> Reflection<From, To>::operator()(const Plane<From>& plane, Tag<Plane<T
 
 template <class From, class To>
     requires(dimension_v<From> == 2 && dimension_v<To> == 2)
-Reflection<From, To> make_reflection(const Line<To>& mirror) {
+Reflection<From, To> reflection_across(const Line<To>& mirror) {
     const Vector<To> along = to_vector(dir_of(mirror));
     const Dir<To> normal = dir_of(Vector<To>{-along.dy(), along.dx()});
     return {normal, dot(closest_point_to_origin(mirror) - Point<To>{}, to_vector(normal))};
@@ -178,7 +178,7 @@ Reflection<From, To> make_reflection(const Line<To>& mirror) {
 
 template <class From, class To>
     requires(dimension_v<From> == 3 && dimension_v<To> == 3)
-constexpr Reflection<From, To> make_reflection(const Plane<To>& mirror) {
+constexpr Reflection<From, To> reflection_across(const Plane<To>& mirror) {
     return {mirror.normal(), mirror.offset()};
 }
 

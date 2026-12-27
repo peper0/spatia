@@ -11,11 +11,11 @@ struct Image { static constexpr std::size_t dimension = 2; };
 
 ## Translations
 
-Suppose the axes of the two frames are aligned and the cropped image starts at (2, 3) in the image. `make_translation<From>` takes the origin of `From` expressed in `To`.
+Suppose the axes of the two frames are aligned and the cropped image starts at (2, 3) in the image. `translation<From>` takes the origin of `From` expressed in `To`.
 
 ```cpp
 // Translation<CroppedImage, Image>
-auto crop_to_image = make_translation<CroppedImage>(Point<Image>{2, 3});
+auto crop_to_image = translation<CroppedImage>(Point<Image>{2, 3});
 ```
 
 Call the transformation like a function, or pipe a value into it with `|`. The result is expressed in the other frame.
@@ -42,10 +42,10 @@ auto image_to_crop = inverse(crop_to_image); // Translation<Image, CroppedImage>
 auto p_back = image_to_crop(p_image);        // Point<CroppedImage>{5, 6}
 ```
 
-To handle both directions with one object, use `to_bidirectional`. The input type selects the direction.
+To handle both directions with one object, use `bidirectional`. The input type selects the direction.
 
 ```cpp
-auto crop_image = to_bidirectional(crop_to_image); // BiTranslation<CroppedImage, Image>
+auto crop_image = bidirectional(crop_to_image); // BiTranslation<CroppedImage, Image>
 
 auto forward = crop_image(p_crop);  // Point<Image>{7, 9}
 auto reverse = crop_image(p_image); // Point<CroppedImage>{5, 6}
@@ -63,12 +63,14 @@ if +Y points up and clockwise if +Y points down.
 
 ![CroppedImage rotated 30 degrees counterclockwise relative to Image.](images/rotation-2d.svg)
 
-`make_rotation<From, To>` takes the orientation of `From` expressed in `To`.
+`rotation<From, To>` takes the orientation of `From` expressed in `To`.
 
 ```cpp
 // Rotation<CroppedImage, Image>
-auto rotated_crop_to_image = make_rotation<CroppedImage, Image>(30_deg);
+auto rotated_crop_to_image = rotation<CroppedImage, Image>(30_deg);
 ```
+
+Name the variable after its role. `auto rotation = rotation<A, B>(30_deg)` does not compile because the variable hides the function.
 
 Express the unit vector along the X axis of `CroppedImage` in image coordinates.
 
@@ -81,11 +83,11 @@ A rotation accepts points, vectors, directions and lines, and in 3D also planes.
 
 ## Rotation and offset together
 
-When the cropped image is rotated and also starts away from the corner of the image, use a `Rigid` transform. `make_rigid` takes the origin of `From` expressed in `To`, followed by the orientation of `From`.
+When the cropped image is rotated and also starts away from the corner of the image, use a `Rigid` transform. `rigid` takes the origin of `From` expressed in `To`, followed by the orientation of `From`.
 
 ```cpp
 // Rigid<CroppedImage, Image>
-auto tilted_crop_to_image = make_rigid<CroppedImage>(Point<Image>{2, 3}, 90_deg);
+auto tilted_crop_to_image = rigid<CroppedImage>(Point<Image>{2, 3}, 90_deg);
 
 auto corner = tilted_crop_to_image(Point<CroppedImage>{0, 0}); // Point<Image>{2, 3}
 auto pixel = tilted_crop_to_image(Point<CroppedImage>{4, 0});  // Point<Image> ≈ (2, 7)
@@ -118,32 +120,32 @@ auto heading = thumbnail_to_crop(dir_of(unit)); // Dir<CroppedImage>{1, 0}
 
 The factor must be positive, so a scaling always has an inverse. A `Scaling` keeps the origin in place. To scale about another point, compose it with translations.
 
-When the frames also differ in orientation and origin, use a `Similarity`. `make_similarity` takes the same arguments as `make_rigid`, followed by the scale.
+When the frames also differ in orientation and origin, use a `Similarity`. `similarity` takes the same arguments as `rigid`, followed by the scale.
 
 ```cpp
 // Similarity<Thumbnail, Image>
-auto tilted_thumbnail_to_image = make_similarity<Thumbnail>(Point<Image>{2, 3}, from_degrees(90), 2);
+auto tilted_thumbnail_to_image = similarity<Thumbnail>(Point<Image>{2, 3}, from_degrees(90), 2);
 
 auto tilted = tilted_thumbnail_to_image(Point<Thumbnail>{4, 0}); // Point<Image> ≈ (2, 11)
 ```
 
 ### A different factor for each axis
 
-`make_axis_scaling` takes one factor per axis and returns an `Affine` map, which combines any matrix with an offset expressed in the destination frame.
+`axis_scaling` takes one factor per axis and returns an `Affine` map, which combines any matrix with an offset expressed in the destination frame.
 
 ```cpp
 struct Stretched : CoordinateSystem<Stretched, 2> {};
 
 // Affine<Stretched, CroppedImage>
-auto stretched_to_crop = make_axis_scaling<Stretched, CroppedImage>(Vec<2>{2, 3});
+auto stretched_to_crop = axis_scaling<Stretched, CroppedImage>(Vec<2>{2, 3});
 auto wide = stretched_to_crop(Point<Stretched>{10, 20}); // Point<CroppedImage>{20, 60}
 ```
 
-Here a negative factor reverses its axis. A zero factor flattens the axis. The result still maps points and vectors, but `inverse` and `to_bidirectional` throw `std::invalid_argument`.
+Here a negative factor reverses its axis. A zero factor flattens the axis. The result still maps points and vectors, but `inverse` and `bidirectional` throw `std::invalid_argument`.
 
 ## Reflections
 
-`make_reflection<From>` takes the mirror, which is a line in 2D and a plane in 3D. The mirror can lie anywhere. Points on it have the same coordinates in both frames.
+`reflection_across<From>` takes the mirror, which is a line in 2D and a plane in 3D. The mirror can lie anywhere. Points on it have the same coordinates in both frames.
 
 ```cpp
 struct Mirrored : CoordinateSystem<Mirrored, 2> {};
@@ -151,7 +153,7 @@ struct Mirrored : CoordinateSystem<Mirrored, 2> {};
 auto mirror = line_through(Point<Image>{2, 0}, Point<Image>{2, 1}); // The line x = 2
 
 // Reflection<Mirrored, Image>
-auto mirrored_to_image = make_reflection<Mirrored>(mirror);
+auto mirrored_to_image = reflection_across<Mirrored>(mirror);
 auto reflected = mirrored_to_image(Point<Mirrored>{5, 7}); // Point<Image>{-1, 7}
 ```
 
@@ -159,12 +161,12 @@ The same formula undoes a reflection, so its inverse uses the same mirror and sw
 
 ## Projective maps
 
-A `Projective` map is defined by a homogeneous matrix, for example a homography between a photo and the ground. If the matrix is invertible and both frames have the same dimension, `to_bidirectional` returns a `BiProjective`. A singular matrix throws `std::invalid_argument`.
+A `Projective` map is defined by a homogeneous matrix, for example a homography between a photo and the ground. If the matrix is invertible and both frames have the same dimension, `bidirectional` returns a `BiProjective`. A singular matrix throws `std::invalid_argument`.
 
 ```cpp
 struct Ground : CoordinateSystem<Ground, 2> {};
 
-auto image_ground = to_bidirectional(
+auto image_ground = bidirectional(
     Projective<Image, Ground>{Matrix<3, 3>{2, 0, 0, 0, 2, 0, 0, 0.5, 1}});
 
 auto on_ground = image_ground(Point<Image>{3, 2});  // Point<Ground>{3, 2}
@@ -259,7 +261,7 @@ auto after_zx = body_y | z_then_x; // −X in World ≈ (-1, 0, 0)
 
 ```cpp
 EulerZYX<Body, World> angles{35_deg, 30_deg, 40_deg};
-auto body_to_world = make_rotation(angles);
+auto body_to_world = rotation(angles);
 ```
 
 The matrix product is $R_z(z) R_y(y) R_x(x)$. The rightmost matrix acts first on a column vector, so the equivalent pipeline applies the X, Y and Z matrices in that order.
@@ -290,7 +292,7 @@ Quaternion q{s, 0, 0, s}; // w, x, y, z
 A quaternion carries no frame information. Here, `q` describes the orientation of `Body` in `World`.
 
 ```cpp
-auto turn = make_rotation<Body, World>(q);
+auto turn = rotation<Body, World>(q);
 
 Point<Body> p_body{1, 0, 0};
 auto p_world = p_body | turn; // Point<World> ≈ (0, 1, 0)
@@ -311,27 +313,27 @@ Quaternion p{0, p_body.x(), p_body.y(), p_body.z()};
 auto result = q * p * conjugated(q); // ≈ (0, 0, 1, 0)
 ```
 
-`make_rotation` normalizes its input and rejects a zero or near-zero quaternion. When using the product directly, normalize the quaternion first.
+`rotation` normalizes its input and rejects a zero or near-zero quaternion. When using the product directly, normalize the quaternion first.
 
 Both `q` and `-q` represent the same rotation. To obtain a unit quaternion from the Euler example above, use `to_quaternion`.
 
 ```cpp
 auto attitude = to_quaternion(body_to_world);
-auto restored = make_rotation<Body, World>(attitude);
+auto restored = rotation<Body, World>(attitude);
 ```
 
 ## Rigid transforms in 3D
 
-In 3D, `make_rigid` takes the origin of `Body` in `World` and the orientation of `Body`. Here, reuse the angles from the Euler example.
+In 3D, `rigid` takes the origin of `Body` in `World` and the orientation of `Body`. Here, reuse the angles from the Euler example.
 
 ```cpp
-Rigid<Body, World> pose = make_rigid(Point<World>{100, 50, -10}, angles);
+Rigid<Body, World> pose = rigid(Point<World>{100, 50, -10}, angles);
 
 Point<World> sensor = pose(Point<Body>{1, 0, 0});
 Vector<World> velocity = pose(Vector<Body>{5, 0, 0});
 ```
 
-The orientation can also be a quaternion. It carries no frame information, so name the source frame, as in `make_rigid<Body>(origin, attitude)`.
+The orientation can also be a quaternion. It carries no frame information, so name the source frame, as in `rigid<Body>(origin, attitude)`.
 
 Inverting and composing work as in 2D. For example, add a camera mounted on the body.
 
@@ -339,7 +341,7 @@ Inverting and composing work as in 2D. For example, add a camera mounted on the 
 struct Camera : CoordinateSystem<Camera, 3> {};
 
 EulerZYX<Camera, Body> camera_angles{2_deg, Angle{}, Angle{}};
-auto camera_to_body = make_rigid(Point<Body>{0.5, 0, 0}, camera_angles);
+auto camera_to_body = rigid(Point<Body>{0.5, 0, 0}, camera_angles);
 
 auto camera_to_world = camera_to_body | pose;    // Rigid<Camera, World>
 auto world_to_camera = inverse(camera_to_world); // Rigid<World, Camera>

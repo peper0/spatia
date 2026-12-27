@@ -152,7 +152,7 @@ int main() {
         Dir<Map> longer_step = dir_of(Vector<Map>{6, 8});
         bool same = heading == longer_step;  // true
 
-        Dir<Map> from_angle = to_dir<Map>(30_deg);
+        Dir<Map> from_angle = dir<Map>(30_deg);
         //! [direction_2d]
         if (!same || std::abs(to_vector(from_angle).dy() - 0.5) > 1e-12) return 1;
     }
@@ -165,8 +165,8 @@ int main() {
         bool same = heading == dir_of(Vector<World>{2, 4, 4});  // true
         Vector<World> offset = heading * 6;                     // (2, 4, 4)
 
-        EulerZY<World> angles{90_deg, 30_deg};    // Angles about Z and the rotated Y axis
-        Dir<World> from_angles = to_dir(angles);  // (0, √3/2, -1/2) up to rounding
+        EulerZY<World> angles{90_deg, 30_deg};  // Angles about Z and the rotated Y axis
+        Dir<World> from_angles = dir(angles);   // (0, √3/2, -1/2) up to rounding
         //! [direction_3d]
         if (!same || offset != Vector<World>{2, 4, 4}) return 1;
         if (norm(to_vector(from_angles) - Vector<World>{0, std::sqrt(3.0) / 2, -0.5}) > 1e-12) return 1;
@@ -284,9 +284,9 @@ int main() {
         struct World : CoordinateSystem<World, 3> {};
 
         EulerZYX<Body, World> angles{90_deg, 0_deg, 0_deg};
-        auto body_to_world = make_rotation(angles);
+        auto body_to_world = rotation(angles);
         Quaternion q = to_quaternion(body_to_world);
-        auto restored = make_rotation<Body, World>(q);
+        auto restored = rotation<Body, World>(q);
         //! [euler]
         if (restored(Vector<Body>{1, 0, 0}).dy() < 0.999) return 1;
     }
@@ -313,7 +313,7 @@ int main() {
         Angle azimuth = 90_deg;    // East
         Angle elevation = 30_deg;  // Above the horizon
         EulerZY<Ned> sight{azimuth, elevation};
-        Dir<Ned> target = to_dir(sight);
+        Dir<Ned> target = dir(sight);
         //! [direction_zy]
         const Vector<Ned> expected{0, std::sqrt(3.0) / 2, -0.5};
         if (norm(to_vector(target) - expected) > 1e-12) return 1;
@@ -328,7 +328,7 @@ int main() {
         Angle pitch = 30_deg;  // Nose up
         Angle roll = 20_deg;   // Right wing down
         EulerZYX<Aircraft, Ned> attitude{yaw, pitch, roll};
-        auto body_to_ned = make_rotation(attitude);
+        auto body_to_ned = rotation(attitude);
         auto nose = body_to_ned(Vector<Aircraft>{1, 0, 0});
         //! [attitude_angles]
         if (norm(nose - Vector<Ned>{0, std::sqrt(3.0) / 2, -0.5}) > 1e-12) return 1;
@@ -340,7 +340,7 @@ int main() {
         struct Robot : CoordinateSystem<Robot, 2> {};
         struct World : CoordinateSystem<World, 2> {};
 
-        auto robot_to_world = make_translation<Robot>(Point<World>{8, 6});
+        auto robot_to_world = translation<Robot>(Point<World>{8, 6});
         auto in_world = robot_to_world(Point<Robot>{10, 3});  // (18, 9)
         auto in_robot = inverse(robot_to_world)(in_world);    // (10, 3)
         //! [translation]
@@ -352,7 +352,7 @@ int main() {
         struct Robot : CoordinateSystem<Robot, 2> {};
         struct World : CoordinateSystem<World, 2> {};
 
-        auto robot_to_world = make_rotation<Robot, World>(90_deg);
+        auto robot_to_world = rotation<Robot, World>(90_deg);
         auto forward = robot_to_world(Vector<Robot>{1, 0});  // Approximately (0, 1)
         //! [rotation]
         if (forward.dy() < 0.999) return 1;
@@ -364,8 +364,8 @@ int main() {
         struct Robot : CoordinateSystem<Robot, 2> {};
         struct World : CoordinateSystem<World, 2> {};
 
-        auto gripper_to_robot = make_translation<Gripper>(Point<Robot>{6, 2});
-        auto robot_to_world = make_translation<Robot>(Point<World>{8, 6});
+        auto gripper_to_robot = translation<Gripper>(Point<Robot>{6, 2});
+        auto robot_to_world = translation<Robot>(Point<World>{8, 6});
         Point<Gripper> p{4, 1};
 
         // operator* applies the right operand first, like a matrix product.
@@ -386,7 +386,7 @@ int main() {
         struct Robot : CoordinateSystem<Robot, 2> {};
         struct World : CoordinateSystem<World, 2> {};
 
-        auto robot_to_world = make_rigid<Robot>(Point<World>{8, 6}, 90_deg);
+        auto robot_to_world = rigid<Robot>(Point<World>{8, 6}, 90_deg);
         auto position = robot_to_world(Point<Robot>{10, 3});  // Approximately (5, 16)
         auto motion = robot_to_world(Vector<Robot>{1, 0});    // Approximately (0, 1)
         //! [rigid]
@@ -399,7 +399,7 @@ int main() {
         struct Camera : CoordinateSystem<Camera, 3> {};
         struct World : CoordinateSystem<World, 3> {};
 
-        auto camera_to_world = to_rigid(make_translation<Camera>(Point<World>{0, 2, 0}));
+        auto camera_to_world = rigid(translation<Camera>(Point<World>{0, 2, 0}));
         auto forward = dir_of(Vector<Camera>{0, 0, 1});
         auto axis = camera_to_world(forward, Tag<Line<World>>{});  // Through the camera centre in World
         //! [sightline]
@@ -411,7 +411,7 @@ int main() {
         struct Robot : CoordinateSystem<Robot, 2> {};
         struct World : CoordinateSystem<World, 2> {};
 
-        Affine<Robot, World> robot_to_world = to_affine(make_translation<Robot>(Point<World>{8, 6}));
+        Affine<Robot, World> robot_to_world = affine(translation<Robot>(Point<World>{8, 6}));
         auto translation = as_translation(robot_to_world);  // Valid because the linear part is identity
         //! [narrow]
         if (translation(Point<Robot>{}) != Point<World>{8, 6}) return 1;
@@ -424,7 +424,7 @@ int main() {
 
         Affine<Viewport, Scene> viewport_to_scene{Matrix<2, 2>{2, 0, 0, 3}, Vector<Scene>{10, 20}};
         auto in_scene = viewport_to_scene(Point<Viewport>{4, 5});  // (18, 35)
-        auto viewport_scene = to_bidirectional(viewport_to_scene);
+        auto viewport_scene = bidirectional(viewport_to_scene);
         auto in_viewport = viewport_scene(in_scene);  // (4, 5)
         //! [affine]
         if (norm(in_viewport - Point<Viewport>{4, 5}) > 1e-10) return 1;
@@ -450,9 +450,9 @@ int main() {
         struct Zoomed : CoordinateSystem<Zoomed, 2> {};
 
         Point<Image> fixed{4, 3};
-        auto centred_to_image = make_translation<Centred>(fixed);
+        auto centred_to_image = translation<Centred>(fixed);
         Similarity<Image, Zoomed> zoom =
-            inverse(centred_to_image) | Scaling<Centred, Centred>{2} | make_translation<Centred>(Point<Zoomed>{4, 3});
+            inverse(centred_to_image) | Scaling<Centred, Centred>{2} | translation<Centred>(Point<Zoomed>{4, 3});
         auto stays = zoom(fixed);               // (4, 3)
         auto moves = zoom(Point<Image>{5, 3});  // (6, 3)
         //! [scaling_about_point]
@@ -465,7 +465,7 @@ int main() {
         struct Map : CoordinateSystem<Map, 2> {};
 
         // Cells are 2 units wide and 5 units tall, with rows counted downward.
-        Affine<Grid, Map> grid_to_map = make_axis_scaling<Grid, Map>(Vec<2>{2, -5});
+        Affine<Grid, Map> grid_to_map = axis_scaling<Grid, Map>(Vec<2>{2, -5});
         auto corner = grid_to_map(Point<Grid>{3, 4});  // (6, -20)
         //! [axis_scaling]
         if (corner != Point<Map>{6, -20}) return 1;
@@ -477,7 +477,7 @@ int main() {
         struct Image : CoordinateSystem<Image, 2> {};
 
         auto mirror = line_through(Point<Image>{2, 0}, Point<Image>{2, 1});  // The line x = 2
-        auto object_to_image = make_reflection<Object>(mirror);
+        auto object_to_image = reflection_across<Object>(mirror);
         auto image = object_to_image(Point<Object>{5, 7});  // (-1, 7)
         auto object = inverse(object_to_image)(image);      // (5, 7)
         //! [reflection]
@@ -490,9 +490,9 @@ int main() {
         struct City : CoordinateSystem<City, 2> {};            // Metres
 
         // The plan origin lies at (100, 200) and its X axis points along +Y of the city.
-        auto plan_to_city = make_similarity<FloorPlan>(Point<City>{100, 200}, from_degrees(90), 0.01);
+        auto plan_to_city = similarity<FloorPlan>(Point<City>{100, 200}, from_degrees(90), 0.01);
         auto door = plan_to_city(Point<FloorPlan>{500, 0});  // Approximately (100, 205)
-        auto plan_city = to_bidirectional(plan_to_city);
+        auto plan_city = bidirectional(plan_to_city);
         auto back = plan_city(Point<City>{100, 205});  // Approximately (500, 0)
         //! [similarity]
         if (norm(door - Point<City>{100, 205}) > 1e-10) return 1;
@@ -507,7 +507,7 @@ int main() {
 
         auto x_axis = line_through_origin(dir_of(Vector<Upright>{1, 0}));
         Similarity<Image, Map> image_to_map =
-            make_reflection<Image>(x_axis) | make_similarity<Upright>(Point<Map>{30, 80}, from_degrees(0), 0.5);
+            reflection_across<Image>(x_axis) | similarity<Upright>(Point<Map>{30, 80}, from_degrees(0), 0.5);
         auto landmark = image_to_map(Point<Image>{10, 20});  // (35, 70)
         //! [similarity_reversed]
         if (norm(landmark - Point<Map>{35, 70}) > 1e-12 || !image_to_map.reverses_orientation()) return 1;
@@ -531,7 +531,7 @@ int main() {
         struct Robot : CoordinateSystem<Robot, 2> {};
         struct World : CoordinateSystem<World, 2> {};
 
-        auto robot_world = to_bidirectional(make_translation<Robot>(Point<World>{8, 6}));
+        auto robot_world = bidirectional(translation<Robot>(Point<World>{8, 6}));
         Point<World> in_world = robot_world(Point<Robot>{10, 3});  // (18, 9)
         Point<Robot> in_robot = robot_world(in_world);             // (10, 3)
         //! [both_ways]
@@ -544,8 +544,8 @@ int main() {
         struct Robot : CoordinateSystem<Robot, 2> {};
         struct World : CoordinateSystem<World, 2> {};
 
-        auto gripper_robot = to_bidirectional(make_translation<Gripper>(Point<Robot>{6, 2}));
-        auto robot_world = to_bidirectional(make_translation<Robot>(Point<World>{8, 6}));
+        auto gripper_robot = bidirectional(translation<Gripper>(Point<Robot>{6, 2}));
+        auto robot_world = bidirectional(translation<Robot>(Point<World>{8, 6}));
 
         BiTranslation<Gripper, World> gripper_world = gripper_robot | robot_world;
         // Equivalent to robot_world * gripper_robot
@@ -586,7 +586,7 @@ int main() {
         struct Image : CoordinateSystem<Image, 2> {};
 
         PerspectiveProjection<Camera, Image> lens{100, 100, 320, 240};
-        Projective<Camera, Image> camera_to_image = to_projective(lens);
+        Projective<Camera, Image> camera_to_image = projective(lens);
         auto pixel = camera_to_image(Point<Camera>{4, 2, 10});  // (360, 260)
         //! [projective]
         if (pixel != Point<Image>{360, 260}) return 1;
@@ -605,7 +605,7 @@ int main() {
         struct Camera : CoordinateSystem<Camera, 3> {};
         struct Image : CoordinateSystem<Image, 2> {};
 
-        auto world_to_camera = make_translation<World>(Point<Camera>{0, 0, 5});
+        auto world_to_camera = translation<World>(Point<Camera>{0, 0, 5});
         PerspectiveProjection<Camera, Image> project{100, 100, 320, 240};
         auto path = line_through(Point<World>{0, 0, 3}, Point<World>{1, 0, 2});
 
@@ -633,7 +633,7 @@ int main() {
         if (uv != Point<UV>{0.5, 0.5} || pixel != Point<Image>{320, 240}) return 1;
 
         //! [custom_both_ways]
-        auto image_uv = BiTransform{to_uv, from_uv};     // Or to_bidirectional(normalize)
+        auto image_uv = BiTransform{to_uv, from_uv};     // Or bidirectional(normalize)
         auto centre = image_uv(Point<Image>{320, 240});  // Point<UV>
         auto back = image_uv(centre);                    // Point<Image>
         //! [custom_both_ways]
@@ -646,7 +646,7 @@ int main() {
         struct Camera : CoordinateSystem<Camera, 3> {};
         struct Image : CoordinateSystem<Image, 2> {};
 
-        auto camera_robot = to_bidirectional(make_translation<Camera>(Point<Robot>{1, 0, 0}));
+        auto camera_robot = bidirectional(translation<Camera>(Point<Robot>{1, 0, 0}));
         BiPerspectiveProjection<Camera, Image> camera_image{100, 100, 320, 240};
         auto graph = combine(camera_robot, camera_image);
 

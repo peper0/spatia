@@ -44,13 +44,13 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp rotation
 ///
 /// @par Related functions
-/// - Create with @ref spatia::make_rotation "make_rotation" or @ref spatia::as_rotation "as_rotation".
+/// - Create with @ref spatia::rotation "rotation" or @ref spatia::as_rotation "as_rotation".
 /// - Read the orientation with @ref spatia::to_matrix "to_matrix", @ref spatia::to_quaternion "to_quaternion",
 ///   @ref spatia::to_euler_zyx "to_euler_zyx" and @ref spatia::to_angle "to_angle" (2D).
-/// - Convert with @ref spatia::to_rigid "to_rigid", @ref spatia::to_similarity "to_similarity",
-///   @ref spatia::to_affine "to_affine" and
-///   @ref spatia::to_projective "to_projective".
-/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::to_bidirectional "to_bidirectional".
+/// - Convert with @ref spatia::rigid "rigid", @ref spatia::similarity "similarity",
+///   @ref spatia::affine "affine" and
+///   @ref spatia::projective "projective".
+/// - Reverse with @ref spatia::inverse "inverse" and @ref spatia::bidirectional "bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Rotation {
@@ -72,11 +72,11 @@ class Rotation {
 
     /// Use the identity rotation.
     constexpr Rotation() : matrix_(identity_matrix<dimension>()) {}
-    /// Low-level, prefer @ref spatia::make_rotation "make_rotation" unless you already have a rotation matrix.
+    /// Low-level, prefer @ref spatia::rotation "rotation" unless you already have a rotation matrix.
     ///
     /// Supply a matrix with orthonormal columns and determinant +1.
     /// Use one of the following functions when starting with other data.
-    /// - @ref spatia::make_rotation "make_rotation" takes an angle in 2D, a quaternion or Euler angles.
+    /// - @ref spatia::rotation "rotation" takes an angle in 2D, a quaternion or Euler angles.
     /// - @ref spatia::as_rotation "as_rotation" converts a rigid or affine transform that has no offset.
     /// - @ref spatia::nearest_rotation_matrix "nearest_rotation_matrix" fits a proper rotation to a measured or
     ///   rounded matrix.
@@ -159,8 +159,8 @@ class Rotation {
 /// @f]
 ///
 /// @par Related functions
-/// - Create with @ref spatia::make_rotation "make_rotation" followed by
-///   @ref spatia::to_bidirectional "to_bidirectional".
+/// - Create with @ref spatia::rotation "rotation" followed by
+///   @ref spatia::bidirectional "bidirectional".
 /// - Swap the frames with @ref spatia::inverse "inverse".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 /// @see @ref spatia::Rotation for the forward mapping.
@@ -183,8 +183,8 @@ class BiRotation : public Rotation<A, B>, public Rotation<B, A> {
 
     /// Map coincident frames with aligned axes in both directions.
     constexpr BiRotation() = default;
-    /// Low-level, prefer @ref spatia::make_rotation "make_rotation" with
-    /// @ref spatia::to_bidirectional "to_bidirectional".
+    /// Low-level, prefer @ref spatia::rotation "rotation" with
+    /// @ref spatia::bidirectional "bidirectional".
     ///
     /// Supply a proper rotation from A to B. The reverse stores its transpose.
     /// @throws std::invalid_argument If the matrix is not a proper rotation.

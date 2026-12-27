@@ -16,7 +16,7 @@ EulerZY<Ned> look_angles{
     10.0_deg
 };
 
-Dir<Ned> look = to_dir(look_angles);
+Dir<Ned> look = dir(look_angles);
 EulerZY<Ned> restored_angles = to_euler_zy(look);
 ```
 
@@ -29,7 +29,7 @@ The typed `Rotation` owns the `From -> To` relation. A quaternion is intentional
 ```cpp
 // body_to_world is the Rotation<Body, World> from the transformations chapter.
 Quaternion q = to_quaternion(body_to_world);
-Rotation<Body, World> from_q = make_rotation<Body, World>(q);
+Rotation<Body, World> from_q = rotation<Body, World>(q);
 EulerZYX<Body, World> restored_attitude = to_euler_zyx(from_q);
 ```
 

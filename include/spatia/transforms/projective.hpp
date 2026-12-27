@@ -61,9 +61,9 @@ namespace spatia {
 /// @snippet{trimleft} examples.cpp projective
 ///
 /// @par Related functions
-/// - Create from another transformation with @ref spatia::to_projective "to_projective".
+/// - Create from another transformation with @ref spatia::projective "projective".
 /// - Reverse a mapping between frames of equal dimension with @ref spatia::inverse "inverse" and
-///   @ref spatia::to_bidirectional "to_bidirectional".
+///   @ref spatia::bidirectional "bidirectional".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 template <class From, class To>
 class Projective {
@@ -88,7 +88,7 @@ class Projective {
     /// Set the main diagonal to one and other entries to zero. This is the identity for equal dimensions.
     constexpr Projective() : matrix_(identity_homography()) {}
     /// Define the mapping by a homogeneous matrix whose last row determines the output weight.
-    /// To convert another transformation, use @ref spatia::to_projective "to_projective" instead.
+    /// To convert another transformation, use @ref spatia::projective "projective" instead.
     /// @throws std::invalid_argument If an entry is non-finite.
     constexpr explicit Projective(HomogeneousMatrix matrix) : matrix_(matrix) { validate(matrix_); }
 
@@ -139,8 +139,8 @@ class Projective {
 /// @snippet{trimleft} examples.cpp biprojective
 ///
 /// @par Related functions
-/// - Create with @ref spatia::to_projective "to_projective" followed by
-///   @ref spatia::to_bidirectional "to_bidirectional".
+/// - Create with @ref spatia::projective "projective" followed by
+///   @ref spatia::bidirectional "bidirectional".
 /// - Swap the frames with @ref spatia::inverse "inverse".
 /// - Compose with `*` or `|` and connect into a graph with @ref spatia::combine "combine".
 /// @see @ref spatia::Projective for the forward mapping.

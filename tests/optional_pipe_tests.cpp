@@ -15,7 +15,7 @@ struct Image : spatia::CoordinateSystem<Image, 2> {};
 
 // Found through the arguments, without a using directive.
 TEST(OptionalPipeTest, ProjectsAnIntersection) {
-    const auto world_to_camera = spatia::make_translation<World>(Camera::Point{0, 0, 5});
+    const auto world_to_camera = spatia::translation<World>(Camera::Point{0, 0, 5});
     const spatia::PerspectiveProjection<Camera, Image> project{100, 100, 320, 240};
     const auto path = spatia::line_through(World::Point{0, 0, 3}, World::Point{1, 0, 2});
 
@@ -40,8 +40,8 @@ concept Pipes = requires(L&& l, R&& r) { std::forward<L>(l) | std::forward<R>(r)
 
 constexpr std::optional<A::Point> at(Scalar x, Scalar y) { return A::Point{x, y}; }
 
-const auto a_to_b = make_translation<A>(B::Point{1, 0});
-const auto b_to_c = make_translation<B>(C::Point{2, 0});
+const auto a_to_b = translation<A>(B::Point{1, 0});
+const auto b_to_c = translation<B>(C::Point{2, 0});
 
 TEST(OptionalPipeTest, SkipsStagesForAnEmptyInput) {
     int calls = 0;

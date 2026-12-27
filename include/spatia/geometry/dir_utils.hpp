@@ -33,14 +33,14 @@ template <class System>
 Angle angle_between(const Dir<System>& left, const Dir<System>& right);
 
 /// Return the 2D direction at a signed angle from +X toward +Y.
-/// Specify the frame explicitly, for example `to_dir<Map>(30_deg)`.
+/// Specify the frame explicitly, for example `dir<Map>(30_deg)`.
 /// @throws std::invalid_argument If an angle is non-finite.
 /// @f[
 /// d=(\cos\theta,\ \sin\theta).
 /// @f]
 template <class System>
     requires(dimension_v<System> == 2)
-Dir<System> to_dir(Angle angle);
+Dir<System> dir(Angle angle);
 
 /// Rotate +X by z about Z, then by y about the rotated Y axis, using the @ref rotation_signs "right-hand rule".
 /// @throws std::invalid_argument If an angle is non-finite.
@@ -48,7 +48,7 @@ Dir<System> to_dir(Angle angle);
 /// d=(\cos z\cos y,\ \sin z\cos y,\ -\sin y).
 /// @f]
 template <class System>
-Dir<System> to_dir(const EulerZY<System>& angles);
+Dir<System> dir(const EulerZY<System>& angles);
 
 /// Recover the angles about Z and the rotated Y axis using the @ref rotation_signs "right-hand rule".
 /// For direction (dx, dy, dz), `z()` is atan2(dy, dx) in [−pi, pi] and
@@ -82,13 +82,13 @@ Angle angle_between(const Dir<System>& left, const Dir<System>& right) {
 
 template <class System>
     requires(dimension_v<System> == 2)
-Dir<System> to_dir(Angle angle) {
+Dir<System> dir(Angle angle) {
     validate(angle.to_radians());
     return dir_of(Vector<System>{cos(angle), sin(angle)});
 }
 
 template <class System>
-Dir<System> to_dir(const EulerZY<System>& angles) {
+Dir<System> dir(const EulerZY<System>& angles) {
     validate(angles.z().to_radians());
     validate(angles.y().to_radians());
     const Scalar cos_y = cos(angles.y());

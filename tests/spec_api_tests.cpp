@@ -46,13 +46,13 @@ static_assert(std::same_as<decltype(inverse(std::declval<PerspectiveProjection<C
                            PerspectiveUnprojection<Image, Camera>>);
 
 TEST(FreeInverseTest, ReversesFramesAndPreservesBidirectionalOverloads) {
-    constexpr auto shift = make_translation<Image>(Point<Screen>{200, 100});
+    constexpr auto shift = translation<Image>(Point<Screen>{200, 100});
     constexpr auto back = inverse(shift);
     static_assert(std::same_as<decltype(back), const Translation<Screen, Image>>);
     constexpr auto local = back(Point<Screen>{250, 130});
     static_assert(local.x() == 50 && local.y() == 30);
 
-    const auto both = inverse(to_bidirectional(shift));
+    const auto both = inverse(bidirectional(shift));
     static_assert(std::same_as<decltype(both), const BiTranslation<Screen, Image>>);
     EXPECT_EQ(both(local).x(), 250);
     EXPECT_EQ(both(Point<Screen>{250, 130}).y(), 30);
@@ -79,10 +79,10 @@ void expect_bidirectional(const Bc& bc, const Ab& ab) {
 
 TEST(BidirectionalCompositionTest, CombinesRotationsTranslationsAndRigids) {
     const BiRotation<Camera, Body> rotate_first{rotation_x(from_degrees(30))};
-    const auto shift_first = to_bidirectional(make_translation<Camera>(Point<Body>{4, -5, 6}));
+    const auto shift_first = bidirectional(translation<Camera>(Point<Body>{4, -5, 6}));
     const BiRigid<Camera, Body> move_first{rotation_y(from_degrees(40)), Point<Body>{1, 0, -2}};
     const BiRotation<Body, Ground> rotate_second{rotation_z(from_degrees(70))};
-    const auto shift_second = to_bidirectional(make_translation<Body>(Point<Ground>{10, 20, 30}));
+    const auto shift_second = bidirectional(translation<Body>(Point<Ground>{10, 20, 30}));
     const BiRigid<Body, Ground> move_second{rotation_z(from_degrees(-25)), Point<Ground>{7, 8, 9}};
 
     using Expected = BiRigid<Camera, Ground>;
@@ -96,11 +96,11 @@ TEST(BidirectionalCompositionTest, CombinesRotationsTranslationsAndRigids) {
 
 TEST(BidirectionalCompositionTest, CombinesAffinesWithEveryNarrowerKind) {
     const BiRotation<Camera, Body> rotate_first{rotation_x(from_degrees(30))};
-    const auto shift_first = to_bidirectional(make_translation<Camera>(Point<Body>{4, -5, 6}));
+    const auto shift_first = bidirectional(translation<Camera>(Point<Body>{4, -5, 6}));
     const BiRigid<Camera, Body> move_first{rotation_y(from_degrees(40)), Point<Body>{1, 0, -2}};
     const BiAffine<Camera, Body> scale_first{Matrix<3, 3>{2, 1, 0, 0, 3, 0, 0, 0, -1}, Vector<Body>{3, 2, 1}};
     const BiRotation<Body, Ground> rotate_second{rotation_z(from_degrees(70))};
-    const auto shift_second = to_bidirectional(make_translation<Body>(Point<Ground>{10, 20, 30}));
+    const auto shift_second = bidirectional(translation<Body>(Point<Ground>{10, 20, 30}));
     const BiRigid<Body, Ground> move_second{rotation_z(from_degrees(-25)), Point<Ground>{7, 8, 9}};
     const BiAffine<Body, Ground> scale_second{Matrix<3, 3>{1, 0, 2, 0, 4, 0, 0, 0, 2}, Vector<Ground>{-1, 5, 0}};
 
@@ -119,7 +119,7 @@ static_assert(!std::constructible_from<BiTranslation<Image, Screen>, Point<Scree
 static_assert(!std::constructible_from<Rigid<Image, Screen>, Point<Screen>, Angle>);
 
 template <class From, class To, class Orientation>
-concept MakesRigid = requires(Point<To> origin, Orientation orientation) { make_rigid<From>(origin, orientation); };
+concept MakesRigid = requires(Point<To> origin, Orientation orientation) { rigid<From>(origin, orientation); };
 
 static_assert(MakesRigid<Image, Screen, Angle>);
 static_assert(!MakesRigid<Camera, Ground, Angle>);
@@ -127,7 +127,7 @@ static_assert(!MakesRigid<Image, Screen, Quaternion>);
 static_assert(!MakesRigid<Image, Ground, Angle>);
 
 TEST(MakeTranslationTest, MapsSourceOriginToGivenPoint) {
-    constexpr auto image_to_screen = make_translation<Image>(Point<Screen>{8, 6});
+    constexpr auto image_to_screen = translation<Image>(Point<Screen>{8, 6});
     static_assert(std::same_as<decltype(image_to_screen), const Translation<Image, Screen>>);
     static_assert(image_to_screen(Point<Image>{}) == Point<Screen>{8, 6});
     static_assert(image_to_screen(Point<Image>{10, 3}) == Point<Screen>{18, 9});
@@ -135,12 +135,12 @@ TEST(MakeTranslationTest, MapsSourceOriginToGivenPoint) {
 
 TEST(RigidTest, PlacesSourceOriginAndTurnsAxesByPlanarAngle) {
     const Point<Screen> origin{8, 6};
-    const auto image_to_screen = make_rigid<Image>(origin, from_degrees(90));
+    const auto image_to_screen = rigid<Image>(origin, from_degrees(90));
     static_assert(std::same_as<decltype(image_to_screen), const Rigid<Image, Screen>>);
     EXPECT_EQ(image_to_screen(Point<Image>{}), origin);
     EXPECT_NEAR(norm(image_to_screen(Point<Image>{10, 3}) - Point<Screen>{5, 16}), 0, 1e-12);
 
-    const auto image_screen = to_bidirectional(image_to_screen);
+    const auto image_screen = bidirectional(image_to_screen);
     EXPECT_NEAR(norm(image_screen(Point<Image>{10, 3}) - Point<Screen>{5, 16}), 0, 1e-12);
     EXPECT_NEAR(norm(image_screen(Point<Screen>{5, 16}) - Point<Image>{10, 3}), 0, 1e-12);
 }
@@ -148,13 +148,13 @@ TEST(RigidTest, PlacesSourceOriginAndTurnsAxesByPlanarAngle) {
 TEST(RigidTest, PlacesSourceFrameByQuaternionOrEulerAngles) {
     const Point<Ground> origin{1, 2, 3};
     const EulerZYX<Body, Ground> angles{from_degrees(20), from_degrees(-30), from_degrees(40)};
-    const auto orientation = make_rotation(angles);
+    const auto orientation = rotation(angles);
 
-    const auto from_euler = make_rigid(origin, angles);
+    const auto from_euler = rigid(origin, angles);
     static_assert(std::same_as<decltype(from_euler), const Rigid<Body, Ground>>);
     // Scaling the quaternion must not matter.
     const Quaternion q = to_quaternion(orientation);
-    const auto from_quaternion = make_rigid<Body>(origin, Quaternion{2 * q.w, 2 * q.x, 2 * q.y, 2 * q.z});
+    const auto from_quaternion = rigid<Body>(origin, Quaternion{2 * q.w, 2 * q.x, 2 * q.y, 2 * q.z});
 
     const Point<Body> start{4, -5, 6};
     const Point<Ground> expected = origin + orientation(start - Point<Body>{});
@@ -256,7 +256,7 @@ TEST(SpecAngleTest, NormalizationNeverReturnsTheExcludedEndOfTheRange) {
 TEST(AngleBetweenTest, StaysAccurateNearZeroAndHalfTurn) {
     const auto right = dir_of(Vector<Image>{1, 0});
     for (const double radians : {1e-12, 1e-9, 1e-7, 1e-3, 1.0}) {
-        const auto turned = to_dir<Image>(from_radians(radians));
+        const auto turned = dir<Image>(from_radians(radians));
         EXPECT_NEAR(angle_between(right, turned).to_radians() / radians, 1.0, 1e-9) << radians;
         EXPECT_NEAR((std::numbers::pi - angle_between(reversed(right), turned).to_radians()) / radians, 1.0, 1e-3)
             << radians;
@@ -294,24 +294,24 @@ TEST(SpecAngleTest, ReturnsPrincipalAnglesAndPreservesQuadrants) {
 
 template <class System>
 concept HasPlanarDirection = requires(Angle angle) {
-    { to_dir<System>(angle) } -> std::same_as<Dir<System>>;
+    { dir<System>(angle) } -> std::same_as<Dir<System>>;
 };
 
 static_assert(HasPlanarDirection<Image>);
 static_assert(!HasPlanarDirection<Ground>);
 
 TEST(SpecDirectionTest, MeasuresPlanarAnglesFromPositiveXTowardPositiveY) {
-    EXPECT_EQ(to_dir<Image>(Angle{}), dir_of(Vector<Image>{1, 0}));
-    EXPECT_NEAR(norm(to_vector(to_dir<Image>(from_degrees(90))) - Vector<Image>{0, 1}), 0, 1e-12);
-    EXPECT_NEAR(norm(to_vector(to_dir<Image>(from_degrees(-90))) - Vector<Image>{0, -1}), 0, 1e-12);
-    const auto heading = to_dir<Image>(from_degrees(30));
+    EXPECT_EQ(dir<Image>(Angle{}), dir_of(Vector<Image>{1, 0}));
+    EXPECT_NEAR(norm(to_vector(dir<Image>(from_degrees(90))) - Vector<Image>{0, 1}), 0, 1e-12);
+    EXPECT_NEAR(norm(to_vector(dir<Image>(from_degrees(-90))) - Vector<Image>{0, -1}), 0, 1e-12);
+    const auto heading = dir<Image>(from_degrees(30));
     EXPECT_NEAR(to_vector(heading).dx(), std::sqrt(3.0) / 2, 1e-12);
     EXPECT_NEAR(to_vector(heading).dy(), 0.5, 1e-12);
 }
 
 TEST(SpecDirectionTest, ConvertsEulerZYAndDirWithDocumentedNedSigns) {
     const AziElev angles = EulerZY<Ground>{from_degrees(30.0), from_degrees(10.0)};
-    const Dir<Ground> direction = to_dir(angles);
+    const Dir<Ground> direction = dir(angles);
     const AziElev restored = to_euler_zy(direction);
 
     EXPECT_NEAR(to_vector(direction).dx(), std::cos(std::numbers::pi / 6.0) * std::cos(std::numbers::pi / 18.0), 1e-12);
@@ -322,7 +322,7 @@ TEST(SpecDirectionTest, ConvertsEulerZYAndDirWithDocumentedNedSigns) {
 
 TEST(SpecRotationTest, ConvertsAppliesInvertsAndComposesRotations) {
     const YawPitchRoll angles = EulerZYX<Body, Ground>{from_degrees(90.0), Angle{}, Angle{}};
-    const auto body_to_ground = make_rotation(angles);
+    const auto body_to_ground = rotation(angles);
     const auto ground_vector = body_to_ground(Vector<Body>{1.0, 0.0, 0.0});
 
     EXPECT_NEAR(ground_vector.dx(), 0.0, 1e-12);
@@ -333,7 +333,7 @@ TEST(SpecRotationTest, ConvertsAppliesInvertsAndComposesRotations) {
     EXPECT_NEAR(restored_vector.dx(), 1.0, 1e-12);
     EXPECT_NEAR(restored_vector.dy(), 0.0, 1e-12);
 
-    const auto camera_to_body = make_rotation(EulerZYX<Camera, Body>{from_degrees(90.0), Angle{}, Angle{}});
+    const auto camera_to_body = rotation(EulerZYX<Camera, Body>{from_degrees(90.0), Angle{}, Angle{}});
     const Rotation<Camera, Ground> camera_to_ground = body_to_ground * camera_to_body;
     const auto composed = body_to_ground * camera_to_body;
     // Composing two rotations collapses into a single Rotation rather than
@@ -343,8 +343,8 @@ TEST(SpecRotationTest, ConvertsAppliesInvertsAndComposesRotations) {
     EXPECT_NEAR(camera_to_ground(camera_x).dx(), -1.0, 1e-12);
     EXPECT_NEAR(composed(camera_x).dx(), -1.0, 1e-12);
 
-    const Quaternion quaternion = to_quaternion(body_to_ground);
-    const auto from_quaternion = make_rotation<Body, Ground>(quaternion);
+    const Quaternion attitude = to_quaternion(body_to_ground);
+    const auto from_quaternion = rotation<Body, Ground>(attitude);
     EXPECT_NEAR(from_quaternion(Vector<Body>{1.0, 0.0, 0.0}).dy(), 1.0, 1e-12);
 
     const auto restored_angles = YawPitchRoll::from_transform(body_to_ground);
