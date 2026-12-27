@@ -1,193 +1,256 @@
-# Conventions
+# Design conventions
 
-See also [Coding style](coding_style.md).
+Use these rules when adding a public type or operation. **Planned** marks an
+agreed change that the current API does not yet fully support. Remove the
+marker and its issue link when the change lands. Keep open questions in issues.
 
-## Design conventions
+## Where to document a decision
 
-### Transforms
+Document a decision as close as possible to the code it governs. Keep it
+here when contributors could reasonably choose different conventions and
+the project or a family of types needs one consistent choice.
 
-A **transform** is a functor with one or more `operator()` overloads. A transform with more than
-one overload additionally declares a `Transformations` typedef listing the
-conversion edges it provides, because those cannot be inferred from a single
-signature.
+- Document a type or operation at its [declaration](building.md#document-a-public-symbol).
+  Its units, formulas, tolerances and failure cases belong in the [API reference](../reference.rst).
+- Teach workflows in the [guide](../guide/index.rst). Keep C++ formatting and
+  spelling rules in [Coding style](coding_style.md).
 
-Two operations build new transforms out of existing ones:
+Illustrate each rule with a short example. Add a counterexample only when
+the intended boundary is still unclear.
 
-- `bc * ab` takes two transforms and returns their composition: given
-  `A -> B` and `B -> C` it yields `A -> C`. Following the matrix convention,
-  the right operand is applied first. When both operands are the same kind of
-  geometric transform, the result is a single object of that kind (two
-  `Rotation`s collapse into one `Rotation`); when both provide exactly one
-  conversion, the result chains the two calls.
-- `combine(...)` takes any number of transforms and returns one transform
-  providing all of their conversions plus every conversion reachable by
-  chaining them. Conversions are requested by destination type, either as
-  `to<Destination>(object)` or `transform(object, Tag<Destination>{})`.
+For example, document frame order here and component order on `Quaternion`.
+Show how to use a quaternion from a sensor in the guide.
 
-Each conversion is a single `operator()` overload taking the destination tag
-as a defaulted argument, so `transform(object)` and
-`transform(object, Tag<Destination>{})` are the same function. The tag is
-spelled out only where one source type has several destinations and the plain
-call would be ambiguous, or where naming the destination is the point.
-For example, `Rigid` maps a `Dir` to a `Dir` by default; producing the line
-through the transformed origin instead needs `Tag<Line<To>>`.
+## Architecture and representations
 
-### Naming and conversions
+**Planned** ([#40], [#42]) — The first three layers form the core. Each layer
+may use the public APIs listed below. Applications can add representations
+and their conversions without changing the core.
 
-- A constructor takes only what the transform stores, such as a `Matrix`, a
-  `Vector<To>` or the projection parameters. Free functions build transforms
-  from everything else.
-  - `make_rotation` takes an angle, a quaternion or Euler angles.
-  - `make_translation` takes the origin of `From` expressed in `To`.
-  - `make_rigid` takes the same origin and an angle, a quaternion or Euler angles.
-  - `make_similarity` takes the same arguments as `make_rigid` and a uniform scale.
-  - `make_reflection` takes the mirror, a `Line<To>` in 2D or a `Plane<To>` in 3D.
-  - `make_axis_scaling` takes one factor per axis and returns an `Affine`.
-  - `to_bidirectional` adds the reverse direction to any of them.
+| Layer | Depends on | Examples | Responsibility |
+| --- | --- | --- | --- |
+| Algebra | None | `Vec<2>`, `Matrix<3, 3>`, `Quaternion` | Provide editable, unframed values and numerical checks. |
+| Geometry | Algebra | `Point<World>`, `Dir<Body>` | Describe objects in one frame and preserve their invariants. |
+| Transforms | Algebra, geometry | `Rotation<Body, World>`, `Rigid<Body, World>` | Map objects between frames and preserve the guarantees of each mapping. |
+| Optional representations | Public core APIs | `Heading<World>`, `RotationMatrix<Body, World>` | Expose editable, frame-aware fields. Validate them when constructing geometry or transforms. |
 
-  The destination frame follows from the point, so `make_rigid<From>(origin, angle)`
-  is enough. The documentation of each constructor names the functions to prefer.
-- Types have no public static factories. When construction needs a name, use a
-  free function, such as `from_degrees`, `dir_of` or `line_through`. It infers
-  the frame from typed arguments. Raw components are given a frame explicitly,
-  as in `dir_of(Vector<Map>{components})`. A constructor that cannot check its
-  invariant stays private, and the class documentation names the functions to use.
-- No function takes a `Rotation` and a `Translation`, because their order
-  would be implicit. Compose them through an intermediate system, for example
-  `Translation<Mid, To> * Rotation<From, Mid>`. The rotation shares an origin
-  with `Mid`, and the translation shares axes with `To`.
-- Whenever possible a conversion is a free function, so the source type does
-  not have to know every representation it can convert to. When a member
-  implementation is more efficient, the same function may additionally be
-  provided as a method (`Rotation::to_matrix`, `Rotation::to_quaternion`).
+For example, define `dir(h)` and `heading(d)` alongside `Heading`.
+The header for `Dir` can then stand alone.
 
-The table describes the target API tracked in [issue #18](https://github.com/peper0/spatia/issues/18).
-Until migration, checked conversions use `as_*`, and the `try_to_*` and
-transform component helpers are planned.
+## Frames and orientation
 
-| Wildcard | Meaning | Examples |
-|---|---|---|
-| `make_*` | Build an object from ingredients. | `make_rotation<From, To>(angle)`, `make_rigid<From>(origin, angle)`, `make_transform<Destination, Source>(f)` |
-| `from_*` | Build an object from a scalar in the named unit. | `from_degrees(measured)`, `from_radians(measured)` |
-| `to_*` | Convert the whole object. Checked conversions throw `std::invalid_argument` on failure. | `to_matrix(rotation)`, `to_affine(rigid)`, `to_rotation(rigid)` |
-| `try_to_*` | Like `to_*` but return a `std::nullopt` on failure. | `try_to_rotation(rigid)`, `try_to_rigid(affine)` |
-| `*_of` | Extract one component regardless of the others. | `dir_of(line)`, `rotation_of(rigid)`, `translation_of(affine)` |
+- Order frame parameters as `<From, To>`, as in `Rotation<Body, World>`.
+  Infer frames from typed arguments and require missing frames explicitly.
+  Reject conflicting frames at compile time.
+- Matrices act on column vectors. The columns of a rotation are the source
+  axes expressed in the destination frame. Positive turns follow the
+  [right-hand rule](../guide/transformations.md#rotations-about-the-coordinate-axes) in 3D and take +X toward +Y in 2D.
+  For example, a +90° turn in 2D has first column `(0, 1)`.
+- Express the source origin as a point in the destination frame. For a
+  `Rigid<Body, World>`, the origin of Body is a `Point<World>`. Orientation
+  describes the axes alone. A rotation that maps points assumes a shared origin.
 
-For a rigid motion with translation beyond tolerance, `rotation_of(rigid)`
-returns the rotation component, `to_rotation(rigid)` throws, and
-`try_to_rotation(rigid)` returns `std::nullopt`.
+**Planned** ([#33], [#43]) — Give pose factories the origin first, then
+orientation data and any uniform scale. A complete rotation already fixes the
+origin, so accept it only when preserving that mapping. For example,
+`similarity(origin, axes, 2)` places the source origin at `origin` and maps
+one source unit to two destination units. In `rigid(r)` the origins coincide.
 
-The `to_*` prefix says which representation the caller wants. Whether
-`rotation.to_matrix()` reads stored data or computes the matrix depends on
-the implementation. When the input admits several interpretations, name the
-intended one explicitly. For a general quaternion, use
-`auto m = to_matrix(make_rotation<From, To>(q));` to obtain a rotation matrix.
-Store the result by value because the temporary rotation owns the matrix.
-`EulerZYX` already describes a rotation, so `to_matrix(angles)` is unambiguous.
+## Construction and conversion
 
-## Mathematical conventions and decisions
+**Prefer named free factory functions** for geometry and transforms.
+Treat public constructors that take input data as exceptions. For example,
+in `dir_of(Vector<Body>{1, 0})`, the vector takes coordinates directly
+and the factory constructs the direction.
 
-This section is the precise contract for representation conversions.
+**Planned** ([#33], [#49]) — Keep storage constructors private. Allow direct
+coordinate construction for points and vectors, meaningful default
+construction, copying and moving.
 
-### Coordinate systems
+**Planned** ([#14], [#18], [#25], [#42]) — Name the result first in
+snake_case. Add a qualifier only when it clarifies a geometric relation.
+These examples show the target API as `make_*` and `to_*` functions migrate.
 
-Any type with a static constexpr `dimension` can serve as a coordinate system. Deriving from `CoordinateSystem<Derived, Dimension>` is optional. It provides the dimension and the aliases `Derived::Point`, `Derived::Vector`, `Derived::Dir` and `Derived::Line`, and in 3D also `Derived::Plane`. The scalar type is not configurable.
+| Intent | Naming pattern (*placeholders*) | Examples | Contract |
+| --- | --- | --- | --- |
+| Construct from geometry | *result*(…) | `rigid(origin, axes)`, `similarity(origin, axes, 2)` | Build a new object from its defining parts. |
+| Construct from algebra | *result*(…) | `rotation<Camera, World>(q)` | Give raw data a geometric meaning and explicit frames. |
+| Widen | *result*(…) | `rigid(r)`, `affine(pose)` | Preserve the mapping in a more general family. |
+| Change representation | *result*(…) | `rotation_matrix(r)`, `rotation(axes)` | Preserve geometric meaning and frame tags. |
+| Export raw data | *result*(…) | `matrix(r)`, `quaternion(camera_rotation)` | Explicitly drop frame tags. |
+| Construct by relation | *result*\_*relation*(…) | `line_through(a, b)`, `rotation_around_x(roll)` | State how the inputs define the result. |
+| Extract a component | *component*\_of(x) | `origin_of(pose)`, `orientation_of(pose)` | Return only the named part. |
+| Checked narrowing, throwing | as\_*result*(x) | `as_rotation(pose)` | Return `T` on success. Throw `GeometryError` on failure. |
+| Checked narrowing, optional | try\_as\_*result*(x) | `try_as_rotation(pose)` | Return `std::optional<T>` containing the result or `std::nullopt` on failure. |
 
-### Rotation convention
+Both narrowing forms check whether the **whole** mapping fits the target
+type `T` within the same tolerance.
 
-`Rotation<From, To>` stores the matrix that maps coordinates expressed in `From` to coordinates of the same object expressed in `To`. The matrix acts on column vectors, and its columns are the axes of `From` expressed in `To`. Read as an active rotation within `To`, the same matrix turns the axes of `To` onto the axes of `From`. It transforms in that direction only; `inverse()` returns the opposite direction, and `BiRotation<A, B>` derives from both `Rotation<A, B>` and `Rotation<B, A>` so one object serves both directions (the same pattern exists for the other kinds of transforms).
+Change representations through the geometric object. In 3D,
+`euler_zyx(rotation(camera_axes))` converts a framed matrix to Euler angles.
+Require explicit export to drop frame tags. For example,
+`matrix(rotation<Camera, World>(q))` gives the quaternion a geometric
+interpretation before exporting an unframed matrix.
 
-The direct matrix constructor has a precondition that its argument is a proper orthonormal rotation matrix. It deliberately does not repeat that validation at runtime; conversions from Euler angles and normalized quaternions satisfy the invariant by construction.
+**Planned** ([#18], [#43]) — An offset changes whether a pose qualifies
+as a rotation. Its orientation can always be extracted.
 
-For compatible transforms `ab: A -> B` and `bc: B -> C`:
+```cpp
+auto r = rotation<Body, World>(90_deg);
+auto axes = rotation_matrix(r);
+auto pose = rigid(Point<World>{10, 20}, axes);
 
-```text
-ac = bc * ab
-v_c = bc(ab(v_a))
+orientation_of(pose);        // The axes still describe a quarter turn.
+try_as_rotation(pose);       // std::nullopt because the origin moved.
+as_rotation(rigid(r));       // Succeeds because widening r kept the shared origin.
+as_rotation(pose);           // Throws GeometryError because the origin moved.
 ```
 
-### Euler Z-Y-X
+## Transforms and composition
 
-`EulerZYX<From, To>{z, y, x}` uses intrinsic Z-Y-prime-X-double-prime Tait-Bryan angles. The equivalent matrix and extrinsic description are:
+### What is a transform?
 
-```text
-R = Rz(z) * Ry(y) * Rx(x)
-extrinsic X-Y-Z, with X applied first
+A **transform** is a callable that maps a source value to a destination
+value. A custom functor provides one or more overloads of `operator()`.
+With a single non-template `operator()`, spatia infers the source from
+the first argument and the destination from the return type. The same
+rule applies to free functions and non-generic lambdas.
+
+```cpp
+struct World : CoordinateSystem<World, 2> {};
+
+struct Offset {
+    World::Vector operator()(const World::Point& p) const {
+        return p - World::Point{};
+    }
+};
+
+World::Point p{3, 4};
+auto v = Offset{}(p);  // World::Vector{3, 4}
 ```
 
-Positive angles follow the <a href="../api/group__angle.html#rotation_signs">right-hand rule</a>. Conversion from a matrix returns:
+### Declaring several conversions
 
-- `y` in `[-pi/2, pi/2]`;
-- `z` and `x` in `[-pi, pi]` away from numerical boundary equivalences;
-- at gimbal lock, `x = 0` and `z` stores the remaining observable rotation.
+For an overloaded or templated call operator, tell the graph which conversions
+are available through a public `Transformations` alias. Each
+`TransformSpec<Destination, Source>` names the result first. An explicit
+list takes precedence over inference.
 
-### Euler Z-Y directions and NED
+When one input has several possible results, use `Tag<Destination>` to
+select one. Here `f(p)` returns a displacement. Giving both overloads a
+default tag would make `f(p)` ambiguous.
 
-`EulerZY<System>{z, y}` parameterizes the direction obtained by applying `Rz(z) * Ry(y)` to the positive X axis:
+```cpp
+struct FromOrigin {
+    using Transformations = TransformList<
+        TransformSpec<World::Vector, World::Point>,
+        TransformSpec<World::Dir, World::Point>>;
 
-```text
-dir = (cos(z) cos(y), sin(z) cos(y), -sin(y))
+    World::Vector operator()(const World::Point& p, Tag<World::Vector> = {}) const {
+        return Offset{}(p);
+    }
+
+    World::Dir operator()(const World::Point& p, Tag<World::Dir>) const {
+        return dir_to(p);
+    }
+};
+
+FromOrigin f;
+auto offset = f(p);                        // (3, 4)
+auto direction = f(p, Tag<World::Dir>{});  // (0.6, 0.8)
+auto graph = combine(f);
+auto same = graph.to<World::Dir>(p);       // Same direction
 ```
 
-For a conventional NED system `(X north, Y east, Z down)`, positive `z` turns north toward east and positive `y` points above the horizontal plane because it produces negative Z. This makes a domain facade named `AziElev` read naturally: positive elevation means up.
+### Composing transforms
 
-`to_euler_zy` returns `y` in `[-pi/2, pi/2]` and `z` in `[-pi, pi]`. At either vertical pole azimuth is undefined, so the canonical result chooses `z = 0`.
+- Keep the order of operations explicit. For compatible maps, `ab | bc` and
+  `bc * ab` both apply `ab` first.
+  For built-in maps, choose the narrowest concrete family that covers all
+  products of the operand types. A rotation followed by a translation yields
+  a rigid map.
+- A one-way transform can have an inverse. A `Bi` transform accepts both
+  directions. For example, `BiRotation<A, B>` accepts points in A or B.
+- If a projection loses information, specify what the reverse operation
+  recovers. Unprojecting a pixel gives a viewing direction because the
+  depth is unknown.
 
-### Angle
+Composition with `|` or `*` needs at least one declared transform, such
+as `FromOrigin`. For two plain callables, wrap one in `Transform`.
+A [transform graph](../guide/transform_graphs.md) built with `combine`
+accepts both directly and exposes every reachable conversion.
 
-`Angle` stores radians internally, but this is not exposed through an ambiguous scalar constructor. The free functions `from_degrees(value)` and `from_radians(value)` name the unit of the argument and return an `Angle`. The literals `90_deg` and `0.5_rad` are the preferred spelling for constants. They live in the inline namespace `spatia::literals`. The members `to_degrees()` and `to_radians()` convert back. Arithmetic does not normalize automatically.
-
-- `normalized_unsigned()` returns `[0, 2pi)`.
-- `normalized_signed()` returns `[-pi, pi)`.
-
-### Quaternion
-
-`Quaternion` is untagged algebra. Components and constructor arguments are scalar-first `(w, x, y, z)`. Multiplication is the Hamilton product. A unit quaternion acts as:
-
-```text
-v_rotated = q * (0, v) * conjugated(q)
+```cpp
+auto unit = [](World::Vector v) { return dir_of(v); };
+auto bearing = Offset{} | Transform{unit};
+auto paths = combine(Offset{}, unit);
+auto d = bearing(p);                      // (0.6, 0.8)
+auto u = paths.to<World::Dir>(p);         // Same result via World::Vector
+auto delta = paths.to<World::Vector>(p);  // (3, 4)
 ```
 
-Therefore `q_left * q_right` applies `q_right` first. Both `q` and `-q` represent the same rotation. Matrix-to-quaternion conversion normalizes the result and chooses the sign for which the first non-zero component in `(w, x, y, z)` is positive.
+**Planned** ([#14], [#44]) — Use the same noun for a step and a complete
+transform. For example, `rotation_around_x(roll)` is a step, while
+`rotation_around_x<A, B>(roll)` binds both frames. Only complete maps can
+transform objects or enter a graph.
 
-### Direction representation
+The pipe sets the execution order. Endpoints only bind frames, so every
+translation appears explicitly.
 
-`Dir<System>` stores a normalized Cartesian vector, not two angles. One component is mathematically redundant, but the representation has no angular seam, applies a matrix directly, and requires no trigonometry during ordinary transformations. Construction normalizes and rejects a zero vector. The coordinates are read through `to_vector(direction)`, so the invariant cannot be broken.
+```cpp
+auto pose = from<Body>() | rotation(90_deg) | translation(10, 20) | to<World>();
 
-### Rotation and points
+auto attitude = rotation_around_x(roll) | rotation_around_y(pitch) | rotation_around_z(yaw);
+```
 
-`Rotation<From, To>` assumes that the two coordinate systems share an origin. It provides ordinary `rotation(object)` calls for `Point`, `Vector`, `Dir`, `Line` and 3D `Plane`, with an optional destination tag. Use `Rigid` or `Affine` when the transformation also includes an offset between origins.
+In the 2D pose, `(1, 0)` turns to `(0, 1)` and ends at `(10, 21)`.
+Swapping the two steps gives `(-20, 11)`.
 
-### Transform hierarchy
+## Validation and numerical invariants
 
-`Rotation` and `Translation`, then `Rigid`, `Similarity`, `Affine` and `Projective` are separate value types with progressively weaker invariants. `Scaling` and `Reflection` are special cases of `Similarity`. There is no common base class: this avoids virtual dispatch and keeps composition results concrete.
+**Planned** ([#46]) — Annotate internal algebraic requirements with
+`Constrained`. The initial alias erases its properties. Check them explicitly
+with `satisfies`. For example, `Constrained<Quaternion, invariant::unit_length>`
+records the requirement and `satisfies<invariant::unit_length>(q)` tests it.
 
-Products yield the narrowest kind that can represent every combination of their operand types, so `Rotation * Rotation` is a `Rotation`, `Translation * Rotation` is a `Rigid`, `Scaling * Rotation` is a `Similarity` and `Affine * Rigid` is an `Affine`. Two reflections restore the handedness, so `Reflection * Reflection` is a `Rigid`. `Projective` is the closure of the family: it stores a homogeneous matrix with one extra row and column, so it also covers `PerspectiveProjection`, which is projective but not affine. Any product involving a projective operand is projective.
+**Planned** ([#25], [#31], [#41]) — Provide a non-throwing `is_valid` and one
+`validate` that calls it and throws `GeometryError` on failure. Public factories
+check their inputs even after earlier validation. Keep assertions for internal
+preconditions.
 
-A **narrowing conversion** checks that the whole transform satisfies the
-target invariant within an absolute tolerance on matrix entries and coordinates.
-The tolerance is `default_narrowing_tolerance` unless the caller supplies another. Widening a rotation or translation to a rigid motion,
-or a rigid motion to an affine or projective transform, always succeeds and
-takes no tolerance.
+For a bad sensor sample, `is_valid(axes)` returns `false` and `validate(axes)`
+throws. Even if a sample passed validation before an edit, `rotation(axes)`
+checks its current entries.
 
-`as_rigid` and `as_rotation` reject reflections, which are orthonormal but have determinant −1. A reflection
-reverses handedness, so no angle, quaternion or Euler angles can describe it, and reading the orientation
-would silently return a wrong result. Use `Reflection` or `Similarity` to convert between left-handed and right-handed frames.
+**Planned** ([#30], [#37], [#48]) — Use one criterion per invariant across
+validation, construction and operations. Each operation must preserve the
+invariants of its result, correcting roundoff internally when necessary.
+For example, composing two rotations may require correcting a small loss
+of orthogonality. Fitting an arbitrary measured matrix to a rotation requires
+an explicit request.
 
-### Scale factors
+## Before adding a type
 
-`Scaling` and `Similarity` require a positive finite scale and throw `std::invalid_argument` otherwise, so they always have an inverse of the same kind. In 2D a negative uniform scale is a half turn and in 3D it reverses handedness, so a signed scale would hide a rotation or a reflection. `Similarity` stores an orthogonal matrix instead, which may include a reflection. `reverses_orientation()` reports it.
+Identify its layer and frames, who maintains each invariant and which
+conversions preserve information. Test incompatible frames, numerical
+boundaries and failure cases. Document the contract at the declaration.
 
-Per-axis factors do not preserve angles, so `make_axis_scaling` returns an `Affine`. It accepts any factor. A negative one reverses its axis. A zero one leaves points and vectors defined, while planes, the inverse and any direction or line that collapses throw `std::invalid_argument`.
+For example, when adding a direction representation, check that converting
+to a direction and back preserves the frame and direction even if the
+angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 
-There is no function for scaling about a fixed point. Compose `Scaling` with two translations, which names every frame involved.
-
-### Invertible homographies
-
-`BiProjective` accepts only frames of equal dimension and rejects a matrix that is singular up to rounding. The test does not depend on the overall scale of the matrix, because a homogeneous matrix and its nonzero multiples describe the same map.
-
-### Projection direction
-
-`PerspectiveProjection<Space, Image>` maps 3D points and directions to image points, and 3D lines to image lines.
-`PerspectiveUnprojection<Image, Space>` maps an image point to a direction and an image line to a plane through the projection centre.
-`BiPerspectiveProjection<Space, Image>` supports both directions.
+[#14]: https://github.com/peper0/spatia/issues/14
+[#18]: https://github.com/peper0/spatia/issues/18
+[#25]: https://github.com/peper0/spatia/issues/25
+[#30]: https://github.com/peper0/spatia/issues/30
+[#31]: https://github.com/peper0/spatia/issues/31
+[#33]: https://github.com/peper0/spatia/issues/33
+[#37]: https://github.com/peper0/spatia/issues/37
+[#40]: https://github.com/peper0/spatia/issues/40
+[#41]: https://github.com/peper0/spatia/issues/41
+[#42]: https://github.com/peper0/spatia/issues/42
+[#43]: https://github.com/peper0/spatia/issues/43
+[#44]: https://github.com/peper0/spatia/issues/44
+[#46]: https://github.com/peper0/spatia/issues/46
+[#48]: https://github.com/peper0/spatia/issues/48
+[#49]: https://github.com/peper0/spatia/issues/49

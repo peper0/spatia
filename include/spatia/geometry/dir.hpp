@@ -14,6 +14,9 @@ namespace spatia {
 
 /// A direction in a named coordinate frame, represented by a unit vector.
 ///
+/// Cartesian components avoid angle wraparound and let a matrix act directly on the direction
+/// without trigonometric conversions.
+///
 /// @par 2D directions
 /// Two nonzero vectors pointing the same way have the same direction, regardless of length.
 /// For a signed angle from +X toward +Y, pass the frame explicitly to @ref spatia::to_dir(Angle) "to_dir".

@@ -72,8 +72,8 @@ class Rotation {
     constexpr Rotation() : matrix_(identity_matrix<dimension>()) {}
     /// Low-level, prefer @ref spatia::make_rotation "make_rotation" unless you already have a rotation matrix.
     ///
-    /// Stores the matrix mapping source coordinates to destination coordinates. It must be a rotation matrix, which
-    /// is not checked. These functions are usually a better choice.
+    /// The matrix must have orthonormal columns and determinant +1. The constructor stores it without checking
+    /// these conditions. Use one of the following functions when starting with other data.
     /// - @ref spatia::make_rotation "make_rotation" takes an angle in 2D, a quaternion or Euler angles.
     /// - @ref spatia::as_rotation "as_rotation" converts a rigid or affine transform that has no offset.
     constexpr explicit Rotation(Matrix<dimension, dimension> matrix) : matrix_(matrix) {}
