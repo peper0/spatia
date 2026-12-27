@@ -218,10 +218,14 @@ zero direction input and a projection with no finite image. Code that
 caught `std::domain_error` for projection failures must update its handlers.
 A dedicated exception type remains an open question in [#25].
 
-**Planned** ([#31], [#41]) — Provide a non-throwing `is_valid` and one
-`validate` that calls it and throws `std::invalid_argument` on failure. Public factories
-check their inputs even after earlier validation. Keep assertions for internal
-preconditions.
+Define one non-throwing `bool is_valid(const T&) noexcept` alongside each
+type. The generic `validate` finds it by argument-dependent lookup and
+throws `std::invalid_argument` on failure. Basic algebra checks finiteness.
+Operations can require more. A zero quaternion passes `is_valid` but cannot
+be normalized.
+
+**Planned** ([#31]) — Public factories check their inputs even after earlier
+validation. Keep assertions for internal preconditions.
 
 For a bad sensor sample, `is_valid(axes)` returns `false` and `validate(axes)`
 throws. Even if a sample passed validation before an edit, `rotation(axes)`
@@ -252,7 +256,6 @@ angle wraps. Test a full turn, a mismatched frame and a non-finite angle.
 [#33]: https://github.com/peper0/spatia/issues/33
 [#37]: https://github.com/peper0/spatia/issues/37
 [#40]: https://github.com/peper0/spatia/issues/40
-[#41]: https://github.com/peper0/spatia/issues/41
 [#42]: https://github.com/peper0/spatia/issues/42
 [#43]: https://github.com/peper0/spatia/issues/43
 [#44]: https://github.com/peper0/spatia/issues/44

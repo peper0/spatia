@@ -3,7 +3,7 @@
 #include <limits>
 #include <type_traits>
 
-#include "spatia/algebra.hpp"
+#include "spatia/spatia.hpp"
 
 namespace {
 using namespace spatia;
@@ -67,5 +67,102 @@ TEST(Invariants, TransposePreservesTheOrthogonalityDecision) {
         EXPECT_EQ(satisfies<invariant::special_orthogonal>(m), error < 1);
         EXPECT_EQ(satisfies<invariant::special_orthogonal>(transposed(m)), error < 1);
     }
+}
+}  // namespace
+
+namespace sensor {
+struct Reading {
+    double value;
+};
+bool is_valid(const Reading& r) noexcept { return std::isfinite(r.value) && r.value >= 0; }
+struct NoCheck {};
+struct MayThrow {};
+bool is_valid(const MayThrow&);
+struct WrongResult {};
+int is_valid(const WrongResult&) noexcept;
+}  // namespace sensor
+
+namespace {
+template <class T>
+concept CanValidate = requires(const T& t) { spatia::validate(t); };
+static_assert(CanValidate<sensor::Reading>);
+static_assert(!CanValidate<sensor::NoCheck> && !CanValidate<sensor::MayThrow> && !CanValidate<sensor::WrongResult>);
+static_assert(noexcept(is_valid(Quaternion{})));
+static_assert(is_valid(Quaternion{}) && is_valid(Matrix<2, 2>{}) && is_valid(Vec<3>{}));
+static_assert(is_valid(Angle{}));
+
+struct A : CoordinateSystem<A, 3> {};
+struct B : CoordinateSystem<B, 3> {};
+struct Image : CoordinateSystem<Image, 2> {};
+
+template <class T>
+void check(const T& value, bool expected = true) {
+    static_assert(noexcept(is_valid(value)));
+    EXPECT_EQ(is_valid(value), expected);
+    if (expected) {
+        EXPECT_NO_THROW(validate(value));
+    } else {
+        EXPECT_THROW(validate(value), std::invalid_argument);
+    }
+}
+
+TEST(Validation, FindsExternalPredicateAndRechecksEdits) {
+    sensor::Reading reading{42};
+    check(reading);
+    reading.value = -1;
+    check(reading, false);
+    EXPECT_EQ(reading.value, -1);
+    EulerZYX<A, B> angles{};
+    check(angles);
+    angles.y() = from_radians(nan_value);
+    check(angles, false);
+    check(EulerZY<A>{from_radians(infinity), Angle{}}, false);
+}
+
+TEST(Validation, AlgebraIsEditableAndPropertiesAreExplicit) {
+    Unit q{};
+    check(q);
+    EXPECT_FALSE(satisfies<invariant::unit_length>(q));
+    q.x = nan_value;
+    check(q, false);
+    check(from_radians(-infinity), false);
+    check(A::Vector{0, infinity, 0}, false);
+    check(A::Point{nan_value, 0, 1}, false);
+    check(A::Vector{});
+    check(line_through(A::Point{1, 2, 3}, A::Point{4, 5, 6}));
+    check(xy_plane<A>(3));
+    check(dir_of(A::Vector{1, 2, 3}));
+}
+
+TEST(Validation, ProperRotationAndSimilarityHaveDifferentContracts) {
+    auto mirror = identity_matrix<3>();
+    mirror(2, 2) = -1;
+    check(mirror);
+    check(Rotation<A, B>{mirror}, false);
+    check(Rigid<A, B>{mirror, B::Point{}}, false);
+    check(Similarity<A, B>{B::Point{}, mirror, 2});
+    check(Affine<A, B>{Matrix<3, 3>{}, B::Vector{}});
+    for (Scalar error : {0.5, 2.0}) {
+        auto m = identity_matrix<3>();
+        m(0, 1) = error * invariant::orthogonality_tolerance;
+        check(Rotation<A, B>{m}, error < 1);
+        check(Rigid<A, B>{m, B::Point{}}, error < 1);
+        check(Similarity<A, B>{B::Point{}, m, 1}, error < 1);
+    }
+}
+
+TEST(Validation, ChecksBothDirectionsOfBuiltInMaps) {
+    check(BiRotation<A, B>{});
+    check(BiTranslation<A, B>{});
+    check(BiRigid<A, B>{});
+    check(BiScaling<A, B>{2});
+    check(BiReflection<A, B>{dir_of(B::Vector{1, 0, 0}), 1});
+    check(BiSimilarity<A, B>{});
+    check(BiAffine<A, B>{});
+    check(BiProjective<A, B>{});
+    check(BiPerspectiveProjection<A, Image>{100, -120, 10, 20});
+    auto map = BiRotation<A, B>{};
+    static_cast<Rotation<B, A>&>(map) = Rotation<B, A>{Matrix<3, 3>{}};
+    check(map, false);
 }
 }  // namespace

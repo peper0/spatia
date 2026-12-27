@@ -17,6 +17,7 @@ for how to define a frame.
 
 Module | Use it to | Common types and operations
 ------ | --------- | ---------------------------
+@ref validation | Check data and geometric invariants | `is_valid`, `validate`, `satisfies`
 @ref algebra | Work with numerical components | @ref matrix "Matrix", @ref vec "Vec", @ref quaternion "Quaternion"
 @ref geometry | Describe objects in a frame | @ref point "Point", @ref vector "Vector", @ref dir "Dir", @ref line "Line", @ref plane "Plane"
 @ref transforms | Map objects between frames and convert their representations | @ref spatia::Rotation "Rotation", @ref spatia::Translation "Translation", @ref spatia::Rigid "Rigid", @ref spatia::Similarity "Similarity", @ref spatia::Affine "Affine", @ref spatia::Projective "Projective"
@@ -305,4 +306,13 @@ Browse the <a href="annotated.html">class index</a> or
  * @snippet{trimleft} examples.cpp floor_plane
  *
  * See @ref spatia::intersection for a line crossing a plane.
+ */
+
+/** @defgroup validation Validation
+ * @brief Check the current contents of algebraic values, geometric objects and built-in maps.
+ *
+ * Include the umbrella header for the layer you use. `<spatia/algebra.hpp>` also provides
+ * the generic validation protocol for application types. A successful check applies to the
+ * current value and imposes no restrictions on subsequent edits.
+ * @snippet{trimleft} examples.cpp validation
  */
