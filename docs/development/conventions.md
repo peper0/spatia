@@ -10,7 +10,7 @@ Document a decision as close as possible to the code it governs. Keep it
 here when contributors could reasonably choose different conventions and
 the project or a family of types needs one consistent choice.
 
-- Document a type or operation at its [declaration](building.md#document-a-public-symbol).
+- Document a type or operation at its declaration.
   Its units, formulas, tolerances and failure cases belong in the [API reference](../reference.rst).
 - Teach workflows in the [guide](../guide/index.rst). Keep C++ formatting and
   spelling rules in [Coding style](coding_style.md).
