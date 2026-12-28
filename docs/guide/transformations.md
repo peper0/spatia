@@ -197,6 +197,50 @@ The operand types determine the type of the result.
 | `Affine` with any of these types | `Affine` |
 | `Projective` or `PerspectiveProjection` with any of these types | `Projective` |
 
+### Steps without named intermediate frames
+
+Often only the first and last frame matter. Name them with `from` and `to`, and leave the frames out of the steps between them.
+
+```cpp
+struct Robot : CoordinateSystem<Robot, 2> {};
+struct Floor : CoordinateSystem<Floor, 2> {};
+
+Rigid<Robot, Floor> pose = from<Robot> | rotation(90_deg) | translation(10, 20) | to<Floor>;
+
+auto front = pose(Point<Robot>{1, 0}); // Point<Floor> ≈ (10, 21)
+```
+
+The steps act from left to right on the coordinates. With the translation first, the rotation also turns the offset and the same point goes to (-20, 11). A scaling likewise multiplies the offsets before it.
+
+The result has the same type as in the table above. Choose from these steps.
+
+| Step | Effect |
+| --- | --- |
+| `translation(x, y)`, `translation(x, y, z)` | Add an offset. |
+| `rotation(angle)` | Turn in 2D. |
+| `rotation_around_x(angle)`, also `_y` and `_z` | Turn in 3D about a coordinate axis. |
+| `rotation(quaternion)`, `rotation(matrix)` | Turn by a given orientation. |
+| `scaling<2>(factor)`, `scaling<3>(factor)` | Multiply all coordinates in the given dimension. |
+| `axis_scaling(x, y)`, `axis_scaling(x, y, z)` | Multiply each coordinate by its own factor. |
+
+To turn or scale about a chosen point, move it to the origin and back.
+
+```cpp
+auto turn = from<Robot> | translation(-3, -4) | rotation(90_deg) | translation(3, 4) | to<Floor>; // Rigid
+auto zoom = from<Robot> | translation(-3, -4) | scaling<2>(1.5) | translation(3, 4) | to<Floor>;       // Similarity
+```
+
+Both leave the coordinates (3, 4) unchanged.
+
+Each step is an ordinary transformation whose frames have no name yet. For example, `rotation(90_deg)` is a `Rotation<Unbound<2>, Unbound<2>>`. It can be stored, reused and inverted. An unnamed frame does not match a named one, so name both ends before you transform a `Point<Robot>` or join the result with other named transformations.
+
+```cpp
+auto quarter_turn_and_shift = rotation(90_deg) | translation(10, 20);
+
+auto there = from<Robot> | quarter_turn_and_shift | to<Floor>;
+auto back = from<Floor> | inverse(quarter_turn_and_shift) | to<Robot>;
+```
+
 ## Rotations in 3D
 
 Use `World` as the reference frame and `Body` for the moving object. Include `<numbers>` for the quaternion example.
@@ -214,36 +258,28 @@ Positive rotations follow the <a href="../api/group__angle.html#rotation_signs">
 
 ![Positive rotations about X, Y and Z.](images/rotation-axes.svg)
 
-Each rotation uses an axis shared by `Body` and `World`. The axis functions return matrices. Pass each one to `rotation` to specify the frames.
+Each rotation uses an axis shared by `Body` and `World`.
 
 ```cpp
-auto rx = rotation<Body, World>(rotation_x(40_deg)); // About the X axis, from Y toward Z
-auto ry = rotation<Body, World>(rotation_y(30_deg)); // About the Y axis, from Z toward X
-auto rz = rotation<Body, World>(rotation_z(35_deg)); // About the Z axis, from X toward Y
+auto rx = rotation_around_x<Body, World>(40_deg); // About the X axis, from Y toward Z
+auto ry = rotation_around_y<Body, World>(30_deg); // About the Y axis, from Z toward X
+auto rz = rotation_around_z<Body, World>(35_deg); // About the Z axis, from X toward Y
 ```
 
 ### Composing rotations
 
-The pipe applies rotations from left to right. In each example, `Intermediate` names the frame between the two steps.
-
-```cpp
-struct Intermediate : CoordinateSystem<Intermediate, 3> {};
-```
+The pipe applies rotations from left to right.
 
 First rotate about X, then about Z.
 
 ```cpp
-auto x_then_z =
-    rotation<Body, Intermediate>(rotation_x(90_deg)) |
-    rotation<Intermediate, World>(rotation_z(90_deg));
+auto x_then_z = from<Body> | rotation_around_x(90_deg) | rotation_around_z(90_deg) | to<World>;
 ```
 
 Now reverse the order.
 
 ```cpp
-auto z_then_x =
-    rotation<Body, Intermediate>(rotation_z(90_deg)) |
-    rotation<Intermediate, World>(rotation_x(90_deg));
+auto z_then_x = from<Body> | rotation_around_z(90_deg) | rotation_around_x(90_deg) | to<World>;
 ```
 
 The two rotations send the positive Y axis of `Body` to different axes of `World`.
@@ -264,16 +300,15 @@ EulerZYX<Body, World> angles{.angle_z = 35_deg, .angle_y = 30_deg, .angle_x = 40
 auto body_to_world = rotation(angles);
 ```
 
-The matrix product is $R_z(z) R_y(y) R_x(x)$. The rightmost matrix acts first on a column vector, so the equivalent pipeline applies the X, Y and Z matrices in that order.
+The matrix product is $R_z(z) R_y(y) R_x(x)$. The rightmost matrix acts first on a column vector, so the equivalent pipeline turns about X, Y and Z in that order.
 
 ```cpp
-struct AfterZ  : CoordinateSystem<AfterZ, 3> {};
-struct AfterZY : CoordinateSystem<AfterZY, 3> {};
-
 auto body_to_world_2 =
-    rotation<Body, AfterZY>(rotation_x(angles.angle_x)) |
-    rotation<AfterZY, AfterZ>(rotation_y(angles.angle_y)) |
-    rotation<AfterZ, World>(rotation_z(angles.angle_z));
+    from<Body> |
+    rotation_around_x(angles.angle_x) |
+    rotation_around_y(angles.angle_y) |
+    rotation_around_z(angles.angle_z) |
+    to<World>;
 ```
 
 ### Quaternions

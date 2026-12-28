@@ -1,14 +1,18 @@
 #pragma once
 
+#include "spatia/algebra/angle.hpp"
 #include "spatia/algebra/detail/quaternion_matrix.hpp"
 #include "spatia/algebra/matrix.hpp"
 #include "spatia/algebra/quaternion.hpp"
 #include "spatia/algebra/validation.hpp"
+#include "spatia/geometry/coordinate_system.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
+#include "spatia/transforms/detail/angle_matrix.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/detail/unchecked.hpp"
 #include "spatia/transforms/inverse.hpp"
+#include "spatia/transforms/unbound.hpp"
 
 namespace spatia {
 
@@ -45,6 +49,9 @@ namespace spatia {
 ///
 /// @par Related functions
 /// - Create with @ref spatia::rotation "rotation" or @ref spatia::as_rotation "as_rotation".
+/// - Turn about one axis with @ref spatia::rotation_around_x "rotation_around_x",
+///   @ref spatia::rotation_around_y "rotation_around_y" or
+///   @ref spatia::rotation_around_z "rotation_around_z" (3D).
 /// - Describe it with @ref parameters "geometric parameters" using @ref spatia::to_euler_zyx "to_euler_zyx",
 ///   @ref spatia::to_rotation_quaternion "to_rotation_quaternion",
 ///   @ref spatia::to_rotation_matrix "to_rotation_matrix" and
@@ -114,6 +121,75 @@ class Rotation {
     template <class A, class B>
     friend constexpr Matrix<dimension_v<A>, dimension_v<A>> to_matrix(const Rotation<A, B>&) noexcept;
 };
+
+/// @name Constructing a rotation (rotation)
+/// Build a rotation from the source frame to the destination frame. In 2D a positive angle turns positive X
+/// toward positive Y. With +X right and +Y down, positive turns appear clockwise.
+/// Name both frames, because an angle, a quaternion and a matrix carry none.
+/// @ref parameters "Geometric parameters" such as @ref spatia::EulerZYX "EulerZYX" carry them already.
+/// @throws std::invalid_argument If an angle or the quaternion norm is non-finite.
+/// @see @ref spatia::Quaternion "Quaternion" for the scalar-first half-angle formula.
+/// @{
+/// Interpret the quaternion as the orientation of the source axes in the destination frame.
+///
+/// The input is first normalized to a unit quaternion @f$q@f$.
+/// The rotation then maps the coordinates of a vector @f$\mathbf v@f$ by the
+/// @ref hamilton_product "Hamilton product" with @f$q@f$ and its conjugate @f$\overline q@f$.
+/// @f[
+/// (0,\mathbf v_{\mathrm{To}})=q\,(0,\mathbf v_{\mathrm{From}})\,\overline q.
+/// @f]
+/// Both @f$q@f$ and @f$-q@f$ give the same rotation.
+/// @throws std::invalid_argument If the quaternion norm is non-finite or at most machine epsilon.
+template <class From, class To>
+Rotation<From, To> rotation(const Quaternion& orientation_of_from_in_to);
+
+template <class From, class To>
+    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
+Rotation<From, To> rotation(Angle angle_of_from_in_to);
+
+/// Take a matrix with orthonormal columns and determinant +1. The columns are the source axes in the destination frame.
+/// Use @ref spatia::nearest_rotation_matrix "nearest_rotation_matrix" to fit one to measured or rounded data.
+/// @throws std::invalid_argument If the matrix is not a proper rotation.
+template <class From, class To>
+constexpr Rotation<From, To> rotation(const Matrix<dimension_v<From>, dimension_v<From>>& axes_of_from_in_to);
+/// @}
+
+/// @name Rotating about a coordinate axis (rotation_around_x, rotation_around_y, rotation_around_z)
+/// Build a 3D rotation about an axis shared by both frames. Use the @ref rotation_signs "right-hand rule" about the
+/// positive axis.
+/// @throws std::invalid_argument If the angle is non-finite.
+/// @snippet{trimleft} examples.cpp rotation_around
+/// @{
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> rotation_around_x(Angle angle_of_from_in_to);
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> rotation_around_y(Angle angle_of_from_in_to);
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> rotation_around_z(Angle angle_of_from_in_to);
+/// @}
+
+/// @name Rotating between unnamed frames (rotation, rotation_around_x, rotation_around_y, rotation_around_z)
+/// Leave out both frames to build one step of a longer chain. The arguments have the same meaning.
+/// @see @ref spatia::Unbound "Unbound"
+/// @{
+Rotation<Unbound<2>, Unbound<2>> rotation(Angle angle);
+
+Rotation<Unbound<3>, Unbound<3>> rotation(const Quaternion& orientation);
+
+template <std::size_t Dimension>
+constexpr Rotation<Unbound<Dimension>, Unbound<Dimension>> rotation(const Matrix<Dimension, Dimension>& axes);
+
+Rotation<Unbound<3>, Unbound<3>> rotation_around_x(Angle angle);
+
+Rotation<Unbound<3>, Unbound<3>> rotation_around_y(Angle angle);
+
+Rotation<Unbound<3>, Unbound<3>> rotation_around_z(Angle angle);
+/// @}
 
 /// @}
 
@@ -208,6 +284,68 @@ Quaternion to_quaternion(const BiRotation<A, B>& rotation);
 /// @}
 
 // Implementation ======================================================================================================
+
+template <class From, class To>
+Rotation<From, To> rotation(const Quaternion& orientation_of_from_in_to) {
+    return detail::Unchecked::construct<Rotation<From, To>>(
+        detail::quaternion_rotation_matrix(orientation_of_from_in_to));
+}
+
+template <class From, class To>
+constexpr Rotation<From, To> rotation(const Matrix<dimension_v<From>, dimension_v<From>>& axes_of_from_in_to) {
+    return detail::Unchecked::construct<Rotation<From, To>>(assure<invariant::special_orthogonal>(
+        axes_of_from_in_to, "matrix", "Cannot create a Rotation (nearest_rotation_matrix fits inexact data)"));
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> rotation_around_x(Angle angle_of_from_in_to) {
+    return rotation<From, To>(rotation_x(angle_of_from_in_to));
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> rotation_around_y(Angle angle_of_from_in_to) {
+    return rotation<From, To>(rotation_y(angle_of_from_in_to));
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+Rotation<From, To> rotation_around_z(Angle angle_of_from_in_to) {
+    return rotation<From, To>(rotation_z(angle_of_from_in_to));
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
+Rotation<From, To> rotation(Angle angle_of_from_in_to) {
+    validate(angle_of_from_in_to.to_radians());
+    const Scalar cosine = cos(angle_of_from_in_to);
+    const Scalar sine = sin(angle_of_from_in_to);
+    return detail::Unchecked::construct<Rotation<From, To>>(Matrix<2, 2>{cosine, -sine, sine, cosine});
+}
+
+inline Rotation<Unbound<2>, Unbound<2>> rotation(Angle angle) { return rotation<Unbound<2>, Unbound<2>>(angle); }
+
+inline Rotation<Unbound<3>, Unbound<3>> rotation(const Quaternion& orientation) {
+    return rotation<Unbound<3>, Unbound<3>>(orientation);
+}
+
+template <std::size_t Dimension>
+constexpr Rotation<Unbound<Dimension>, Unbound<Dimension>> rotation(const Matrix<Dimension, Dimension>& axes) {
+    return rotation<Unbound<Dimension>, Unbound<Dimension>>(axes);
+}
+
+inline Rotation<Unbound<3>, Unbound<3>> rotation_around_x(Angle angle) {
+    return rotation_around_x<Unbound<3>, Unbound<3>>(angle);
+}
+
+inline Rotation<Unbound<3>, Unbound<3>> rotation_around_y(Angle angle) {
+    return rotation_around_y<Unbound<3>, Unbound<3>>(angle);
+}
+
+inline Rotation<Unbound<3>, Unbound<3>> rotation_around_z(Angle angle) {
+    return rotation_around_z<Unbound<3>, Unbound<3>>(angle);
+}
 
 template <class From, class To>
 constexpr Point<To> Rotation<From, To>::operator()(const Point<From>& point, Tag<Point<To>>) const {

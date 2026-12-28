@@ -4,8 +4,10 @@
 #include "spatia/algebra/validation.hpp"
 #include "spatia/geometry/line.hpp"
 #include "spatia/geometry/plane.hpp"
+#include "spatia/geometry/point.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
+#include "spatia/transforms/unbound.hpp"
 
 namespace spatia {
 
@@ -117,6 +119,44 @@ class Affine {
     Vector<To> translation_;
 };
 
+/// Place the source origin in the destination frame and map displacements from it by the linear matrix.
+/// The columns are the images of the source unit vectors.
+/// @throws std::invalid_argument If a coefficient or an origin coordinate is non-finite.
+/// @snippet{trimleft} examples.cpp affine
+template <class From, class To>
+constexpr Affine<From, To> affine(const Point<To>& origin_of_from_in_to,
+                                  const Matrix<dimension_v<From>, dimension_v<From>>& linear);
+
+/// @name Scaling each axis separately (axis_scaling)
+/// Scale each axis by its own factor about the shared origin.
+///
+/// A negative factor reverses its axis. A zero factor flattens it, and the map then has no inverse. Such a map still
+/// transforms points and displacements. It throws std::invalid_argument for a plane, for its inverse and
+/// for a direction or a line that collapses.
+///
+/// Use @ref spatia::scaling "scaling" for equal factors. It preserves angles and stays a
+/// @ref spatia::Similarity "Similarity" when composed with a rotation.
+/// @throws std::invalid_argument If a factor is non-finite.
+/// @snippet{trimleft} examples.cpp axis_scaling
+/// @{
+template <class From, class To>
+    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
+constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y);
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y, Scalar z);
+/// @}
+
+/// @name Scaling each axis between unnamed frames (axis_scaling)
+/// Leave out both frames to build one step of a longer chain. The arguments have the same meaning.
+/// @see @ref spatia::Unbound "Unbound"
+/// @{
+constexpr Affine<Unbound<2>, Unbound<2>> axis_scaling(Scalar x, Scalar y);
+
+constexpr Affine<Unbound<3>, Unbound<3>> axis_scaling(Scalar x, Scalar y, Scalar z);
+/// @}
+
 /// @}
 
 /// @addtogroup transforms
@@ -188,6 +228,32 @@ class BiAffine : public Affine<A, B>, public Affine<B, A> {
 /// @}
 
 // Implementation ======================================================================================================
+
+template <class From, class To>
+constexpr Affine<From, To> affine(const Point<To>& origin_of_from_in_to,
+                                  const Matrix<dimension_v<From>, dimension_v<From>>& linear) {
+    return Affine<From, To>(linear, origin_of_from_in_to - Point<To>{});
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 2 && dimension_v<To> == 2)
+constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y) {
+    return affine<From>(Point<To>{}, Matrix<2, 2>{x, 0, 0, y});
+}
+
+template <class From, class To>
+    requires(dimension_v<From> == 3 && dimension_v<To> == 3)
+constexpr Affine<From, To> axis_scaling(Scalar x, Scalar y, Scalar z) {
+    return affine<From>(Point<To>{}, Matrix<3, 3>{x, 0, 0, 0, y, 0, 0, 0, z});
+}
+
+constexpr Affine<Unbound<2>, Unbound<2>> axis_scaling(Scalar x, Scalar y) {
+    return axis_scaling<Unbound<2>, Unbound<2>>(x, y);
+}
+
+constexpr Affine<Unbound<3>, Unbound<3>> axis_scaling(Scalar x, Scalar y, Scalar z) {
+    return axis_scaling<Unbound<3>, Unbound<3>>(x, y, z);
+}
 
 template <class From, class To>
 Line<To> Affine<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {

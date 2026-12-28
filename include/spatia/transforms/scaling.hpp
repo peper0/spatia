@@ -5,6 +5,7 @@
 #include "spatia/geometry/plane.hpp"
 #include "spatia/transforms/detail/transform_graph_fwd.hpp"
 #include "spatia/transforms/inverse.hpp"
+#include "spatia/transforms/unbound.hpp"
 
 namespace spatia {
 
@@ -103,6 +104,18 @@ class Scaling {
     detail::ScaleFactor factor_{1};
 };
 
+/// Scale all axes by the length of one source unit in destination units. The frames share their origin.
+/// @throws std::invalid_argument If the factor is not positive and finite.
+/// @snippet{trimleft} examples.cpp scaling
+template <class From, class To>
+constexpr Scaling<From, To> scaling(Scalar factor);
+
+/// Scale between unnamed frames, as one step of a longer chain. Offsets added by earlier steps are scaled too.
+/// Name the dimension, as in `scaling<2>(1.5)`.
+/// @see @ref spatia::Unbound "Unbound"
+template <std::size_t Dimension>
+constexpr Scaling<Unbound<Dimension>, Unbound<Dimension>> scaling(Scalar factor);
+
 /// @}
 
 /// @addtogroup transforms
@@ -153,6 +166,16 @@ class BiScaling : public Scaling<A, B>, public Scaling<B, A> {
 /// @}
 
 // Implementation ======================================================================================================
+
+template <class From, class To>
+constexpr Scaling<From, To> scaling(Scalar factor) {
+    return Scaling<From, To>(factor);
+}
+
+template <std::size_t Dimension>
+constexpr Scaling<Unbound<Dimension>, Unbound<Dimension>> scaling(Scalar factor) {
+    return scaling<Unbound<Dimension>, Unbound<Dimension>>(factor);
+}
 
 template <class From, class To>
 Line<To> Scaling<From, To>::operator()(const Line<From>& line, Tag<Line<To>>) const {

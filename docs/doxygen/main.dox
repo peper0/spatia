@@ -21,7 +21,7 @@ Module | Use it to | Common types and operations
 @ref geometry | Describe objects in a frame | @ref point "Point", @ref vector "Vector", @ref dir "Dir", @ref line "Line", @ref plane "Plane"
 @ref parameters | Describe directions, orientations and cameras with editable values | @ref spatia::EulerZY "EulerZY", @ref spatia::EulerZYX "EulerZYX", @ref spatia::RotationMatrix "RotationMatrix", @ref spatia::PerspectiveIntrinsics "PerspectiveIntrinsics"
 @ref transforms | Map objects between frames | @ref spatia::Rotation "Rotation", @ref spatia::Translation "Translation", @ref spatia::Rigid "Rigid", @ref spatia::Similarity "Similarity", @ref spatia::Affine "Affine", @ref spatia::Projective "Projective"
-@ref composition | Connect multiple frames | @ref spatia::Transform "Transform", @ref spatia::BiTransform "BiTransform", @ref spatia::combine "combine", @ref spatia::Composed "Composed"
+@ref composition | Connect multiple frames | @ref spatia::Transform "Transform", @ref spatia::BiTransform "BiTransform", @ref spatia::combine "combine", @ref spatia::Composed "Composed", @ref spatia::Unbound "Unbound"
 @ref testing | Compare values in tests | @ref spatia::matrix_near "matrix_near", @ref spatia::coordinates_near "coordinates_near"
 
 See @ref validation "Validation across modules" for `is_valid`, `validate`, `satisfies`, `violations`, `violation_message` and `assure`.
@@ -98,6 +98,7 @@ Browse the <a href="annotated.html">class index</a> or
  * Function | Creates | From
  * -------- | ------- | ----
  * @ref spatia::rotation "rotation" | @ref spatia::Rotation "Rotation" | orientation @ref parameters "parameters", or an angle, quaternion or matrix with both frames named
+ * @ref spatia::rotation_around_x "rotation_around_x", @ref spatia::rotation_around_y "rotation_around_y", @ref spatia::rotation_around_z "rotation_around_z" | @ref spatia::Rotation "Rotation" | an angle about a shared axis
  * @ref spatia::translation "translation" | @ref spatia::Translation "Translation" | the position of the source origin
  * @ref spatia::rigid "rigid" | @ref spatia::Rigid "Rigid" | the position of the source origin and an orientation, given as for a rotation
  * @ref spatia::scaling "scaling" | @ref spatia::Scaling "Scaling" | one positive factor
@@ -151,6 +152,11 @@ Browse the <a href="annotated.html">class index</a> or
  * Two translations give a translation. A rotation and a translation give a @ref spatia::Rigid "Rigid".
  * Adding a scaling or a reflection gives a @ref spatia::Similarity "Similarity".
  * An @ref spatia::Affine "Affine" combined with any of these stays affine.
+ *
+ * To build one transformation from several steps, leave out the frames between them.
+ * See @ref spatia::Unbound "Unbound".
+ * @snippet{trimleft} examples.cpp unbound
+ *
  * See @ref composition for longer chains and graphs of frames.
  *
  * @section bidirectional Bidirectional transformations

@@ -302,6 +302,15 @@ concept HasPlanarDirection = requires(Angle angle) {
 static_assert(HasPlanarDirection<Image>);
 static_assert(!HasPlanarDirection<Ground>);
 
+TEST(SpecRotationTest, TurnsAboutEachAxisByTheRightHandRule) {
+    const auto x = rotation_around_x<Ground, Body>(90_deg);
+    const auto y = rotation_around_y<Ground, Body>(90_deg);
+    const auto z = rotation_around_z<Ground, Body>(90_deg);
+    EXPECT_NEAR(norm(x(Vector<Ground>{0, 1, 0}) - Vector<Body>{0, 0, 1}), 0, 1e-12);
+    EXPECT_NEAR(norm(y(Vector<Ground>{0, 0, 1}) - Vector<Body>{1, 0, 0}), 0, 1e-12);
+    EXPECT_NEAR(norm(z(Vector<Ground>{1, 0, 0}) - Vector<Body>{0, 1, 0}), 0, 1e-12);
+}
+
 TEST(SpecDirectionTest, MeasuresPlanarAnglesFromPositiveXTowardPositiveY) {
     EXPECT_EQ(dir<Image>(Angle{}), dir_of(Vector<Image>{1, 0}));
     EXPECT_NEAR(norm(to_vector(dir<Image>(from_degrees(90))) - Vector<Image>{0, 1}), 0, 1e-12);
